@@ -30,7 +30,7 @@ suspects:
         breaks_on: [clue_receipt]
         admission: "Very well. I was in the library, but only for a minute."
     canonical_answers:
-      - {intent: whereabouts, text: "The garden, Inspector."}
+      - {intent: whereabouts, text: "The garden, Inspector.", lie: whereabouts_2140}
   - id: ben
     name: "Ben Test"
     role: "Butler"

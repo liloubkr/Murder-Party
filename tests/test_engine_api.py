@@ -67,3 +67,10 @@ def test_actions_after_verdict_raise(scenario: Scenario) -> None:
         session.ask("anna", "Hello")
     with pytest.raises(GameOverError):
         session.accuse(Accusation(suspect_id="anna", evidence=[]))
+
+
+def test_fake_session_accepts_discovered_evidence_only(scenario: Scenario) -> None:
+    session = FakeGameSession(scenario)
+    assert "The body" in session.ask("anna", "Look.", evidence="clue_body").reply
+    with pytest.raises(ValueError):
+        session.ask("anna", "Look.", evidence="clue_glass")

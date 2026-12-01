@@ -1,8 +1,8 @@
 """Stub `GameSession` for building front-ends before the real engine is ready.
 
 Behaviour is deterministic and uses no LLM: every second question to a suspect reveals the
-next undiscovered clue that one of its canonical answers reveals. The verdict uses the
-scenario's confession rule directly.
+next undiscovered clue that one of its canonical answers reveals. Shown evidence is only
+acknowledged; lies never break. The verdict uses the same confession gate as the real engine.
 """
 
 from collections import defaultdict
@@ -16,6 +16,7 @@ from alibi.engine.api import (
     TurnResult,
     Verdict,
 )
+from alibi.engine.confession import judge_accusation
 from alibi.engine.state import Notebook, NotebookEntry
 from alibi.scenarios.schema import Scenario
 
@@ -42,14 +43,19 @@ class FakeGameSession:
         """Return the public case summary."""
         return CaseBriefing.from_scenario(self._scenario)
 
-    def ask(self, suspect_id: str, message: str) -> TurnResult:
+    def ask(self, suspect_id: str, message: str, evidence: str | None = None) -> TurnResult:
         """Return a scripted reply, revealing a clue on every second question."""
         self._ensure_running()
         suspect = self._scenario.suspect(suspect_id)
+        if evidence is not None and not self._notebook.has_clue(self._scenario.clue(evidence).id):
+            raise ValueError(f"evidence not discovered yet: {evidence}")
         turn_number = len(self._turns[suspect_id]) + 1
         new_clues: list[ClueCard] = []
         new_entries: list[NotebookEntry] = []
         reply = f'{suspect.name} looks at you. "I have told you all I know, Inspector."'
+        if evidence is not None:
+            shown = self._scenario.clue(evidence).name
+            reply = f'{suspect.name} glances at the {shown}. "That means nothing to me."'
         if turn_number % 2 == 0:
             revealed = self._reveal_next_clue(suspect_id)
             if revealed is not None:
@@ -79,23 +85,9 @@ class FakeGameSession:
     def accuse(self, accusation: Accusation) -> Verdict:
         """End the game; solved only with the right suspect and all required clues."""
         self._ensure_running()
-        self._scenario.suspect(accusation.suspect_id)
+        verdict = judge_accusation(self._scenario, accusation)
         self._phase = "finished"
-        truth = self._scenario.truth
-        rule = self._scenario.confession
-        if accusation.suspect_id != truth.culprit:
-            outcome = "wrong_suspect"
-        elif set(rule.culprit_requires) <= set(accusation.evidence):
-            outcome = "solved"
-        else:
-            outcome = "insufficient_evidence"
-        return Verdict(
-            outcome=outcome,
-            accused_id=accusation.suspect_id,
-            culprit_id=truth.culprit,
-            confession=rule.confession_text if outcome == "solved" else None,
-            truth_summary=f"{truth.culprit}: {truth.method}. Motive: {truth.motive}.",
-        )
+        return verdict
 
     def _ensure_running(self) -> None:
         if self._phase == "finished":

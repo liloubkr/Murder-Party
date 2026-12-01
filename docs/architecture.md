@@ -57,3 +57,9 @@ Front-ends only talk to a `GameSession`. Until the real engine is ready they can
 Clue discovery is explicit in the scenario file: a clue is `initial` or listed in the
 `reveals` field of a canonical answer, so the loader can check that every clue required for
 the confession is reachable.
+
+Evidence is shown with a message: `ask(suspect_id, message, evidence=clue_id)`. The clue
+must already be in the notebook. If it is listed in the `breaks_on` of one of the suspect's
+active lies, the engine breaks the lie: the reply is the scenario's `admission`, the
+notebook gets a `contradiction` entry, and canonical answers tagged with that `lie` are no
+longer served. A clue listed in a secret's `reveal_if` lets the suspect tell that secret.

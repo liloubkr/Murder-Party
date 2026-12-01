@@ -8,7 +8,9 @@ in the `reveals` field of a canonical answer. This keeps "every required clue is
 discoverable" a computable property of the file.
 """
 
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from alibi.nlu.labels import Intent
 
@@ -65,12 +67,17 @@ class Lie(_Strict):
 
 
 class CanonicalAnswer(_Strict):
-    """Hand-written answer served when the intent matches and `unlock` clues are held."""
+    """Hand-written answer served when the intent matches and `unlock` clues are held.
+
+    `lie` names the `about` id of the suspect's lie this answer tells; the engine stops
+    serving the answer once that lie is broken.
+    """
 
     intent: Intent
     text: str
     unlock: list[Identifier] = Field(default_factory=list)
     reveals: list[Identifier] = Field(default_factory=list)
+    lie: Identifier | None = None
 
 
 class Suspect(_Strict):
@@ -84,6 +91,14 @@ class Suspect(_Strict):
     secrets: list[Secret] = Field(default_factory=list)
     lies: list[Lie] = Field(default_factory=list)
     canonical_answers: list[CanonicalAnswer] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _answers_reference_own_lies(self) -> Self:
+        lie_ids = {lie.about for lie in self.lies}
+        unknown = {a.lie for a in self.canonical_answers if a.lie and a.lie not in lie_ids}
+        if unknown:
+            raise ValueError(f"canonical answers of {self.id} reference unknown lies: {unknown}")
+        return self
 
 
 class Clue(_Strict):
