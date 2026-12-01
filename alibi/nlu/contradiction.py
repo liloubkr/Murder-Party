@@ -21,20 +21,33 @@ MAX_LENGTH = 128
 MAX_CACHE_SIZE = 20_000
 
 
+def _label_index(id2label: Mapping[int, str], prefix: str) -> int:
+    for index, label in id2label.items():
+        if label.lower().startswith(prefix):
+            return int(index)
+    raise ValueError(f"no {prefix}* label in {dict(id2label)}")
+
+
 def contradiction_index(id2label: Mapping[int, str]) -> int:
     """Return the output index of the contradiction label.
 
     Raises:
         ValueError: If no label of the model is a contradiction label.
     """
-    for index, label in id2label.items():
-        if label.lower().startswith("contradict"):
-            return int(index)
-    raise ValueError(f"no contradiction label in {dict(id2label)}")
+    return _label_index(id2label, "contradict")
+
+
+def entailment_index(id2label: Mapping[int, str]) -> int:
+    """Return the output index of the entailment label.
+
+    Raises:
+        ValueError: If no label of the model is an entailment label.
+    """
+    return _label_index(id2label, "entail")
 
 
 def contradiction_probabilities(logits: torch.Tensor, index: int) -> list[float]:
-    """Softmax over the NLI classes, keeping the contradiction probability of each row."""
+    """Softmax over the NLI classes, keeping the probability of class `index` per row."""
     return torch.softmax(logits.float(), dim=-1)[:, index].tolist()
 
 
@@ -58,6 +71,7 @@ class NLIContradictionDetector:
         model = AutoModelForSequenceClassification.from_pretrained(model_name, dtype=torch.float32)
         self._model = model.eval()
         self._index = contradiction_index(self._model.config.id2label)
+        self._entailment = entailment_index(self._model.config.id2label)
         self._cache: dict[tuple[str, str], float] = {}
         logger.info("loaded NLI model %s", model_name)
 
@@ -72,7 +86,14 @@ class NLIContradictionDetector:
                 self._cache[pair] = score
         return [self._cache[p] for p in pairs]
 
-    def _score(self, pairs: Sequence[tuple[str, str]]) -> list[float]:
+    def entailment_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
+        """Return the entailment probability of each `(premise, hypothesis)` pair, uncached."""
+        scores: list[float] = []
+        for start in range(0, len(pairs), self._batch_size):
+            scores += self._score(pairs[start : start + self._batch_size], self._entailment)
+        return scores
+
+    def _score(self, pairs: Sequence[tuple[str, str]], index: int | None = None) -> list[float]:
         if not pairs:
             return []
         encoded = self._tokenizer(
@@ -85,4 +106,4 @@ class NLIContradictionDetector:
         )
         with torch.no_grad():
             logits = self._model(**encoded).logits
-        return contradiction_probabilities(logits, self._index)
+        return contradiction_probabilities(logits, self._index if index is None else index)
