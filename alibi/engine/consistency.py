@@ -11,6 +11,12 @@ never checked, because the engine planned them:
 Everything else that contradicts a reference is accidental: the engine regenerates once,
 then falls back to a safe line. Authoring rule that follows: a fact the suspect should deny
 belongs in `secrets` or is covered by a `lie`; a fact in `knows` is never denied.
+
+Sheet facts (`knows`, timeline, revealed secrets) are written by authors in any person and
+tense ("She bought poison"), and NLI models score such a premise as contradicting almost
+any first-person claim on another topic. Facts are therefore only compared with claims that
+share a content word with them. Statements (lie claims, admissions) and ledger claims are
+first-person speech and are always compared.
 """
 
 from typing import Literal
@@ -28,7 +34,7 @@ MAX_LEDGER_REFERENCES = 40
 REPEAT_SIMILARITY = 0.8
 MIN_REPEAT_WORDS = 2
 
-ReferenceSource = Literal["sheet", "ledger"]
+ReferenceSource = Literal["fact", "statement", "ledger"]
 
 
 class Conflict(BaseModel):
@@ -72,14 +78,18 @@ class ConsistencyChecker:
         if not new_claims:
             return []
         references = self.references(suspect, state, ledger_claims)
-        pairs = [(ref, claim) for claim in new_claims for ref, _ in references]
-        if not pairs:
+        candidates = [
+            (ref, claim, source)
+            for claim in new_claims
+            for ref, source in references
+            if source != "fact" or content_words(ref) & content_words(claim)
+        ]
+        if not candidates:
             return []
-        scores = self._detector.contradiction_scores(pairs)
-        sources = [source for _ in new_claims for _, source in references]
+        scores = self._detector.contradiction_scores([(ref, claim) for ref, claim, _ in candidates])
         conflicts = [
             Conflict(claim=claim, reference=ref, source=source, score=score)
-            for (ref, claim), source, score in zip(pairs, sources, scores, strict=True)
+            for (ref, claim, source), score in zip(candidates, scores, strict=True)
             if score >= self._threshold
         ]
         return sorted(conflicts, key=lambda c: c.score, reverse=True)
@@ -91,15 +101,18 @@ class ConsistencyChecker:
         active = [lie for lie in suspect.lies if lie.about not in state.broken_lies]
         admitted = [lie for lie in suspect.lies if lie.about in state.broken_lies]
         covered = self._facts_covered_by_lies(suspect, state)
-        sheet = [fact for fact in self._true_facts(suspect) if fact not in covered]
-        sheet += [lie.claim for lie in active]
-        sheet += [lie.admission for lie in admitted]
-        sheet += [s.fact for s in suspect.secrets if s.fact in state.revealed_secrets]
+        facts = [fact for fact in self._true_facts(suspect) if fact not in covered]
+        facts += [s.fact for s in suspect.secrets if s.fact in state.revealed_secrets]
+        statements = [lie.claim for lie in active] + [lie.admission for lie in admitted]
         # Same window as the prompt: older claims cost NLI time and are rarely contradicted.
         recent = ledger_claims[-MAX_LEDGER_REFERENCES:]
         superseded = self._superseded(recent, [lie.admission for lie in admitted])
         ledger = [claim for claim in recent if claim not in superseded]
-        return [(fact, "sheet") for fact in sheet] + [(claim, "ledger") for claim in ledger]
+        return (
+            [(fact, "fact") for fact in facts]
+            + [(statement, "statement") for statement in statements]
+            + [(claim, "ledger") for claim in ledger]
+        )
 
     def _true_facts(self, suspect: Suspect) -> list[str]:
         timeline = [

@@ -51,7 +51,7 @@ def test_contradicting_known_fact_is_accidental(scenario: Scenario) -> None:
     conflicts = checker.check(
         scenario.suspect("anna"), SuspectState(), [], ["I never bought poison"]
     )
-    assert [c.source for c in conflicts] == ["sheet"]
+    assert [c.source for c in conflicts] == ["fact"]
 
 
 def test_fact_covered_by_active_lie_is_planned(scenario: Scenario) -> None:
@@ -64,7 +64,8 @@ def test_fact_covered_by_active_lie_is_planned(scenario: Scenario) -> None:
 def test_old_story_after_admission_is_accidental(scenario: Scenario) -> None:
     checker = _checker(scenario, (GARDEN, LIBRARY_FACT), (GARDEN, ADMISSION))
     conflicts = checker.check(scenario.suspect("anna"), BROKEN, [], [GARDEN])
-    assert {c.reference for c in conflicts} == {LIBRARY_FACT, ADMISSION}
+    # The timeline fact shares no word with the claim, so only the admission catches it.
+    assert {c.reference for c in conflicts} == {ADMISSION}
 
 
 def test_ledger_claim_superseded_by_admission_is_planned(scenario: Scenario) -> None:
@@ -88,3 +89,11 @@ def test_repeated_question_detection() -> None:
     assert is_repeated_question("where WERE you at 21:40", previous)
     assert not is_repeated_question("Where was Ben at 21:40?", previous)
     assert not is_repeated_question("Why?", ["Why?"])
+
+
+def test_sheet_facts_are_only_compared_with_claims_on_the_same_topic(scenario: Scenario) -> None:
+    poison = "She bought poison two days ago"
+    checker = _checker(scenario, (poison, "I drank wine"), (poison, "I never bought poison"))
+    anna = scenario.suspect("anna")
+    assert checker.check(anna, SuspectState(), [], ["I drank wine"]) == []
+    assert len(checker.check(anna, SuspectState(), [], ["I never bought poison"])) == 1
