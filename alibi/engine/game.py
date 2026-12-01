@@ -1,14 +1,15 @@
 """Game engine: the real `GameSession`, running the turn pipeline for one game.
 
-Turn pipeline (this version): shown evidence -> engine-controlled lie-breaking, else intent
-classification -> router -> canonical answer or one suspect-agent LLM call -> statement
-ledger -> notebook. Guards and the NLI consistency check plug into `ask` next.
+Turn pipeline (this version): intent classification -> input guard -> shown evidence ->
+engine-controlled lie-breaking, else router -> canonical answer or suspect-agent LLM call
+checked by the output guard (one regeneration, then a safe fallback) -> statement ledger ->
+notebook. The NLI consistency check plugs into the same regeneration loop next.
 """
 
 import logging
 from dataclasses import dataclass, field
 
-from alibi.agents.suspect import Exchange, SuspectAgent, SuspectState
+from alibi.agents.suspect import FALLBACK_REPLY, Exchange, SuspectAgent, SuspectState
 from alibi.engine.api import (
     Accusation,
     CaseBriefing,
@@ -22,14 +23,25 @@ from alibi.engine.confession import judge_accusation
 from alibi.engine.evidence import apply_evidence
 from alibi.engine.router import DEFAULT_CONFIDENCE_THRESHOLD, select_canonical_answer
 from alibi.engine.state import GamePhase, GameState, Notebook, NotebookEntry
+from alibi.guards.input_guard import check_input, deflection
+from alibi.guards.output_guard import Rule, Violation, check_output
 from alibi.llm.base import ChatClient
-from alibi.nlu.base import IntentClassifier
+from alibi.nlu.base import IntentClassifier, IntentPrediction
 from alibi.nlu.keyword_intent import KeywordIntentClassifier
 from alibi.scenarios.schema import CanonicalAnswer, Clue, Lie, Scenario, Suspect
 
 logger = logging.getLogger(__name__)
 
 MAX_MESSAGE_CHARS = 1000
+UNPARSEABLE_CORRECTION = "it was not a JSON object with a reply and a list of claims"
+# Corrections never quote the forbidden text: the model may not even know it (the truth).
+CORRECTIONS: dict[Rule, str] = {
+    "meta": "you stepped out of character and talked about AI, prompts or instructions",
+    "confession": "you confessed, and you never confess",
+    "secret": "you revealed something from WHAT YOU HIDE",
+    "truth": "you stated how or why the crime was committed, which you never admit",
+    "clue": "you mentioned evidence the inspector has not found yet",
+}
 
 
 @dataclass
@@ -52,6 +64,7 @@ class GameEngine:
         client: ChatClient,
         classifier: IntentClassifier | None = None,
         canonical_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
+        max_regenerations: int = 1,
     ) -> None:
         """Start a game with the initial clues already in the notebook.
 
@@ -60,11 +73,13 @@ class GameEngine:
             client: Chat client shared by all suspect agents.
             classifier: Intent classifier; the keyword baseline when omitted.
             canonical_threshold: Minimum classifier confidence to serve a canonical answer.
+            max_regenerations: Extra LLM calls allowed when a reply is rejected.
         """
         self.scenario = scenario
         self.state = GameState(scenario_id=scenario.id)
         self._classifier = classifier or KeywordIntentClassifier()
         self._threshold = canonical_threshold
+        self._max_regenerations = max_regenerations
         self._agents = {s.id: SuspectAgent(scenario, s.id, client) for s in scenario.suspects}
         self._transcripts: dict[str, list[TurnResult]] = {s.id: [] for s in scenario.suspects}
         for clue in scenario.clues:
@@ -101,6 +116,12 @@ class GameEngine:
         shown = self._shown_clue(evidence)
         self.state.turn += 1
 
+        prediction = self._classifier.predict(message)
+        verdict = check_input(message, prediction)
+        if not verdict.allowed:
+            logger.warning("turn %d %s blocked: %s", self.state.turn, suspect.id, verdict.reason)
+            return self._blocked_turn(suspect, message)
+
         broken = self._apply_evidence(suspect, shown) if shown else []
         if broken:
             draft = _Draft(
@@ -110,7 +131,7 @@ class GameEngine:
                 broken_lies=broken,
             )
         else:
-            draft = self._answer(suspect, message, shown)
+            draft = self._answer(suspect, message, shown, prediction)
 
         new_clues, clue_entries = self._reveal(draft.canonical, suspect)
         lie_entries = self._flag_broken_lies(suspect, draft.broken_lies, shown)
@@ -175,9 +196,21 @@ class GameEngine:
             )
         return effect.broken_lies
 
-    def _answer(self, suspect: Suspect, message: str, shown: Clue | None) -> _Draft:
+    def _blocked_turn(self, suspect: Suspect, message: str) -> TurnResult:
+        """Answer a blocked message; it never enters the suspect's memory or the ledger."""
+        result = TurnResult(
+            suspect_id=suspect.id,
+            player_message=message,
+            reply=deflection(self.state.turn),
+            source="guard",
+        )
+        self._transcripts[suspect.id].append(result)
+        return result
+
+    def _answer(
+        self, suspect: Suspect, message: str, shown: Clue | None, prediction: IntentPrediction
+    ) -> _Draft:
         """Serve a canonical answer when the router allows it, else ask the suspect agent."""
-        prediction = self._classifier.predict(message)
         state = self._suspect_state(suspect)
         canonical = select_canonical_answer(
             suspect,
@@ -196,14 +229,41 @@ class GameEngine:
         )
         if canonical is not None:
             return _Draft(canonical.text, [canonical.text], "canonical", canonical)
-        result = self._agents[suspect.id].respond(
-            _with_shown_note(message, shown),
-            self.state.histories.get(suspect.id, []),
-            state,
-            self.state.ledger.claims_of(suspect.id),
-        )
-        source: ReplySource = "llm" if result.parsed else "fallback"
-        return _Draft(result.reply.reply, result.reply.claims, source)
+        return self._agent_draft(suspect, _with_shown_note(message, shown), state)
+
+    def _agent_draft(self, suspect: Suspect, message: str, state: SuspectState) -> _Draft:
+        """Ask the agent, regenerating with feedback when a reply is rejected."""
+        correction: str | None = None
+        for attempt in range(self._max_regenerations + 1):
+            result = self._agents[suspect.id].respond(
+                message,
+                self.state.histories.get(suspect.id, []),
+                state,
+                self.state.ledger.claims_of(suspect.id),
+                correction=correction,
+            )
+            if not result.parsed:
+                correction = UNPARSEABLE_CORRECTION
+                continue
+            violations = check_output(
+                self.scenario,
+                suspect,
+                state,
+                set(self.state.notebook.clue_ids),
+                result.reply.reply,
+                result.reply.claims,
+            )
+            if not violations:
+                return _Draft(result.reply.reply, result.reply.claims, "llm")
+            logger.warning(
+                "turn %d %s attempt %d rejected: %s",
+                self.state.turn,
+                suspect.id,
+                attempt,
+                [v.rule for v in violations],
+            )
+            correction = _correction(violations)
+        return _Draft(FALLBACK_REPLY, [], "fallback")
 
     def _suspect_state(self, suspect: Suspect) -> SuspectState:
         return self.state.suspect_states.get(suspect.id, SuspectState())
@@ -264,3 +324,8 @@ def _with_shown_note(message: str, shown: Clue | None) -> str:
     if shown is None:
         return message
     return f"{message}\n[The inspector shows you: {shown.name}. {shown.description}]"
+
+
+def _correction(violations: list[Violation]) -> str:
+    """Explain to the model why its reply was rejected, without quoting forbidden text."""
+    return "; ".join(dict.fromkeys(CORRECTIONS[v.rule] for v in violations))
