@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     llm_cache_dir: Path = Path(".cache/llm")
     db_path: Path = Path(".data/alibi.db")
     intent_model_path: Path = Path("models/intent.joblib")
+    nli_enabled: bool = True
+    nli_model: str = "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
+    nli_threshold: float = Field(default=0.95, gt=0.0, lt=1.0)
 
     @property
     def llm_model(self) -> str:

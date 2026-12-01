@@ -38,6 +38,8 @@ cp .env.example .env   # then fill in the values
 | `LLM_CACHE` / `LLM_CACHE_DIR` | Disk cache of LLM answers (`on` in dev/tests, `off` in demo) |
 | `DB_PATH` | SQLite database file |
 | `INTENT_MODEL_PATH` | Trained intent classifier artefact |
+| `NLI_ENABLED` | Contradiction check of new claims (default `on`; the model is downloaded once, about 0.7 GB) |
+| `NLI_MODEL` / `NLI_THRESHOLD` | NLI cross-encoder and contradiction threshold, chosen by `eval/tune_nli.py` |
 
 ## Usage
 
