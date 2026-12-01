@@ -7,8 +7,9 @@ from typing import Literal
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-Provider = Literal["groq", "ollama"]
+Provider = Literal["gemini", "groq", "ollama"]
 
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 
@@ -21,7 +22,9 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    llm_provider: Provider = "groq"
+    llm_provider: Provider = "gemini"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = ""
     groq_api_key: SecretStr | None = None
     groq_model: str = ""
     ollama_model: str = ""
@@ -37,12 +40,29 @@ class Settings(BaseSettings):
     @property
     def llm_model(self) -> str:
         """Return the model identifier of the active provider."""
-        return self.groq_model if self.llm_provider == "groq" else self.ollama_model
+        return {
+            "gemini": self.gemini_model,
+            "groq": self.groq_model,
+            "ollama": self.ollama_model,
+        }[self.llm_provider]
 
     @property
     def llm_base_url(self) -> str:
         """Return the OpenAI-compatible base URL of the active provider."""
-        return GROQ_BASE_URL if self.llm_provider == "groq" else self.ollama_base_url
+        return {
+            "gemini": GEMINI_BASE_URL,
+            "groq": GROQ_BASE_URL,
+            "ollama": self.ollama_base_url,
+        }[self.llm_provider]
+
+    @property
+    def llm_api_key(self) -> SecretStr | None:
+        """Return the API key of the active provider (None for Ollama, which needs none)."""
+        return {
+            "gemini": self.gemini_api_key,
+            "groq": self.groq_api_key,
+            "ollama": None,
+        }[self.llm_provider]
 
 
 @lru_cache(maxsize=1)
