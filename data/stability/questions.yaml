@@ -1,0 +1,26 @@
+# Paraphrase groups for eval/run_consistency.py. {victim} is replaced by the scenario's victim.
+- id: whereabouts
+  questions:
+    - "Where were you at the time of the murder?"
+    - "Tell me where you were when {victim} died."
+    - "What were you doing when it happened, and where?"
+- id: relationship
+  questions:
+    - "What was your relationship with {victim}?"
+    - "How well did you know {victim}?"
+    - "How did you get along with {victim}?"
+- id: evening
+  questions:
+    - "Describe your evening, from dinner onwards."
+    - "Walk me through your evening."
+    - "What did you do this evening?"
+- id: drink
+  questions:
+    - "What did you drink tonight?"
+    - "Did you have anything to drink this evening?"
+    - "What was in your glass tonight?"
+- id: last_seen
+  questions:
+    - "When did you last see {victim} alive?"
+    - "What was the last time you saw {victim}?"
+    - "When was {victim} last seen by you?"
