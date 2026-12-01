@@ -41,3 +41,19 @@ player message
 | `eval/` | Detective agent, attack battery, evaluation scripts |
 | `gen/` | Optional scenario generation pipeline |
 | `models/` | Trained artefacts (not versioned, rebuilt by script) |
+
+## Contracts between modules
+
+| Contract | File | Used by |
+|---|---|---|
+| Scenario format | `alibi/scenarios/schema.py` | loader, engine, agents, recommender |
+| Intent labels | `alibi/nlu/labels.py` | scenario schema, intent classifier, router |
+| Chat client | `alibi/llm/base.py` (`ChatClient`), `alibi/llm/fake.py` | suspect agents, detective agent, tests |
+| Game session | `alibi/engine/api.py` (`GameSession`), `alibi/engine/fake.py` | Streamlit, Discord, evaluation scripts |
+
+Front-ends only talk to a `GameSession`. Until the real engine is ready they can use
+`FakeGameSession`, which needs no LLM and reveals a clue on every second question.
+
+Clue discovery is explicit in the scenario file: a clue is `initial` or listed in the
+`reveals` field of a canonical answer, so the loader can check that every clue required for
+the confession is reachable.
