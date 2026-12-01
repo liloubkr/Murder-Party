@@ -1,0 +1,52 @@
+id: test-case
+title: "Test Case"
+themes: [manor]
+difficulty_prior: 0.5
+estimated_minutes: 10
+source: "Written for tests"
+case:
+  victim: "Lord Test"
+  location: "The library"
+  time: "22:10"
+public_facts:
+  - "Lord Test collapsed at 22:10 after a toast in the library."
+truth:
+  culprit: anna
+  method: "poison in the glass"
+  motive: "inheritance"
+timeline:
+  - {time: "21:40", event: "Anna alone in the library", known_by: [anna, ben]}
+suspects:
+  - id: anna
+    name: "Anna Test"
+    role: "Niece"
+    persona: "Cold and precise"
+    knows: ["She bought poison two days ago"]
+    secrets:
+      - {fact: "Was in the library at 21:40", reveal_if: [clue_receipt]}
+    lies:
+      - about: whereabouts_2140
+        claim: "I was in the garden"
+        breaks_on: [clue_receipt]
+        admission: "Very well. I was in the library, but only for a minute."
+    canonical_answers:
+      - {intent: whereabouts, text: "The garden, Inspector."}
+  - id: ben
+    name: "Ben Test"
+    role: "Butler"
+    persona: "Loyal and nervous"
+    knows: ["Anna sent him to the chemist"]
+    canonical_answers:
+      - intent: object_evidence
+        text: "Miss Anna sent me to the chemist. I kept the receipt."
+        reveals: [clue_receipt]
+      - intent: whereabouts
+        text: "I cleared the glasses after the toast."
+        reveals: [clue_glass]
+clues:
+  - {id: clue_body, name: "The body", description: "Found by the fireplace", initial: true}
+  - {id: clue_receipt, name: "Chemist receipt", description: "Receipt for poison"}
+  - {id: clue_glass, name: "Champagne glass", description: "Smells of almonds"}
+confession:
+  culprit_requires: [clue_receipt, clue_glass]
+  confession_text: "Yes. I did it."
