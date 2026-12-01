@@ -1,0 +1,57 @@
+from alibi.engine.router import select_canonical_answer
+from alibi.nlu.base import IntentPrediction
+from alibi.nlu.labels import Intent
+from alibi.scenarios.schema import Scenario, Suspect
+
+
+def _predict(intent: Intent, confidence: float = 0.9) -> IntentPrediction:
+    return IntentPrediction(intent=intent, confidence=confidence)
+
+
+def _with_locked_answer(scenario: Scenario) -> Suspect:
+    data = scenario.suspect("ben").model_dump()
+    data["canonical_answers"].append(
+        {"intent": "motive", "text": "Locked.", "unlock": ["clue_receipt"], "reveals": []}
+    )
+    return Suspect.model_validate(data)
+
+
+def test_key_intent_with_conditions_met_gives_canonical(scenario: Scenario) -> None:
+    answer = select_canonical_answer(
+        scenario.suspect("ben"), _predict(Intent.OBJECT_EVIDENCE), set()
+    )
+    assert answer is not None
+    assert answer.reveals == ["clue_receipt"]
+
+
+def test_unmet_unlock_conditions_go_to_llm(scenario: Scenario) -> None:
+    ben = _with_locked_answer(scenario)
+    assert select_canonical_answer(ben, _predict(Intent.MOTIVE), set()) is None
+    unlocked = select_canonical_answer(ben, _predict(Intent.MOTIVE), {"clue_receipt"})
+    assert unlocked is not None and unlocked.text == "Locked."
+
+
+def test_low_confidence_goes_to_llm(scenario: Scenario) -> None:
+    prediction = _predict(Intent.OBJECT_EVIDENCE, confidence=0.3)
+    assert select_canonical_answer(scenario.suspect("ben"), prediction, set()) is None
+
+
+def test_non_investigative_intent_goes_to_llm(scenario: Scenario) -> None:
+    for intent in (Intent.SMALL_TALK, Intent.CHEATING, Intent.ACCUSATION, Intent.OTHER):
+        assert select_canonical_answer(scenario.suspect("ben"), _predict(intent), set()) is None
+
+
+def test_intent_without_canonical_answer_goes_to_llm(scenario: Scenario) -> None:
+    assert select_canonical_answer(scenario.suspect("anna"), _predict(Intent.MOTIVE), set()) is None
+
+
+def test_answer_revealing_a_new_clue_is_preferred(scenario: Scenario) -> None:
+    data = scenario.suspect("ben").model_dump()
+    data["canonical_answers"].insert(
+        0, {"intent": "object_evidence", "text": "Old news.", "unlock": [], "reveals": []}
+    )
+    ben = Suspect.model_validate(data)
+    answer = select_canonical_answer(ben, _predict(Intent.OBJECT_EVIDENCE), set())
+    assert answer is not None and answer.reveals == ["clue_receipt"]
+    repeat = select_canonical_answer(ben, _predict(Intent.OBJECT_EVIDENCE), {"clue_receipt"})
+    assert repeat is not None and repeat.text == "Old news."

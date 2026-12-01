@@ -1,10 +1,14 @@
-"""Player-facing investigation notebook."""
+"""Game state: the player-facing notebook and everything the engine tracks during a game."""
 
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from alibi.agents.suspect import Exchange, SuspectState
+from alibi.engine.statements import StatementLedger
+
 EntryKind = Literal["clue", "statement", "contradiction"]
+GamePhase = Literal["interrogation", "finished"]
 
 
 class NotebookEntry(BaseModel):
@@ -47,3 +51,21 @@ class Notebook(BaseModel):
     def add_entry(self, entry: NotebookEntry) -> None:
         """Append a statement or contradiction entry."""
         self.entries.append(entry)
+
+
+class GameState(BaseModel):
+    """Serializable state of one game.
+
+    Attributes:
+        turn: Number of player messages processed so far, all suspects together.
+        histories: Accepted exchanges per suspect, fed back as the agent's memory.
+        suspect_states: Lies broken and secrets revealed per suspect.
+    """
+
+    scenario_id: str
+    phase: GamePhase = "interrogation"
+    turn: int = 0
+    notebook: Notebook = Field(default_factory=Notebook)
+    ledger: StatementLedger = Field(default_factory=StatementLedger)
+    histories: dict[str, list[Exchange]] = Field(default_factory=dict)
+    suspect_states: dict[str, SuspectState] = Field(default_factory=dict)
