@@ -22,7 +22,7 @@ def test_contradiction_index_follows_model_config(id2label: dict[int, str], inde
 
 
 def test_binary_model_without_contradiction_label_is_rejected() -> None:
-    with pytest.raises(ValueError, match="no contradiction label"):
+    with pytest.raises(ValueError, match="no contradict"):
         contradiction_index({0: "entailment", 1: "not_entailment"})
 
 

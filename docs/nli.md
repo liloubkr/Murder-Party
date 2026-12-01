@@ -2,8 +2,8 @@
 
 ## Task
 
-Before a suspect's reply is shown, each new claim is compared with the suspect's references
-(sheet facts, active lie claims, admissions, revealed secrets, the last 40 ledger claims).
+Before a suspect's reply is shown, each new claim is compared with what the suspect has
+already said: active lie claims, admissions and the last 40 ledger claims.
 A pair `(reference, new claim)` counts as positive when the claim contradicts the
 reference. Entailment and neutral are both fine for the game, so the task is binary.
 
@@ -56,6 +56,16 @@ measured in a live game was about 0.3 s per LLM turn.
   slower on CPU; the detector always loads float32.
 - **Dynamic int8 quantization** gave no speed-up on this CPU and badly degraded the base
   models (test F1 0.51 and 0.44), so it is not used.
+
+## Sheet facts are out of distribution
+
+The first integration also compared claims with the sheet facts (`knows`, timeline). Those
+are written by authors in the third person or as notes ("She bought poison two days ago",
+"Anna sent him to the chemist"), and the model scored them as contradicting both unrelated
+first-person claims ("I drank wine") and the same fact told in the first person ("Miss Anna
+sent me to the chemist"). In the stability evaluation this pushed the fallback rate to 42 %.
+Sheet facts are therefore no longer compared; the pairs above are all first-person speech,
+which is what the check now sees.
 
 ## Limits
 

@@ -27,6 +27,21 @@ def content_words(text: str) -> set[str]:
     return words
 
 
+def overlap_leak(forbidden: str, said: set[str], threshold: float, min_words: int = 2) -> bool:
+    """Return True if `said` contains enough of the content words of `forbidden`.
+
+    At least one matched word must not be a number: a shared time alone ("21:40") says
+    nothing about where or what.
+    """
+    words = content_words(forbidden)
+    if len(words) < min_words:
+        return False
+    matched = words & said
+    if not any(not word.isdigit() for word in matched):
+        return False
+    return len(matched) / len(words) >= threshold
+
+
 def jaccard(a: set[str], b: set[str]) -> float:
     """Jaccard similarity of two word sets; 0.0 when both are empty."""
     union = a | b

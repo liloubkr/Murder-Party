@@ -41,3 +41,12 @@ class NullContradictionDetector:
     def contradiction_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
         """Return 0.0 for every pair."""
         return [0.0] * len(pairs)
+
+
+@runtime_checkable
+class EntailmentScorer(Protocol):
+    """Anything that scores how strongly a premise entails a hypothesis."""
+
+    def entailment_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
+        """Return one entailment probability in [0, 1] per `(premise, hypothesis)` pair."""
+        ...

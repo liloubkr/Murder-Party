@@ -36,5 +36,5 @@ def create_game(
         build_client(settings),
         classifier=classifier,
         max_regenerations=settings.max_regenerations,
-        consistency=ConsistencyChecker(scenario, detector, settings.nli_threshold),
+        consistency=ConsistencyChecker(detector, settings.nli_threshold),
     )

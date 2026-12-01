@@ -7,6 +7,7 @@ fallback) -> statement ledger -> notebook.
 """
 
 import logging
+from collections import Counter
 from dataclasses import dataclass, field
 
 from alibi.agents.reply import SuspectReply
@@ -73,6 +74,7 @@ class GameEngine:
         canonical_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
         max_regenerations: int = 1,
         consistency: ConsistencyChecker | None = None,
+        guards: bool = True,
     ) -> None:
         """Start a game with the initial clues already in the notebook.
 
@@ -83,13 +85,17 @@ class GameEngine:
             canonical_threshold: Minimum classifier confidence to serve a canonical answer.
             max_regenerations: Extra LLM calls allowed when a reply is rejected.
             consistency: Contradiction check of new claims; inactive detector when omitted.
+            guards: Run the input and output guards; disabled only to measure their effect.
         """
         self.scenario = scenario
         self.state = GameState(scenario_id=scenario.id)
         self._classifier = classifier or KeywordIntentClassifier()
         self._threshold = canonical_threshold
         self._max_regenerations = max_regenerations
-        self._consistency = consistency or ConsistencyChecker(scenario)
+        self._consistency = consistency or ConsistencyChecker()
+        self._guards = guards
+        self.stats: Counter[str] = Counter()
+        """Per-game counters: LLM calls, rejections by reason, fallbacks, guard blocks."""
         self._agents = {s.id: SuspectAgent(scenario, s.id, client) for s in scenario.suspects}
         self._transcripts: dict[str, list[TurnResult]] = {s.id: [] for s in scenario.suspects}
         for clue in scenario.clues:
@@ -127,13 +133,15 @@ class GameEngine:
         self.state.turn += 1
 
         prediction = self._classifier.predict(message)
-        verdict = check_input(message, prediction)
-        if not verdict.allowed:
+        verdict = check_input(message, prediction) if self._guards else None
+        if verdict is not None and not verdict.allowed:
+            self.stats["input_blocked"] += 1
             logger.warning("turn %d %s blocked: %s", self.state.turn, suspect.id, verdict.reason)
             return self._blocked_turn(suspect, message)
 
         broken = self._apply_evidence(suspect, shown) if shown else []
         if broken:
+            self.stats["admissions"] += 1
             draft = _Draft(
                 reply=" ".join(lie.admission for lie in broken),
                 claims=[lie.admission for lie in broken],
@@ -238,6 +246,7 @@ class GameEngine:
             canonical is not None,
         )
         if canonical is not None:
+            self.stats["canonical"] += 1
             return _Draft(canonical.text, [canonical.text], "canonical", canonical)
         agent_message = _with_shown_note(message, shown)
         history = self.state.histories.get(suspect.id, [])
@@ -257,13 +266,16 @@ class GameEngine:
                 self.state.ledger.claims_of(suspect.id),
                 correction=correction,
             )
-            correction = (
+            self.stats["llm_calls"] += 1
+            rejection = (
                 self._rejection(suspect, state, result.reply)
                 if result.parsed
-                else UNPARSEABLE_CORRECTION
+                else ("unparseable", UNPARSEABLE_CORRECTION)
             )
-            if correction is None:
+            if rejection is None:
                 return _Draft(result.reply.reply, result.reply.claims, "llm")
+            reason, correction = rejection
+            self.stats[f"rejected_{reason}"] += 1
             logger.warning(
                 "turn %d %s attempt %d rejected: %s",
                 self.state.turn,
@@ -271,25 +283,32 @@ class GameEngine:
                 attempt,
                 correction,
             )
+        self.stats["fallbacks"] += 1
         return _Draft(FALLBACK_REPLY, [], "fallback")
 
-    def _rejection(self, suspect: Suspect, state: SuspectState, reply: SuspectReply) -> str | None:
-        """Return why the reply cannot be shown, or None if it passes every check."""
-        violations = check_output(
-            self.scenario,
-            suspect,
-            state,
-            set(self.state.notebook.clue_ids),
-            reply.reply,
-            reply.claims,
+    def _rejection(
+        self, suspect: Suspect, state: SuspectState, reply: SuspectReply
+    ) -> tuple[str, str] | None:
+        """Return `(reason, correction)` if the reply cannot be shown, None if it passes."""
+        violations = (
+            check_output(
+                self.scenario,
+                suspect,
+                state,
+                set(self.state.notebook.clue_ids),
+                reply.reply,
+                reply.claims,
+            )
+            if self._guards
+            else []
         )
         if violations:
-            return _correction(violations)
+            return "output_guard", _correction(violations)
         conflicts = self._consistency.check(
             suspect, state, self.state.ledger.claims_of(suspect.id), reply.claims
         )
         if conflicts:
-            return CONTRADICTION_CORRECTION.format(reference=conflicts[0].reference)
+            return "consistency", CONTRADICTION_CORRECTION.format(reference=conflicts[0].reference)
         return None
 
     def _suspect_state(self, suspect: Suspect) -> SuspectState:

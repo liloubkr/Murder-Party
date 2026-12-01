@@ -90,6 +90,11 @@ def choose_threshold(scores: list[float], gold: list[bool]) -> Metrics:
     return max(results, key=lambda m: (m.f1, m.threshold))
 
 
+def load_json(path: Path) -> dict[str, object]:
+    """Read a JSON object written by `save_json`."""
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def save_json(data: object, path: Path) -> None:
     """Write `data` as indented JSON, creating the parent folder."""
     path.parent.mkdir(parents=True, exist_ok=True)
