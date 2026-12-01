@@ -55,3 +55,9 @@ def test_invalid_values_are_rejected(
 def test_scenario_is_immutable(scenario: Scenario) -> None:
     with pytest.raises(ValidationError):
         scenario.title = "Changed"  # type: ignore[misc]
+
+
+def test_canonical_answer_must_reference_own_lie(scenario_data: dict[str, Any]) -> None:
+    scenario_data["suspects"][0]["canonical_answers"][0]["lie"] = "not_a_lie"
+    with pytest.raises(ValidationError, match="not_a_lie"):
+        Scenario.model_validate(scenario_data)

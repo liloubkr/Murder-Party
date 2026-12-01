@@ -55,3 +55,11 @@ def test_answer_revealing_a_new_clue_is_preferred(scenario: Scenario) -> None:
     assert answer is not None and answer.reveals == ["clue_receipt"]
     repeat = select_canonical_answer(ben, _predict(Intent.OBJECT_EVIDENCE), {"clue_receipt"})
     assert repeat is not None and repeat.text == "Old news."
+
+
+def test_answer_carrying_broken_lie_is_not_served(scenario: Scenario) -> None:
+    anna = scenario.suspect("anna")
+    prediction = _predict(Intent.WHEREABOUTS)
+    assert select_canonical_answer(anna, prediction, set()) is not None
+    broken = frozenset({"whereabouts_2140"})
+    assert select_canonical_answer(anna, prediction, set(), broken_lies=broken) is None

@@ -2,7 +2,8 @@
 
 A canonical answer is served only when the classifier is confident, the intent is an
 investigative topic, the suspect has an answer for it and the player already holds every
-clue in its `unlock` list. Everything else goes to the LLM.
+clue in its `unlock` list. An answer that tells a lie the engine has broken is never served
+again. Everything else goes to the LLM.
 """
 
 from alibi.nlu.base import IntentPrediction
@@ -17,6 +18,7 @@ def select_canonical_answer(
     prediction: IntentPrediction,
     held_clues: set[str],
     threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
+    broken_lies: frozenset[str] = frozenset(),
 ) -> CanonicalAnswer | None:
     """Return the canonical answer to serve, or None to let the LLM reply.
 
@@ -28,7 +30,9 @@ def select_canonical_answer(
     candidates = [
         answer
         for answer in suspect.canonical_answers
-        if answer.intent == prediction.intent and set(answer.unlock) <= held_clues
+        if answer.intent == prediction.intent
+        and set(answer.unlock) <= held_clues
+        and answer.lie not in broken_lies
     ]
     if not candidates:
         return None
