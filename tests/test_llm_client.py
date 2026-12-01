@@ -6,7 +6,7 @@ import httpx2
 import openai
 import pytest
 
-from alibi.config import GROQ_BASE_URL, Settings
+from alibi.config import GEMINI_BASE_URL, GROQ_BASE_URL, Settings
 from alibi.llm.base import ChatMessage
 from alibi.llm.cache import DiskCache
 from alibi.llm.client import LLMError, OpenAICompatibleClient, build_client
@@ -126,6 +126,14 @@ def test_build_client_groq(tmp_path: Path) -> None:
     assert client._sdk.timeout == settings.llm_timeout_seconds
 
 
+def test_build_client_gemini(tmp_path: Path) -> None:
+    settings = _settings(tmp_path, llm_provider="gemini", gemini_model="gm", gemini_api_key="k")
+    client = build_client(settings)
+    assert isinstance(client, OpenAICompatibleClient)
+    assert (client.provider, client.model) == ("gemini", "gm")
+    assert str(client._sdk.base_url) == GEMINI_BASE_URL
+
+
 def test_build_client_ollama_needs_no_key(tmp_path: Path) -> None:
     settings = _settings(tmp_path, llm_provider="ollama", ollama_model="llama3.2:3b")
     client = build_client(settings)
@@ -137,6 +145,8 @@ def test_build_client_ollama_needs_no_key(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("values", "message"),
     [
+        ({"llm_provider": "gemini", "gemini_model": "g"}, "GEMINI_API_KEY"),
+        ({"llm_provider": "gemini", "gemini_api_key": "k"}, "GEMINI_MODEL"),
         ({"llm_provider": "groq", "groq_model": "g"}, "GROQ_API_KEY"),
         ({"llm_provider": "groq", "groq_api_key": "k"}, "GROQ_MODEL"),
         ({"llm_provider": "ollama"}, "OLLAMA_MODEL"),

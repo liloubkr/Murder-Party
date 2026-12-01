@@ -1,6 +1,6 @@
-"""OpenAI-compatible chat client for Groq and Ollama, with retries and a disk cache.
+"""OpenAI-compatible chat client for Gemini, Groq and Ollama, with retries and a disk cache.
 
-Both providers expose the OpenAI chat-completions API, so one implementation serves both;
+All providers expose the OpenAI chat-completions API, so one implementation serves all of them;
 only the base URL, API key and model name change.
 """
 
@@ -150,11 +150,10 @@ def build_client(settings: Settings, sdk: Any | None = None) -> ChatClient:
         sdk: Optional pre-built SDK object (tests); built from `settings` when omitted.
 
     Raises:
-        ValueError: If the model name or the Groq API key is missing.
+        ValueError: If the model name or the provider's API key is missing.
     """
     if not settings.llm_model:
-        variable = "GROQ_MODEL" if settings.llm_provider == "groq" else "OLLAMA_MODEL"
-        raise ValueError(f"{variable} is not set")
+        raise ValueError(f"{settings.llm_provider.upper()}_MODEL is not set")
     if sdk is None:
         sdk = openai.OpenAI(
             api_key=_api_key(settings),
@@ -174,6 +173,7 @@ def build_client(settings: Settings, sdk: Any | None = None) -> ChatClient:
 def _api_key(settings: Settings) -> str:
     if settings.llm_provider == "ollama":
         return OLLAMA_PLACEHOLDER_KEY
-    if settings.groq_api_key is None or not settings.groq_api_key.get_secret_value():
-        raise ValueError("GROQ_API_KEY is not set")
-    return settings.groq_api_key.get_secret_value()
+    key = settings.llm_api_key
+    if key is None or not key.get_secret_value():
+        raise ValueError(f"{settings.llm_provider.upper()}_API_KEY is not set")
+    return key.get_secret_value()

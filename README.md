@@ -11,7 +11,7 @@ recommender suggests the next scenario matched to your skill and tastes.
 ## Requirements
 
 - Python 3.11
-- A free [Groq](https://console.groq.com) API key, or a local [Ollama](https://ollama.com) install
+- A free [Google AI Studio](https://aistudio.google.com/apikey) (Gemini) API key, or a free [Groq](https://console.groq.com) key, or a local [Ollama](https://ollama.com) install
 
 ## Installation
 
@@ -28,9 +28,9 @@ cp .env.example .env   # then fill in the values
 
 | Variable | Role |
 |---|---|
-| `LLM_PROVIDER` | `groq` or `ollama` |
-| `GROQ_API_KEY` | Groq API key (secret) |
-| `GROQ_MODEL` / `OLLAMA_MODEL` | Exact model identifiers |
+| `LLM_PROVIDER` | `gemini` (default), `groq` or `ollama` |
+| `GEMINI_API_KEY` / `GROQ_API_KEY` | API key of the chosen provider (secret) |
+| `GEMINI_MODEL` / `GROQ_MODEL` / `OLLAMA_MODEL` | Exact model identifiers |
 | `OLLAMA_BASE_URL` | Default `http://localhost:11434/v1` |
 | `LLM_TEMPERATURE` | 0.3-0.5 recommended (default 0.4) |
 | `LLM_TIMEOUT_SECONDS` | Request timeout (default 30) |
