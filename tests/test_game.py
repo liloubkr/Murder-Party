@@ -3,6 +3,7 @@ import json
 import pytest
 
 from alibi.engine.api import Accusation, GameOverError, GameSession
+from alibi.engine.consistency import ConsistencyChecker
 from alibi.engine.game import GameEngine
 from alibi.engine.state import GameState
 from alibi.llm.fake import FakeChatClient
@@ -219,3 +220,34 @@ def test_no_regeneration_when_disabled(scenario: Scenario) -> None:
     engine = GameEngine(scenario, client, max_regenerations=0)
     assert engine.ask("anna", "How did he die?").source == "fallback"
     assert len(client.calls) == 1
+
+
+def test_accidental_contradiction_is_regenerated_with_reference(scenario: Scenario) -> None:
+    class TeaDetector:
+        def contradiction_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
+            bad = {"I drank tea at 21:00", "I drank nothing"}
+            return [1.0 if set(p) == bad else 0.0 for p in pairs]
+
+    client = FakeChatClient(
+        script=[
+            _llm("Tea.", "I drank tea at 21:00"),
+            _llm("Nothing at all.", "I drank nothing"),
+            _llm("Tea, as I said.", "I drank tea at 21:00"),
+        ]
+    )
+    checker = ConsistencyChecker(scenario, TeaDetector())
+    engine = GameEngine(scenario, client, consistency=checker)
+    engine.ask("anna", "What did you drink?")
+    result = engine.ask("anna", "Did you drink anything at all tonight?")
+    assert result.source == "llm"
+    assert result.reply == "Tea, as I said."
+    assert 'already said or know: "I drank tea at 21:00"' in client.calls[2][0][-1].content
+
+
+def test_repeated_question_gets_irritation_note(scenario: Scenario) -> None:
+    client = FakeChatClient(script=[_llm("Tea."), _llm("Tea, again.")])
+    engine = GameEngine(scenario, client)
+    engine.ask("anna", "Tell me about your evening.")
+    engine.ask("anna", "Tell me about your evening.")
+    assert "asked this before" not in client.calls[0][0][-1].content
+    assert "asked this before" in client.calls[1][0][-1].content

@@ -63,3 +63,14 @@ must already be in the notebook. If it is listed in the `breaks_on` of one of th
 active lies, the engine breaks the lie: the reply is the scenario's `admission`, the
 notebook gets a `contradiction` entry, and canonical answers tagged with that `lie` are no
 longer served. A clue listed in a secret's `reveal_if` lets the suspect tell that secret.
+
+Front-ends start a real game with `alibi.engine.factory.create_game(scenario)`, which reads
+the provider settings from the environment.
+
+Consistency: every new LLM claim is scored against the suspect's references (true facts,
+active lie claims, admissions, revealed secrets, own ledger) by a `ContradictionDetector`
+(`alibi/nlu/base.py`). Facts covered by an active lie and ledger claims superseded by an
+admission are planned contradictions and are skipped. An accidental contradiction, an
+output-guard violation or an unparseable reply triggers one regeneration with feedback,
+then the fallback line. Authoring rule: a fact a suspect should deny goes in `secrets` or is
+covered by a `lie`; facts in `knows` are never denied.
