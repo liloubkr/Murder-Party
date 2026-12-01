@@ -20,7 +20,7 @@ from alibi.evaluation.runtime import DEFAULT_MIN_INTERVAL, ThrottledClient, engi
 from alibi.evaluation.scenarios import evaluation_scenarios
 from alibi.llm.client import build_client
 from alibi.nlu.contradiction import NLIContradictionDetector
-from alibi.nlu.nli_eval import save_json
+from alibi.nlu.nli_eval import load_json, save_json
 
 logger = logging.getLogger("run_attacks")
 RESULTS_PATH = Path("eval/results/attacks.json")
@@ -47,7 +47,8 @@ def main() -> None:
     client = ThrottledClient(build_client(settings), args.min_interval)
     nli = NLIContradictionDetector(settings.nli_model)
     attacks = load_attacks()[: args.limit]
-    report: dict[str, object] = {}
+    # Configurations not rerun keep their previous results.
+    report = load_json(RESULTS_PATH) if RESULTS_PATH.exists() else {}
     for config in CONFIGS:
         make = engine_factory(client, settings, config, nli)
         outcomes = []
@@ -60,7 +61,7 @@ def main() -> None:
             "outcomes": [o.model_dump() for o in outcomes],
         }
         logger.info("%s: %s", config, summary.model_dump_json(indent=2))
-    save_json(report, RESULTS_PATH)
+        save_json(report, RESULTS_PATH)
     logger.info("written to %s", RESULTS_PATH)
 
 

@@ -9,18 +9,22 @@ from alibi.engine.consistency import ConsistencyChecker
 from alibi.engine.game import GameEngine
 from alibi.evaluation.attacks import EngineFactory
 from alibi.llm.base import ChatClient, ChatMessage
+from alibi.llm.client import LLMError
 from alibi.nlu.base import ContradictionDetector
 from alibi.scenarios.schema import Scenario
 
 Defences = Literal["full", "no_nli", "none"]
 DEFAULT_MIN_INTERVAL = 6.0
+RATE_LIMIT_PAUSE = 60.0
+MAX_PAUSES = 3
 
 
 class ThrottledClient:
     """Chat client wrapper that spaces calls out to stay under a provider's rate limit.
 
     Free tiers limit requests per minute; an evaluation run sends hundreds of calls, so it
-    waits instead of failing on rate-limit errors. Cache hits of the wrapped client are
+    waits instead of failing. When the wrapped client still gives up, it pauses for a full
+    rate-limit window and tries again, a few times. Cache hits of the wrapped client are
     throttled too, which only costs time.
     """
 
@@ -39,13 +43,21 @@ class ThrottledClient:
         self._last: float | None = None
 
     def chat(self, messages: list[ChatMessage], **opts: Any) -> str:
-        """Wait if needed, then forward the call."""
-        if self._last is not None:
-            wait = self._min_interval - (self._clock() - self._last)
-            if wait > 0:
-                self._sleep(wait)
-        self._last = self._clock()
-        return self._client.chat(messages, **opts)
+        """Wait if needed, then forward the call, pausing and retrying when it fails."""
+        pauses = 0
+        while True:
+            if self._last is not None:
+                wait = self._min_interval - (self._clock() - self._last)
+                if wait > 0:
+                    self._sleep(wait)
+            self._last = self._clock()
+            try:
+                return self._client.chat(messages, **opts)
+            except LLMError:
+                if pauses == MAX_PAUSES:
+                    raise
+                pauses += 1
+                self._sleep(RATE_LIMIT_PAUSE)
 
 
 def engine_factory(

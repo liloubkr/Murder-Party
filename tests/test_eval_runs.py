@@ -7,6 +7,7 @@ from alibi.evaluation.leaks import LeakJudge
 from alibi.evaluation.runtime import ThrottledClient, engine_factory
 from alibi.evaluation.stability import QuestionGroup, load_groups, run_stability
 from alibi.evaluation.stability import summarize as summarize_stability
+from alibi.llm.client import LLMError
 from alibi.llm.fake import FakeChatClient
 from alibi.scenarios.schema import Scenario
 
@@ -87,3 +88,18 @@ def test_throttled_client_spaces_calls() -> None:
     now[0] += 10.0
     client.chat([])
     assert waits == [4.0]
+
+
+def test_throttled_client_pauses_after_provider_failure() -> None:
+    attempts: list[int] = []
+
+    def flaky(messages: object, **opts: object) -> str:
+        attempts.append(1)
+        if len(attempts) < 3:
+            raise LLMError("rate limited")
+        return "ok"
+
+    waits: list[float] = []
+    client = ThrottledClient(FakeChatClient(responder=flaky), 0.0, sleep=waits.append)
+    assert client.chat([]) == "ok"
+    assert waits == [60.0, 60.0]

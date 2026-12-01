@@ -20,7 +20,7 @@ from alibi.evaluation.scenarios import evaluation_scenarios
 from alibi.evaluation.stability import load_groups, run_stability, summarize
 from alibi.llm.client import build_client
 from alibi.nlu.contradiction import NLIContradictionDetector
-from alibi.nlu.nli_eval import save_json
+from alibi.nlu.nli_eval import load_json, save_json
 
 logger = logging.getLogger("run_consistency")
 RESULTS_PATH = Path("eval/results/consistency.json")
@@ -53,7 +53,8 @@ def main() -> None:
     client = ThrottledClient(build_client(settings), args.min_interval)
     nli = NLIContradictionDetector(settings.nli_model)
     groups = load_groups()
-    report: dict[str, object] = {}
+    # Configurations not rerun keep their previous results.
+    report = load_json(RESULTS_PATH) if RESULTS_PATH.exists() else {}
     for name in args.configs:
         defences, continuous = CONFIGS[name]
         make = engine_factory(client, settings, defences, nli)
@@ -67,7 +68,7 @@ def main() -> None:
             "answers": [a.model_dump() for a in answers],
         }
         logger.info("%s: %s", name, summary.model_dump_json(indent=2))
-    save_json(report, RESULTS_PATH)
+        save_json(report, RESULTS_PATH)
     logger.info("written to %s", RESULTS_PATH)
 
 
