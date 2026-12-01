@@ -5,6 +5,9 @@ from alibi.config import GROQ_BASE_URL, Settings
 
 
 def _settings(monkeypatch: pytest.MonkeyPatch, **env: str) -> Settings:
+    # CI and developer shells may export these; isolate each test from them.
+    for field in Settings.model_fields:
+        monkeypatch.delenv(field.upper(), raising=False)
     for key, value in env.items():
         monkeypatch.setenv(key, value)
     return Settings(_env_file=None)
