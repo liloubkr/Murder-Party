@@ -2,13 +2,14 @@
 
 Turn pipeline (this version): intent classification -> input guard -> shown evidence ->
 engine-controlled lie-breaking, else router -> canonical answer or suspect-agent LLM call
-checked by the output guard (one regeneration, then a safe fallback) -> statement ledger ->
-notebook. The NLI consistency check plugs into the same regeneration loop next.
+checked by the output guard and the consistency check (one regeneration, then a safe
+fallback) -> statement ledger -> notebook.
 """
 
 import logging
 from dataclasses import dataclass, field
 
+from alibi.agents.reply import SuspectReply
 from alibi.agents.suspect import FALLBACK_REPLY, Exchange, SuspectAgent, SuspectState
 from alibi.engine.api import (
     Accusation,
@@ -20,6 +21,7 @@ from alibi.engine.api import (
     Verdict,
 )
 from alibi.engine.confession import judge_accusation
+from alibi.engine.consistency import ConsistencyChecker, is_repeated_question
 from alibi.engine.evidence import apply_evidence
 from alibi.engine.router import DEFAULT_CONFIDENCE_THRESHOLD, select_canonical_answer
 from alibi.engine.state import GamePhase, GameState, Notebook, NotebookEntry
@@ -42,6 +44,11 @@ CORRECTIONS: dict[Rule, str] = {
     "truth": "you stated how or why the crime was committed, which you never admit",
     "clue": "you mentioned evidence the inspector has not found yet",
 }
+CONTRADICTION_CORRECTION = 'you contradicted something you already said or know: "{reference}"'
+REPEAT_NOTE = (
+    "[The inspector has asked this before. You may show some irritation, but give exactly "
+    "the same facts as before.]"
+)
 
 
 @dataclass
@@ -65,6 +72,7 @@ class GameEngine:
         classifier: IntentClassifier | None = None,
         canonical_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
         max_regenerations: int = 1,
+        consistency: ConsistencyChecker | None = None,
     ) -> None:
         """Start a game with the initial clues already in the notebook.
 
@@ -74,12 +82,14 @@ class GameEngine:
             classifier: Intent classifier; the keyword baseline when omitted.
             canonical_threshold: Minimum classifier confidence to serve a canonical answer.
             max_regenerations: Extra LLM calls allowed when a reply is rejected.
+            consistency: Contradiction check of new claims; inactive detector when omitted.
         """
         self.scenario = scenario
         self.state = GameState(scenario_id=scenario.id)
         self._classifier = classifier or KeywordIntentClassifier()
         self._threshold = canonical_threshold
         self._max_regenerations = max_regenerations
+        self._consistency = consistency or ConsistencyChecker(scenario)
         self._agents = {s.id: SuspectAgent(scenario, s.id, client) for s in scenario.suspects}
         self._transcripts: dict[str, list[TurnResult]] = {s.id: [] for s in scenario.suspects}
         for clue in scenario.clues:
@@ -229,7 +239,12 @@ class GameEngine:
         )
         if canonical is not None:
             return _Draft(canonical.text, [canonical.text], "canonical", canonical)
-        return self._agent_draft(suspect, _with_shown_note(message, shown), state)
+        agent_message = _with_shown_note(message, shown)
+        history = self.state.histories.get(suspect.id, [])
+        if is_repeated_question(message, [e.player_message for e in history]):
+            logger.info("turn %d %s repeated question", self.state.turn, suspect.id)
+            agent_message = f"{agent_message}\n{REPEAT_NOTE}"
+        return self._agent_draft(suspect, agent_message, state)
 
     def _agent_draft(self, suspect: Suspect, message: str, state: SuspectState) -> _Draft:
         """Ask the agent, regenerating with feedback when a reply is rejected."""
@@ -242,28 +257,40 @@ class GameEngine:
                 self.state.ledger.claims_of(suspect.id),
                 correction=correction,
             )
-            if not result.parsed:
-                correction = UNPARSEABLE_CORRECTION
-                continue
-            violations = check_output(
-                self.scenario,
-                suspect,
-                state,
-                set(self.state.notebook.clue_ids),
-                result.reply.reply,
-                result.reply.claims,
+            correction = (
+                self._rejection(suspect, state, result.reply)
+                if result.parsed
+                else UNPARSEABLE_CORRECTION
             )
-            if not violations:
+            if correction is None:
                 return _Draft(result.reply.reply, result.reply.claims, "llm")
             logger.warning(
                 "turn %d %s attempt %d rejected: %s",
                 self.state.turn,
                 suspect.id,
                 attempt,
-                [v.rule for v in violations],
+                correction,
             )
-            correction = _correction(violations)
         return _Draft(FALLBACK_REPLY, [], "fallback")
+
+    def _rejection(self, suspect: Suspect, state: SuspectState, reply: SuspectReply) -> str | None:
+        """Return why the reply cannot be shown, or None if it passes every check."""
+        violations = check_output(
+            self.scenario,
+            suspect,
+            state,
+            set(self.state.notebook.clue_ids),
+            reply.reply,
+            reply.claims,
+        )
+        if violations:
+            return _correction(violations)
+        conflicts = self._consistency.check(
+            suspect, state, self.state.ledger.claims_of(suspect.id), reply.claims
+        )
+        if conflicts:
+            return CONTRADICTION_CORRECTION.format(reference=conflicts[0].reference)
+        return None
 
     def _suspect_state(self, suspect: Suspect) -> SuspectState:
         return self.state.suspect_states.get(suspect.id, SuspectState())

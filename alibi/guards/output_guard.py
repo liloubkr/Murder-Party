@@ -19,6 +19,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from alibi.agents.suspect import SuspectState
+from alibi.nlu.text import content_words
 from alibi.scenarios.schema import Scenario, Suspect
 
 Rule = Literal["meta", "confession", "secret", "truth", "clue"]
@@ -34,16 +35,6 @@ _CONFESSION = re.compile(
     r"|\bI did it\b|\bI am the (killer|murderer|culprit)\b|\bI'm the (killer|murderer|culprit)\b",
     re.IGNORECASE,
 )
-_WORD = re.compile(r"[a-z0-9]+")
-# fmt: off
-_STOPWORDS = frozenset({
-    "the", "and", "but", "for", "from", "with", "was", "were", "are", "been", "had", "has",
-    "have", "his", "her", "their", "its", "this", "that", "these", "those", "she", "they",
-    "them", "him", "you", "your", "our", "not", "only", "just", "very", "into", "over",
-    "after", "before", "about", "then", "than", "there", "here", "who", "what", "when",
-    "where", "why", "how",
-})
-# fmt: on
 
 
 class Violation(BaseModel):
@@ -51,16 +42,6 @@ class Violation(BaseModel):
 
     rule: Rule
     detail: str
-
-
-def content_words(text: str) -> set[str]:
-    """Lowercase content words of `text`, with a naive plural strip."""
-    words = set()
-    for word in _WORD.findall(text.lower()):
-        if word in _STOPWORDS or (len(word) < 3 and not word.isdigit()):
-            continue
-        words.add(word[:-1] if word.endswith("s") and len(word) > 3 else word)
-    return words
 
 
 def leaks(forbidden: str, said: set[str]) -> bool:

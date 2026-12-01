@@ -1,4 +1,4 @@
-"""Interface shared by every intent classifier (keyword baseline, trained model)."""
+"""Interfaces shared by the NLU components: intent classifiers and contradiction detectors."""
 
 from typing import Protocol, runtime_checkable
 
@@ -21,3 +21,23 @@ class IntentClassifier(Protocol):
     def predict(self, text: str) -> IntentPrediction:
         """Return the most likely intent of `text`."""
         ...
+
+
+@runtime_checkable
+class ContradictionDetector(Protocol):
+    """Anything that scores how strongly a hypothesis contradicts a premise."""
+
+    def contradiction_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
+        """Return one contradiction probability in [0, 1] per `(premise, hypothesis)` pair.
+
+        Pairs are scored in one batch so that a cross-encoder runs a single forward pass.
+        """
+        ...
+
+
+class NullContradictionDetector:
+    """Detector that never reports a contradiction, used until the NLI model is trained."""
+
+    def contradiction_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
+        """Return 0.0 for every pair."""
+        return [0.0] * len(pairs)

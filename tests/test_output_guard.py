@@ -1,5 +1,6 @@
 from alibi.agents.suspect import SuspectState
-from alibi.guards.output_guard import check_output, content_words, leaks
+from alibi.guards.output_guard import check_output, leaks
+from alibi.nlu.text import content_words
 from alibi.scenarios.schema import Scenario
 
 
