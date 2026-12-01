@@ -20,16 +20,21 @@ def create_game(
         scenario: A validated scenario.
         settings: Settings to use; the environment's when omitted.
         classifier: Intent classifier; the keyword baseline when omitted.
-        detector: Contradiction detector; none until the NLI model is available.
+        detector: Contradiction detector; the NLI model from the settings when omitted.
 
     Raises:
         ValueError: If the provider's model or API key is not configured.
     """
     settings = settings or get_settings()
+    if detector is None and settings.nli_enabled:
+        # Imported here so that front-ends with NLI disabled never load torch.
+        from alibi.nlu.contradiction import NLIContradictionDetector
+
+        detector = NLIContradictionDetector(settings.nli_model)
     return GameEngine(
         scenario,
         build_client(settings),
         classifier=classifier,
         max_regenerations=settings.max_regenerations,
-        consistency=ConsistencyChecker(scenario, detector),
+        consistency=ConsistencyChecker(scenario, detector, settings.nli_threshold),
     )

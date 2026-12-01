@@ -22,7 +22,9 @@ from alibi.nlu.base import ContradictionDetector, NullContradictionDetector
 from alibi.nlu.text import content_words, jaccard
 from alibi.scenarios.schema import Scenario, Suspect
 
-DEFAULT_CONTRADICTION_THRESHOLD = 0.5
+# Chosen by eval/tune_nli.py on the dev half of data/nli_eval/pairs.jsonl.
+DEFAULT_CONTRADICTION_THRESHOLD = 0.95
+MAX_LEDGER_REFERENCES = 40
 REPEAT_SIMILARITY = 0.8
 MIN_REPEAT_WORDS = 2
 
@@ -93,8 +95,10 @@ class ConsistencyChecker:
         sheet += [lie.claim for lie in active]
         sheet += [lie.admission for lie in admitted]
         sheet += [s.fact for s in suspect.secrets if s.fact in state.revealed_secrets]
-        superseded = self._superseded(ledger_claims, [lie.admission for lie in admitted])
-        ledger = [claim for claim in ledger_claims if claim not in superseded]
+        # Same window as the prompt: older claims cost NLI time and are rarely contradicted.
+        recent = ledger_claims[-MAX_LEDGER_REFERENCES:]
+        superseded = self._superseded(recent, [lie.admission for lie in admitted])
+        ledger = [claim for claim in recent if claim not in superseded]
         return [(fact, "sheet") for fact in sheet] + [(claim, "ledger") for claim in ledger]
 
     def _true_facts(self, suspect: Suspect) -> list[str]:
