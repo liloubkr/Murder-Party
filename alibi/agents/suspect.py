@@ -29,6 +29,10 @@ MAX_LEDGER_CLAIMS = 40
 MAX_EARLIER_QUESTIONS = 10
 EARLIER_QUESTION_CHARS = 120
 FALLBACK_REPLY = "I... I would rather not answer that right now, Inspector."
+CORRECTION_NOTE = (
+    "[Your previous answer was rejected: {reason}. Answer the same question again, in "
+    "character, following every rule.]"
+)
 
 
 class Exchange(BaseModel):
@@ -159,11 +163,21 @@ class SuspectAgent:
         history: list[Exchange],
         state: SuspectState,
         ledger_claims: list[str],
+        correction: str | None = None,
     ) -> AgentReply:
         """Get the suspect's reply with one LLM call in JSON mode.
 
         An unusable output is replaced by a neutral in-character line with no claims.
+
+        Args:
+            message: The player's message.
+            history: Accepted past exchanges with this suspect.
+            state: Lies broken and secrets revealed by the engine.
+            ledger_claims: Claims this suspect already made.
+            correction: Why the previous attempt was rejected, when regenerating.
         """
+        if correction is not None:
+            message = f"{message}\n{CORRECTION_NOTE.format(reason=correction)}"
         messages = build_messages(
             self.scenario, self.suspect, message, history, state, ledger_claims, self._memory_turns
         )
