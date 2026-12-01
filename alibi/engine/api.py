@@ -8,10 +8,9 @@ from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel
 
-from alibi.engine.state import Notebook, NotebookEntry
+from alibi.engine.state import GamePhase, Notebook, NotebookEntry
 from alibi.scenarios.schema import CaseSummary, Clue, Scenario
 
-GamePhase = Literal["interrogation", "finished"]
 ReplySource = Literal["llm", "canonical", "guard", "fallback"]
 Outcome = Literal["solved", "insufficient_evidence", "wrong_suspect"]
 
