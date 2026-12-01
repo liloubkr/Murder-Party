@@ -35,6 +35,7 @@ cp .env.example .env   # then fill in the values
 | `LLM_TEMPERATURE` | 0.3-0.5 recommended (default 0.4) |
 | `LLM_TIMEOUT_SECONDS` | Request timeout (default 30) |
 | `MAX_REGENERATIONS` | Regenerations after an accidental contradiction (default 1) |
+| `LLM_FALLBACKS` | Optional `provider:model` list tried in order when the provider fails (e.g. `gemini:other-model,ollama:llama3.1:8b`) |
 | `LLM_CACHE` / `LLM_CACHE_DIR` | Disk cache of LLM answers (`on` in dev/tests, `off` in demo) |
 | `DB_PATH` | SQLite database file |
 | `INTENT_MODEL_PATH` | Trained intent classifier artefact |
@@ -44,6 +45,22 @@ cp .env.example .env   # then fill in the values
 ## Usage
 
 Coming soon.
+
+## Before a demo
+
+1. Do not run the evaluation scripts on the demo day: they use the free daily quota
+   (Gemini: 500 requests per day per model; a game uses about 30 to 50).
+2. Check every configured provider (one request each):
+   ```bash
+   python -m alibi.llm.health
+   ```
+   It reports, per provider, `OK` with the latency, or the reason it fails (key rejected,
+   unknown model, daily quota exhausted and when it resets, provider unreachable).
+3. Set `LLM_FALLBACKS` to a second model or a local Ollama, so that the game switches over
+   if the primary provider fails.
+
+If no provider answers during a game, the suspect says it needs a moment and the game goes
+on: canonical answers, evidence and the accusation keep working without the LLM.
 
 ## Development
 
