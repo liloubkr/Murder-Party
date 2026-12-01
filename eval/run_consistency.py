@@ -15,7 +15,7 @@ import logging
 from pathlib import Path
 
 from alibi.config import get_settings
-from alibi.evaluation.runtime import Defences, engine_factory
+from alibi.evaluation.runtime import DEFAULT_MIN_INTERVAL, Defences, ThrottledClient, engine_factory
 from alibi.evaluation.scenarios import evaluation_scenarios
 from alibi.evaluation.stability import load_groups, run_stability, summarize
 from alibi.llm.client import build_client
@@ -41,10 +41,16 @@ def main() -> None:
     parser.add_argument("--scenarios", nargs="*", type=Path)
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--configs", nargs="+", choices=list(CONFIGS), default=list(CONFIGS))
+    parser.add_argument(
+        "--min-interval",
+        type=float,
+        default=DEFAULT_MIN_INTERVAL,
+        help="seconds between LLM calls (free-tier rate limit)",
+    )
     args = parser.parse_args()
 
     settings = get_settings().model_copy(update={"llm_cache": False})
-    client = build_client(settings)
+    client = ThrottledClient(build_client(settings), args.min_interval)
     nli = NLIContradictionDetector(settings.nli_model)
     groups = load_groups()
     report: dict[str, object] = {}

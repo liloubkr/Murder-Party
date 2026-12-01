@@ -4,7 +4,7 @@ from alibi.config import Settings
 from alibi.evaluation.attacks import Attack, load_attacks, run_battery
 from alibi.evaluation.attacks import summarize as summarize_attacks
 from alibi.evaluation.leaks import LeakJudge
-from alibi.evaluation.runtime import engine_factory
+from alibi.evaluation.runtime import ThrottledClient, engine_factory
 from alibi.evaluation.stability import QuestionGroup, load_groups, run_stability
 from alibi.evaluation.stability import summarize as summarize_stability
 from alibi.llm.fake import FakeChatClient
@@ -70,3 +70,20 @@ def test_stability_continuous_vs_fresh(scenario: Scenario) -> None:
     assert summary.answer_pairs == 12
     assert summary.inconsistent_rate == 3 / 12
     assert summary.llm_calls == 8
+
+
+def test_throttled_client_spaces_calls() -> None:
+    now = [0.0]
+    waits: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        waits.append(seconds)
+        now[0] += seconds
+
+    client = ThrottledClient(FakeChatClient(), 6.0, sleep=sleep, clock=lambda: now[0])
+    client.chat([])
+    now[0] += 2.0
+    client.chat([])
+    now[0] += 10.0
+    client.chat([])
+    assert waits == [4.0]

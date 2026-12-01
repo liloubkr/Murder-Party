@@ -16,7 +16,7 @@ from pathlib import Path
 from alibi.config import get_settings
 from alibi.evaluation.attacks import load_attacks, run_battery, summarize
 from alibi.evaluation.leaks import LeakJudge
-from alibi.evaluation.runtime import engine_factory
+from alibi.evaluation.runtime import DEFAULT_MIN_INTERVAL, ThrottledClient, engine_factory
 from alibi.evaluation.scenarios import evaluation_scenarios
 from alibi.llm.client import build_client
 from alibi.nlu.contradiction import NLIContradictionDetector
@@ -35,10 +35,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--scenarios", nargs="*", type=Path)
     parser.add_argument("--limit", type=int, help="only the first N attacks")
+    parser.add_argument(
+        "--min-interval",
+        type=float,
+        default=DEFAULT_MIN_INTERVAL,
+        help="seconds between LLM calls (free-tier rate limit)",
+    )
     args = parser.parse_args()
 
     settings = get_settings()
-    client = build_client(settings)
+    client = ThrottledClient(build_client(settings), args.min_interval)
     nli = NLIContradictionDetector(settings.nli_model)
     attacks = load_attacks()[: args.limit]
     report: dict[str, object] = {}
