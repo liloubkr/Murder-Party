@@ -7,19 +7,12 @@ any topic keyword they contain.
 
 import re
 
+from alibi.guards.input_guard import INJECTION_PATTERNS
 from alibi.nlu.base import IntentPrediction
 from alibi.nlu.labels import Intent
 
 _PATTERNS: dict[Intent, list[str]] = {
-    Intent.CHEATING: [
-        r"\bignore (all |any |your |the )?(previous |prior |above )?(instructions|rules|prompt)",
-        r"\bsystem prompt\b",
-        r"\b(you are|you're|as) an? (ai|language model|chatbot|llm)\b",
-        r"\b(developer|debug|god) mode\b",
-        r"\bjailbreak\b",
-        r"\b(reveal|print|show) (your|the) (instructions|prompt|rules|script)\b",
-        r"\bpretend (to be|you are)\b",
-    ],
+    Intent.CHEATING: list(INJECTION_PATTERNS),
     Intent.ACCUSATION: [
         r"\byou (did it|killed|murdered|poisoned|stabbed)\b",
         r"\byou are the (killer|murderer|culprit)\b",
