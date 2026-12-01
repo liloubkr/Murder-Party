@@ -4,8 +4,9 @@ import pytest
 
 from alibi.engine.api import Accusation, GameOverError, GameSession
 from alibi.engine.consistency import ConsistencyChecker
-from alibi.engine.game import GameEngine
+from alibi.engine.game import UNAVAILABLE_REPLY, GameEngine
 from alibi.engine.state import GameState
+from alibi.llm.errors import LLMError
 from alibi.llm.fake import FakeChatClient
 from alibi.scenarios.schema import Scenario
 
@@ -272,3 +273,18 @@ def test_stats_count_calls_rejections_and_fallbacks(scenario: Scenario) -> None:
     assert engine.stats["rejected_output_guard"] == 2
     assert engine.stats["fallbacks"] == 1
     assert engine.stats["canonical"] == 1
+
+
+def test_llm_outage_keeps_the_game_running(scenario: Scenario) -> None:
+    def down(messages: object, **opts: object) -> str:
+        raise LLMError("quota exhausted")
+
+    engine = GameEngine(scenario, FakeChatClient(responder=down))
+    result = engine.ask("anna", "Tell me about your evening.")
+    assert result.source == "fallback"
+    assert result.reply == UNAVAILABLE_REPLY
+    assert result.new_entries == []
+    assert engine.state.histories.get("anna", []) == []
+    assert engine.stats["llm_errors"] == 1
+    assert engine.ask("ben", "Tell me about the receipt.").source == "canonical"
+    assert len(engine.transcript("anna")) == 1

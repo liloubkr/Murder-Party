@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.4, ge=0.0, le=1.0)
     llm_timeout_seconds: float = Field(default=30.0, gt=0)
     max_regenerations: int = Field(default=1, ge=0)
+    llm_fallbacks: str = ""
     llm_cache: bool = True
     llm_cache_dir: Path = Path(".cache/llm")
     db_path: Path = Path(".data/alibi.db")

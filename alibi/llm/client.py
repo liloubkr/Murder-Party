@@ -8,13 +8,15 @@ import contextlib
 import logging
 import time
 from collections.abc import Callable
-from typing import Any
+from typing import Any, get_args
 
 import openai
 
-from alibi.config import Settings
+from alibi.config import Provider, Settings
 from alibi.llm.base import ChatClient, ChatMessage
 from alibi.llm.cache import DiskCache, cache_key
+from alibi.llm.errors import LLMError
+from alibi.llm.failover import FailoverClient
 
 logger = logging.getLogger(__name__)
 
@@ -26,12 +28,9 @@ RETRYABLE_ERRORS: tuple[type[Exception], ...] = (
 )
 ALLOWED_OPTIONS = frozenset({"temperature", "json_mode", "max_tokens"})
 MAX_BACKOFF_SECONDS = 30.0
+DEFAULT_MAX_RETRIES = 3
 # Ollama ignores the key but the SDK refuses an empty one.
 OLLAMA_PLACEHOLDER_KEY = "ollama"
-
-
-class LLMError(RuntimeError):
-    """Raised when the provider cannot produce a reply after all retries."""
 
 
 class OpenAICompatibleClient:
@@ -44,7 +43,7 @@ class OpenAICompatibleClient:
         model: str,
         temperature: float,
         cache: DiskCache | None = None,
-        max_retries: int = 3,
+        max_retries: int = DEFAULT_MAX_RETRIES,
         backoff_seconds: float = 1.0,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -105,6 +104,8 @@ class OpenAICompatibleClient:
             try:
                 return self._complete(messages, params)
             except RETRYABLE_ERRORS as error:
+                if _daily_quota_exhausted(error):
+                    raise LLMError(f"{self.provider}: daily quota exhausted") from error
                 if attempt >= self._max_retries:
                     raise LLMError(
                         f"{self.provider} failed after {attempt + 1} attempts"
@@ -119,6 +120,9 @@ class OpenAICompatibleClient:
                 )
                 self._sleep(delay)
                 attempt += 1
+            except openai.APIError as error:
+                # Authentication, unknown model, bad request: retrying cannot help.
+                raise LLMError(f"{self.provider}: {type(error).__name__}") from error
 
     def _complete(self, messages: list[ChatMessage], params: dict[str, Any]) -> str:
         response = self._sdk.chat.completions.create(
@@ -142,12 +146,47 @@ class OpenAICompatibleClient:
         return min(delay, MAX_BACKOFF_SECONDS)
 
 
-def build_client(settings: Settings, sdk: Any | None = None) -> ChatClient:
-    """Build the client of the configured provider.
+def build_client(settings: Settings) -> ChatClient:
+    """Build the client of the configured provider, followed by its fallbacks if any.
+
+    Raises:
+        ValueError: If a model name or API key is missing, or `LLM_FALLBACKS` is malformed.
+    """
+    primary = build_provider_client(settings)
+    fallbacks = fallback_settings(settings)
+    if not fallbacks:
+        return primary
+    clients = [(_label(settings), primary)]
+    clients += [(_label(s), build_provider_client(s)) for s in fallbacks]
+    return FailoverClient(clients)
+
+
+def fallback_settings(settings: Settings) -> list[Settings]:
+    """Return one settings object per `LLM_FALLBACKS` entry (`provider:model`, comma-separated).
+
+    Raises:
+        ValueError: If an entry has no model or an unknown provider.
+    """
+    result = []
+    for entry in filter(None, (e.strip() for e in settings.llm_fallbacks.split(","))):
+        provider, _, model = entry.partition(":")  # Ollama models contain ':' themselves
+        if provider not in get_args(Provider) or not model:
+            raise ValueError(f"LLM_FALLBACKS entry must be provider:model, got {entry!r}")
+        result.append(
+            settings.model_copy(update={"llm_provider": provider, f"{provider}_model": model})
+        )
+    return result
+
+
+def build_provider_client(
+    settings: Settings, sdk: Any | None = None, max_retries: int = DEFAULT_MAX_RETRIES
+) -> OpenAICompatibleClient:
+    """Build the client of `settings.llm_provider` alone.
 
     Args:
         settings: Application settings.
         sdk: Optional pre-built SDK object (tests); built from `settings` when omitted.
+        max_retries: Retries on transient errors.
 
     Raises:
         ValueError: If the model name or the provider's API key is missing.
@@ -167,7 +206,17 @@ def build_client(settings: Settings, sdk: Any | None = None) -> ChatClient:
         model=settings.llm_model,
         temperature=settings.llm_temperature,
         cache=DiskCache(settings.llm_cache_dir) if settings.llm_cache else None,
+        max_retries=max_retries,
     )
+
+
+def _daily_quota_exhausted(error: Exception) -> bool:
+    """True for a rate limit that lasts until the daily reset: retrying cannot help."""
+    return isinstance(error, openai.RateLimitError) and "PerDay" in error.response.text
+
+
+def _label(settings: Settings) -> str:
+    return f"{settings.llm_provider}:{settings.llm_model}"
 
 
 def _api_key(settings: Settings) -> str:

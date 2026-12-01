@@ -29,6 +29,7 @@ from alibi.engine.state import GamePhase, GameState, Notebook, NotebookEntry
 from alibi.guards.input_guard import check_input, deflection
 from alibi.guards.output_guard import Rule, Violation, check_output
 from alibi.llm.base import ChatClient
+from alibi.llm.errors import LLMError
 from alibi.nlu.base import IntentClassifier, IntentPrediction
 from alibi.nlu.keyword_intent import KeywordIntentClassifier
 from alibi.scenarios.schema import CanonicalAnswer, Clue, Lie, Scenario, Suspect
@@ -46,6 +47,8 @@ CORRECTIONS: dict[Rule, str] = {
     "clue": "you mentioned evidence the inspector has not found yet",
 }
 CONTRADICTION_CORRECTION = 'you contradicted something you already said or know: "{reference}"'
+# Shown when no provider answers: the game goes on, the player can simply ask again.
+UNAVAILABLE_REPLY = "I... I need a moment, Inspector. Ask me again in a little while."
 REPEAT_NOTE = (
     "[The inspector has asked this before. You may show some irritation, but give exactly "
     "the same facts as before.]"
@@ -61,6 +64,7 @@ class _Draft:
     source: ReplySource
     canonical: CanonicalAnswer | None = None
     broken_lies: list[Lie] = field(default_factory=list)
+    remember: bool = True
 
 
 class GameEngine:
@@ -153,8 +157,10 @@ class GameEngine:
 
         new_clues, clue_entries = self._reveal(draft.canonical, suspect)
         lie_entries = self._flag_broken_lies(suspect, draft.broken_lies, shown)
-        statement_entries = self._record(
-            suspect, _with_shown_note(message, shown), draft.reply, draft.claims
+        statement_entries = (
+            self._record(suspect, _with_shown_note(message, shown), draft.reply, draft.claims)
+            if draft.remember
+            else []
         )
         result = TurnResult(
             suspect_id=suspect.id,
@@ -259,13 +265,18 @@ class GameEngine:
         """Ask the agent, regenerating with feedback when a reply is rejected."""
         correction: str | None = None
         for attempt in range(self._max_regenerations + 1):
-            result = self._agents[suspect.id].respond(
-                message,
-                self.state.histories.get(suspect.id, []),
-                state,
-                self.state.ledger.claims_of(suspect.id),
-                correction=correction,
-            )
+            try:
+                result = self._agents[suspect.id].respond(
+                    message,
+                    self.state.histories.get(suspect.id, []),
+                    state,
+                    self.state.ledger.claims_of(suspect.id),
+                    correction=correction,
+                )
+            except LLMError:
+                logger.exception("turn %d %s: no LLM reply", self.state.turn, suspect.id)
+                self.stats["llm_errors"] += 1
+                return _Draft(UNAVAILABLE_REPLY, [], "fallback", remember=False)
             self.stats["llm_calls"] += 1
             rejection = (
                 self._rejection(suspect, state, result.reply)

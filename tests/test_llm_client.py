@@ -9,7 +9,14 @@ import pytest
 from alibi.config import GEMINI_BASE_URL, GROQ_BASE_URL, Settings
 from alibi.llm.base import ChatMessage
 from alibi.llm.cache import DiskCache
-from alibi.llm.client import LLMError, OpenAICompatibleClient, build_client
+from alibi.llm.client import (
+    LLMError,
+    OpenAICompatibleClient,
+    build_client,
+    build_provider_client,
+    fallback_settings,
+)
+from alibi.llm.failover import FailoverClient
 
 MESSAGES = [ChatMessage(role="system", content="sys"), ChatMessage(role="user", content="hi")]
 REQUEST = httpx2.Request("POST", "http://test/v1/chat/completions")
@@ -91,8 +98,9 @@ def test_timeout_is_retried_then_gives_up() -> None:
 
 def test_non_transient_error_is_not_retried() -> None:
     sdk = StubSDK(_bad_request(), "never")
-    with pytest.raises(openai.BadRequestError):
+    with pytest.raises(LLMError, match="BadRequestError") as raised:
         _client(sdk, []).chat(MESSAGES)
+    assert isinstance(raised.value.__cause__, openai.BadRequestError)
     assert len(sdk.requests) == 1
 
 
@@ -160,9 +168,50 @@ def test_build_client_reports_missing_settings(
 
 
 def test_cache_flag_controls_disk_cache(tmp_path: Path) -> None:
-    on = build_client(_settings(tmp_path, llm_provider="ollama", ollama_model="x"), StubSDK())
-    off = build_client(
+    on = build_provider_client(
+        _settings(tmp_path, llm_provider="ollama", ollama_model="x"), StubSDK()
+    )
+    off = build_provider_client(
         _settings(tmp_path, llm_provider="ollama", ollama_model="x", llm_cache=False), StubSDK()
     )
     assert isinstance(on, OpenAICompatibleClient) and on._cache is not None
     assert isinstance(off, OpenAICompatibleClient) and off._cache is None
+
+
+def test_fallbacks_build_a_failover_client(tmp_path: Path) -> None:
+    settings = _settings(
+        tmp_path,
+        llm_provider="gemini",
+        gemini_model="primary",
+        gemini_api_key="k",
+        llm_fallbacks="gemini:backup, ollama:llama3.1:8b",
+    )
+    fallbacks = fallback_settings(settings)
+    assert [(f.llm_provider, f.llm_model) for f in fallbacks] == [
+        ("gemini", "backup"),
+        ("ollama", "llama3.1:8b"),
+    ]
+    client = build_client(settings)
+    assert isinstance(client, FailoverClient)
+    assert [label for label, _ in client._clients] == [
+        "gemini:primary",
+        "gemini:backup",
+        "ollama:llama3.1:8b",
+    ]
+
+
+@pytest.mark.parametrize("entry", ["gemini", "openai:gpt", "ollama:"])
+def test_malformed_fallback_is_rejected(tmp_path: Path, entry: str) -> None:
+    settings = _settings(tmp_path, llm_provider="ollama", ollama_model="x", llm_fallbacks=entry)
+    with pytest.raises(ValueError, match="LLM_FALLBACKS"):
+        build_client(settings)
+
+
+def test_daily_quota_is_not_retried() -> None:
+    response = httpx2.Response(429, request=REQUEST, text='{"quotaId": "RequestsPerDay"}')
+    sdk = StubSDK(openai.RateLimitError("quota", response=response, body=None), "never")
+    sleeps: list[float] = []
+    with pytest.raises(LLMError, match="daily quota"):
+        _client(sdk, sleeps).chat(MESSAGES)
+    assert len(sdk.requests) == 1
+    assert sleeps == []
