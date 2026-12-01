@@ -112,3 +112,68 @@ def test_state_round_trips_through_json(scenario: Scenario) -> None:
     engine.ask("anna", "Tell me about your evening.")
     restored = GameState.model_validate_json(engine.state.model_dump_json())
     assert restored == engine.state
+
+
+def _find_receipt(engine: GameEngine) -> None:
+    engine.ask("ben", "Did you buy anything at the chemist?")
+
+
+def test_showing_breaking_clue_serves_admission_without_llm(scenario: Scenario) -> None:
+    client = FakeChatClient()
+    engine = GameEngine(scenario, client)
+    _find_receipt(engine)
+    result = engine.ask("anna", "Explain this receipt.", evidence="clue_receipt")
+    assert result.source == "canonical"
+    assert result.reply == "Very well. I was in the library, but only for a minute."
+    kinds = [e.kind for e in result.new_entries]
+    assert kinds == ["contradiction", "statement"]
+    contradiction = result.new_entries[0]
+    assert "I was in the garden" in contradiction.text
+    assert contradiction.clue_id == "clue_receipt"
+    assert engine.state.suspect_states["anna"].broken_lies == {"whereabouts_2140"}
+    assert client.calls == []
+
+
+def test_broken_lie_canonical_answer_is_no_longer_served(scenario: Scenario) -> None:
+    client = FakeChatClient(script=[_llm("The library, as I said.", "I was in the library")])
+    engine = GameEngine(scenario, client)
+    assert engine.ask("anna", "Where were you at 21:40?").reply == "The garden, Inspector."
+    _find_receipt(engine)
+    engine.ask("anna", "Explain this receipt.", evidence="clue_receipt")
+    again = engine.ask("anna", "Where were you at 21:40?")
+    assert again.source == "llm"
+    system_prompt = client.calls[0][0][0].content
+    assert "Very well. I was in the library" in system_prompt
+    admitted = system_prompt.split("\nWHAT YOU HAVE ADMITTED (")[1]
+    assert "Was in the library at 21:40" in admitted
+
+
+def test_showing_clue_that_breaks_nothing_goes_to_llm_with_stage_note(
+    scenario: Scenario,
+) -> None:
+    client = FakeChatClient(script=[_llm("Just a body.")])
+    engine = GameEngine(scenario, client)
+    result = engine.ask("anna", "Look at this.", evidence="clue_body")
+    assert result.source == "llm"
+    assert result.player_message == "Look at this."
+    assert "[The inspector shows you: The body." in client.calls[0][0][-1].content
+    assert [e.kind for e in result.new_entries] == []
+
+
+def test_showing_same_clue_twice_breaks_lie_once(scenario: Scenario) -> None:
+    engine = GameEngine(scenario, FakeChatClient(script=[_llm("I told you already.")]))
+    _find_receipt(engine)
+    engine.ask("anna", "Explain this receipt.", evidence="clue_receipt")
+    again = engine.ask("anna", "And this receipt again?", evidence="clue_receipt")
+    assert again.source == "llm"
+    contradictions = [e for e in engine.notebook().entries if e.kind == "contradiction"]
+    assert len(contradictions) == 1
+
+
+def test_showing_undiscovered_clue_is_rejected(scenario: Scenario) -> None:
+    engine = GameEngine(scenario, FakeChatClient())
+    with pytest.raises(ValueError, match="clue_receipt"):
+        engine.ask("anna", "Explain this receipt.", evidence="clue_receipt")
+    with pytest.raises(KeyError):
+        engine.ask("anna", "Explain this.", evidence="clue_nothing")
+    assert engine.state.turn == 0

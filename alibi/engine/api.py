@@ -104,11 +104,19 @@ class GameSession(Protocol):
         """Return the public case summary."""
         ...
 
-    def ask(self, suspect_id: str, message: str) -> TurnResult:
+    def ask(self, suspect_id: str, message: str, evidence: str | None = None) -> TurnResult:
         """Send a player message to a suspect and return the reply.
 
+        Args:
+            suspect_id: Suspect being questioned.
+            message: The player's message.
+            evidence: Id of a discovered clue shown with the message. Showing the right
+                clue can break a suspect's lie: the reply is then the admission and the
+                notebook gets a `contradiction` entry.
+
         Raises:
-            KeyError: If `suspect_id` is unknown.
+            KeyError: If `suspect_id` or `evidence` is unknown.
+            ValueError: If the message is empty or too long, or `evidence` is not discovered.
             GameOverError: If the game is finished.
         """
         ...
