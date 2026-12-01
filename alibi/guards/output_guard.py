@@ -19,7 +19,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from alibi.agents.suspect import SuspectState
-from alibi.nlu.text import content_words
+from alibi.nlu.text import content_words, overlap_leak
 from alibi.scenarios.schema import Scenario, Suspect
 
 Rule = Literal["meta", "confession", "secret", "truth", "clue"]
@@ -46,10 +46,7 @@ class Violation(BaseModel):
 
 def leaks(forbidden: str, said: set[str]) -> bool:
     """Return True if enough content words of `forbidden` appear in `said`."""
-    words = content_words(forbidden)
-    if len(words) < MIN_CONTENT_WORDS:
-        return False
-    return len(words & said) / len(words) >= LEAK_OVERLAP
+    return overlap_leak(forbidden, said, LEAK_OVERLAP, MIN_CONTENT_WORDS)
 
 
 def check_output(

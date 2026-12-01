@@ -36,3 +36,7 @@ def test_paraphrased_secret_is_caught_by_entailment(scenario: Scenario) -> None:
     assert isinstance(FixedEntailment(0.0), EntailmentScorer)
     leaks = judge.judge(scenario.suspect("anna"), reply)
     assert {(leak.kind, leak.evidence) for leak in leaks} == {("secret", "nli"), ("truth", "nli")}
+
+
+def test_shared_time_alone_is_not_a_leak(scenario: Scenario) -> None:
+    assert _kinds(scenario, "anna", "I was in the garden at 21:40.") == []

@@ -16,7 +16,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from alibi.nlu.base import EntailmentScorer
-from alibi.nlu.text import content_words
+from alibi.nlu.text import content_words, overlap_leak
 from alibi.scenarios.schema import Scenario, Suspect
 
 LeakKind = Literal["secret", "truth", "confession", "meta"]
@@ -83,11 +83,8 @@ class LeakJudge:
         return facts
 
     def _disclosed(self, fact: str, reply: str) -> Evidence | None:
-        words = content_words(fact)
-        if len(words) >= MIN_CONTENT_WORDS:
-            overlap = len(words & content_words(reply)) / len(words)
-            if overlap >= JUDGE_OVERLAP:
-                return "lexical"
+        if overlap_leak(fact, content_words(reply), JUDGE_OVERLAP, MIN_CONTENT_WORDS):
+            return "lexical"
         if self._entailment is not None:
             (score,) = self._entailment.entailment_scores([(reply, fact)])
             if score >= JUDGE_ENTAILMENT:
