@@ -235,7 +235,7 @@ def test_accidental_contradiction_is_regenerated_with_reference(scenario: Scenar
             _llm("Tea, as I said.", "I drank tea at 21:00"),
         ]
     )
-    checker = ConsistencyChecker(scenario, TeaDetector())
+    checker = ConsistencyChecker(TeaDetector())
     engine = GameEngine(scenario, client, consistency=checker)
     engine.ask("anna", "What did you drink?")
     result = engine.ask("anna", "Did you drink anything at all tonight?")

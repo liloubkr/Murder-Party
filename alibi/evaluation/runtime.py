@@ -78,7 +78,7 @@ def engine_factory(
             scenario,
             client,
             max_regenerations=settings.max_regenerations if defences != "none" else 0,
-            consistency=ConsistencyChecker(scenario, nli, settings.nli_threshold),
+            consistency=ConsistencyChecker(nli, settings.nli_threshold),
             guards=defences != "none",
         )
 

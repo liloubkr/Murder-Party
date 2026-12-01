@@ -35,6 +35,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--scenarios", nargs="*", type=Path)
     parser.add_argument("--limit", type=int, help="only the first N attacks")
+    parser.add_argument("--configs", nargs="+", choices=CONFIGS, default=list(CONFIGS))
     parser.add_argument(
         "--min-interval",
         type=float,
@@ -49,7 +50,7 @@ def main() -> None:
     attacks = load_attacks()[: args.limit]
     # Configurations not rerun keep their previous results.
     report = load_json(RESULTS_PATH) if RESULTS_PATH.exists() else {}
-    for config in CONFIGS:
+    for config in args.configs:
         make = engine_factory(client, settings, config, nli)
         outcomes = []
         for scenario in evaluation_scenarios(args.scenarios):

@@ -92,7 +92,7 @@ class GameEngine:
         self._classifier = classifier or KeywordIntentClassifier()
         self._threshold = canonical_threshold
         self._max_regenerations = max_regenerations
-        self._consistency = consistency or ConsistencyChecker(scenario)
+        self._consistency = consistency or ConsistencyChecker()
         self._guards = guards
         self.stats: Counter[str] = Counter()
         """Per-game counters: LLM calls, rejections by reason, fallbacks, guard blocks."""

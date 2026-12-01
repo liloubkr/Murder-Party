@@ -67,10 +67,9 @@ longer served. A clue listed in a secret's `reveal_if` lets the suspect tell tha
 Front-ends start a real game with `alibi.engine.factory.create_game(scenario)`, which reads
 the provider settings from the environment.
 
-Consistency: every new LLM claim is scored against the suspect's references (true facts,
-active lie claims, admissions, revealed secrets, own ledger) by a `ContradictionDetector`
-(`alibi/nlu/base.py`). Facts covered by an active lie and ledger claims superseded by an
-admission are planned contradictions and are skipped. An accidental contradiction, an
-output-guard violation or an unparseable reply triggers one regeneration with feedback,
-then the fallback line. Authoring rule: a fact a suspect should deny goes in `secrets` or is
-covered by a `lie`; facts in `knows` are never denied.
+Consistency: every new LLM claim is scored against what the suspect has said (active lie
+claims, admissions, the last 40 ledger claims) by a `ContradictionDetector`
+(`alibi/nlu/base.py`). Ledger claims superseded by an admission are planned contradictions
+and are skipped. Sheet facts written in the third person are not compared: NLI models
+misjudge them (see `docs/nli.md`). An accidental contradiction, an output-guard violation
+or an unparseable reply triggers one regeneration with feedback, then the fallback line.
