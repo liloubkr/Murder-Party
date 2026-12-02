@@ -131,7 +131,7 @@ def test_showing_breaking_clue_serves_admission_without_llm(scenario: Scenario) 
     assert result.source == "canonical"
     assert result.reply == "Very well. I was in the library, but only for a minute."
     kinds = [e.kind for e in result.new_entries]
-    assert kinds == ["contradiction", "statement"]
+    assert kinds == ["contradiction"]
     contradiction = result.new_entries[0]
     assert "I was in the garden" in contradiction.text
     assert contradiction.clue_id == "clue_receipt"
@@ -288,3 +288,18 @@ def test_llm_outage_keeps_the_game_running(scenario: Scenario) -> None:
     assert engine.stats["llm_errors"] == 1
     assert engine.ask("ben", "Tell me about the receipt.").source == "canonical"
     assert len(engine.transcript("anna")) == 1
+
+
+def test_small_talk_claims_stay_out_of_the_notebook(scenario: Scenario) -> None:
+    client = FakeChatClient(
+        script=[
+            _llm("Lovely weather.", "I like the rain"),
+            _llm("At nine.", "I went upstairs at 21:00", "I like the rain"),
+        ]
+    )
+    engine = GameEngine(scenario, client)
+    first = engine.ask("anna", "Lovely carpets in this manor.")
+    assert first.new_entries == []
+    second = engine.ask("anna", "Lovely carpets, again.")
+    assert [e.text for e in second.new_entries] == ["Anna Test: I went upstairs at 21:00"]
+    assert engine.state.ledger.claims_of("anna") == ["I like the rain", "I went upstairs at 21:00"]
