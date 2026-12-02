@@ -44,16 +44,28 @@ def parse_suspect_reply(raw: str) -> SuspectReply | None:
     Returns:
         The parsed reply, or None when no usable reply can be recovered.
     """
+    data = extract_json_object(raw)
+    if data is None:
+        return None
+    try:
+        return SuspectReply.model_validate(data)
+    except ValueError:
+        return None
+
+
+def extract_json_object(raw: str) -> dict[str, Any] | None:
+    """Return the first JSON object found in a model output.
+
+    Tries the raw text, then the text without Markdown code fences, then the outermost
+    `{...}` span, so that fences and prose around the object are tolerated.
+    """
     for candidate in _candidates(raw):
         try:
             data = json.loads(candidate)
         except json.JSONDecodeError:
             continue
         if isinstance(data, dict):
-            try:
-                return SuspectReply.model_validate(data)
-            except ValueError:
-                return None
+            return data
     return None
 
 
