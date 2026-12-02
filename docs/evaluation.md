@@ -67,9 +67,47 @@ identical prompts would get identical answers by construction.
 
 ### Results
 
-Pending: the first run exposed the sheet-fact problem described in `docs/nli.md` (42 %
-fallbacks in `fresh`), and the rerun after the fix hit the free tier's daily quota of
-500 requests. The table will be filled from the next run.
+Fixture scenario, 2 suspects, 60 answers and 150 answer pairs per configuration (run of
+2026-12-02, 160 LLM calls, no rate-limit error).
+
+| | `fresh` | `memory` | `full` |
+|---|---|---|---|
+| Memory and ledger | no | yes | yes |
+| NLI consistency check | yes | no | yes |
+| **Inconsistent answer pairs** | 13.3 % | 10.0 % | **1.3 %** |
+| Fallback replies | 6.7 % | 0 % | 6.7 % |
+| Canonical answers | 16.7 % | 16.7 % | 16.7 % |
+| LLM calls | 55 | 50 | 55 |
+
+Inconsistent pairs per group:
+
+| Group | `fresh` | `memory` | `full` |
+|---|---|---|---|
+| whereabouts | 0 % | 26.7 % | 0 % |
+| relationship | 16.7 % | 3.3 % | 0 % |
+| evening | 13.3 % | 0 % | 0 % |
+| drink | 26.7 % | 13.3 % | 6.7 % |
+| last seen | 10.0 % | 6.7 % | 0 % |
+
+### Findings
+
+- **The full pipeline divides inconsistencies by ten** (13.3 % to 1.3 %). Memory and the
+  ledger alone help (10 %), the NLI check removes most of what is left, at the cost of
+  6.7 % fallback replies (the price of refusing a contradictory answer twice).
+- **Without memory, facts drift:** asked what she drank in two fresh games, a suspect
+  answers "a glass of dry white wine" in one and "sparkling water with lemon" in the other.
+- **Canonical answers and improvised ones can disagree:** in `memory`, the butler's
+  canonical "I cleared the glasses after the toast" is followed by an improvised "I was in
+  the pantry"; this is the 26.7 % on whereabouts. The NLI check catches it in `full`.
+- **Keyword routing misfires:** "What was in your glass?" matches the `object_evidence`
+  keyword "glass" and gets the butler's canonical answer about the chemist receipt, which
+  the metric then counts as inconsistent with his answers about drinks. The remaining
+  1.3 % in `full` is this case; the trained intent classifier should remove it.
+- **This metric shares its model with the check it evaluates** (same NLI cross-encoder), so
+  `full` is favoured; the comparison between `fresh` and `memory` is not affected.
+
+The first run, before the fix described in `docs/nli.md`, had 42 % fallbacks in `fresh`:
+the check then compared claims with third-person sheet facts.
 
 ## Limits
 
