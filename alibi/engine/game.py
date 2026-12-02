@@ -24,6 +24,7 @@ from alibi.engine.api import (
 from alibi.engine.confession import judge_accusation
 from alibi.engine.consistency import ConsistencyChecker, is_repeated_question
 from alibi.engine.evidence import apply_evidence
+from alibi.engine.notability import notable_claims
 from alibi.engine.router import DEFAULT_CONFIDENCE_THRESHOLD, select_canonical_answer
 from alibi.engine.state import GamePhase, GameState, Notebook, NotebookEntry
 from alibi.guards.input_guard import check_input, deflection
@@ -158,7 +159,12 @@ class GameEngine:
         new_clues, clue_entries = self._reveal(draft.canonical, suspect)
         lie_entries = self._flag_broken_lies(suspect, draft.broken_lies, shown)
         statement_entries = (
-            self._record(suspect, _with_shown_note(message, shown), draft.reply, draft.claims)
+            self._record(
+                suspect,
+                _with_shown_note(message, shown),
+                draft,
+                self._notable(suspect, draft, prediction),
+            )
             if draft.remember
             else []
         )
@@ -355,17 +361,29 @@ class GameEngine:
             self.state.notebook.add_entry(entry)
         return entries
 
-    def _record(
-        self, suspect: Suspect, message: str, reply: str, claims: list[str]
-    ) -> list[NotebookEntry]:
-        """Store the exchange and the new claims; return the notebook entries created."""
-        self.state.histories.setdefault(suspect.id, []).append(
-            Exchange(player_message=message, reply=reply, claims=claims)
+    def _notable(self, suspect: Suspect, draft: _Draft, prediction: IntentPrediction) -> set[str]:
+        """Claims of this turn that deserve a notebook line."""
+        if draft.broken_lies:
+            return set()  # already in the notebook as a contradiction
+        if draft.canonical is not None:
+            return set(draft.claims)
+        held = set(self.state.notebook.clue_ids)
+        return set(
+            notable_claims(draft.claims, self.scenario, suspect, prediction, held, self._threshold)
         )
-        added = self.state.ledger.add(suspect.id, claims, self.state.turn)
+
+    def _record(
+        self, suspect: Suspect, message: str, draft: _Draft, notable: set[str]
+    ) -> list[NotebookEntry]:
+        """Store the exchange and every new claim; add notebook lines for the notable ones."""
+        self.state.histories.setdefault(suspect.id, []).append(
+            Exchange(player_message=message, reply=draft.reply, claims=draft.claims)
+        )
+        added = self.state.ledger.add(suspect.id, draft.claims, self.state.turn)
         entries = [
             NotebookEntry(kind="statement", text=f"{suspect.name}: {claim}", suspect_id=suspect.id)
             for claim in added
+            if claim in notable
         ]
         for entry in entries:
             self.state.notebook.add_entry(entry)

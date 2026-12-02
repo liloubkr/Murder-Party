@@ -73,3 +73,8 @@ claims, admissions, the last 40 ledger claims) by a `ContradictionDetector`
 and are skipped. Sheet facts written in the third person are not compared: NLI models
 misjudge them (see `docs/nli.md`). An accidental contradiction, an output-guard violation
 or an unparseable reply triggers one regeneration with feedback, then the fallback line.
+
+Notebook: every claim goes to the statement ledger, but only notable ones get a notebook
+line (`alibi/engine/notability.py`): canonical answers, answers to investigative questions,
+and claims with a time, another person's name or a clue already found. Admissions appear
+once, as `contradiction` entries.
