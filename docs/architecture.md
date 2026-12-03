@@ -2,79 +2,110 @@
 
 ## Processing of one player message
 
+`GameEngine.ask(suspect_id, message, evidence=None)` (`alibi/engine/game.py`):
+
 ```
-player message
- -> input_guard         detect cheating / prompt injection (log + in-character refusal)
- -> intent_classifier   label + confidence
- -> evidence check      did the player present evidence? -> engine may break a planned lie
- -> router
-      key-clue intent AND canonical answer AND unlock conditions met
-        -> canonical answer (optional short in-character rephrase)
-      otherwise
-        -> suspect agent: persona + own knowledge + statement ledger + rolling memory
-           ONE LLM call, JSON output {"reply": str, "claims": [str]}
- -> output_guard        block leaks (culprit identity, forbidden facts)
- -> consistency         NLI: new claims vs sheet + this suspect's ledger
-      accidental contradiction -> regenerate once -> safe fallback line
-      planned contradiction    -> keep, flag as clue in notebook
- -> statement ledger    store accepted claims (re-injected next turns)
- -> game_engine         notebook, discovered clues, phase, confession gate
- -> storage             log turn + guard / consistency decisions (SQLite)
+player message (+ optional clue shown)
+ -> validation          1 to 1000 characters, known suspect, clue already in the notebook
+ -> intent classifier   label + confidence (trained model, keyword baseline if missing)
+ -> input guard         injection patterns or confident `cheating` intent
+                        -> in-character deflection, no LLM call, nothing remembered
+ -> shown evidence      clue in a lie's `breaks_on` -> the engine breaks the lie:
+                        reply = scripted admission, `contradiction` in the notebook
+ -> router              investigative intent, confident, canonical answer for it,
+                        `unlock` clues held, its clues not all held yet
+                          -> hand-written canonical answer (may reveal clues)
+                        otherwise
+                          -> suspect agent: own sheet + statement ledger + rolling memory
+                             ONE LLM call, JSON {"reply": str, "claims": [str]}
+ -> output guard        meta, confession, secret, truth, clue not found yet
+ -> consistency         NLI: new claims vs what this suspect already said
+                        rejected -> one regeneration with feedback -> fallback
+                        (repeat the contradicted statement, else a neutral line)
+ -> statement ledger    every accepted claim, re-injected in later prompts
+ -> notebook            clues, notable statements, contradictions
 ```
+
+If no LLM provider answers (`FailoverClient` tries each configured provider), the suspect
+asks for a moment and the game goes on: canonical answers, evidence and the accusation
+never need the LLM. `accuse()` ends the game; the confession gate (`engine/confession.py`)
+decides the verdict from the cited clues, never the LLM.
 
 ## Layout
 
 | Path | Responsibility |
 |---|---|
-| `app/streamlit_app.py` | UI only, calls the engine API |
-| `alibi/config.py` | Settings from environment |
-| `alibi/llm/` | Provider-agnostic client, retries, disk cache |
-| `alibi/scenarios/` | Scenario schema, loader, library |
-| `alibi/agents/` | Suspect prompt building, persona, rolling memory |
-| `alibi/engine/` | Game state, turn pipeline, confessions, statement ledger, consistency |
+| `alibi/config.py` | Settings from the environment and `.env` |
+| `alibi/llm/` | Provider-agnostic client (Gemini, Groq, Ollama), retries, disk cache, failover, health check, fake client |
+| `alibi/scenarios/` | Scenario schema and loader (cross-reference and discoverability checks) |
+| `alibi/agents/` | Suspect prompt, rolling memory, JSON reply parsing |
+| `alibi/engine/` | Turn pipeline, router, evidence, consistency, ledger, notebook, confession gate, factory |
 | `alibi/guards/` | Input and output guards |
-| `alibi/nlu/` | Intent classifier and NLI contradiction detector |
-| `alibi/recsys/` | Scenario recommendation |
-| `alibi/storage/` | SQLite repository |
-| `scenarios/` | Game content (YAML) |
-| `data/` | Labelled intents and NLI evaluation pairs |
-| `eval/` | Detective agent, attack battery, evaluation scripts |
-| `gen/` | Optional scenario generation pipeline |
-| `models/` | Trained artefacts (not versioned, rebuilt by script) |
+| `alibi/nlu/` | Intent labels and classifiers, NLI contradiction detector, their evaluation helpers |
+| `alibi/recsys/` | Elo ratings, recommender, database glue |
+| `alibi/storage/` | SQLite repository: players, games, turns, ratings |
+| `alibi/ui/` | Display rules shared by the front-ends (cards, filters, notebook sections) |
+| `alibi/bot/` | Discord game desk, independent of the Discord library |
+| `alibi/evaluation/` | Attack battery, leak judge, stability test, detective agent, recommender simulation |
+| `app/streamlit_app.py` | Streamlit front-end |
+| `app/discord_bot.py` | Discord front-end (slash commands) |
+| `scenarios/` | The three game scenarios (YAML) |
+| `data/` | Labelled intents, NLI pairs, attacks, stability questions |
+| `eval/` | Training and evaluation scripts; results in `eval/results/` (not versioned) |
+| `models/` | Trained intent classifier (not versioned, rebuilt by `eval/train_intent.py`) |
+| `.github/workflows/` | CI (lint and tests) and deployment to Hugging Face Spaces |
 
 ## Contracts between modules
 
 | Contract | File | Used by |
 |---|---|---|
 | Scenario format | `alibi/scenarios/schema.py` | loader, engine, agents, recommender |
-| Intent labels | `alibi/nlu/labels.py` | scenario schema, intent classifier, router |
-| Chat client | `alibi/llm/base.py` (`ChatClient`), `alibi/llm/fake.py` | suspect agents, detective agent, tests |
-| Game session | `alibi/engine/api.py` (`GameSession`), `alibi/engine/fake.py` | Streamlit, Discord, evaluation scripts |
+| Intent labels | `alibi/nlu/labels.py` | scenario schema, classifiers, router, guards |
+| Chat client | `alibi/llm/base.py` (`ChatClient`), `alibi/llm/fake.py` | suspect agents, detective agent, tests, offline mode |
+| Game session | `alibi/engine/api.py` (`GameSession`) | Streamlit, Discord, evaluation scripts |
+| Intent classifier | `alibi/nlu/base.py` (`IntentClassifier`) | engine, input guard |
+| Contradiction detector | `alibi/nlu/base.py` (`ContradictionDetector`) | consistency check, stability metric |
 
-Front-ends only talk to a `GameSession`. Until the real engine is ready they can use
-`FakeGameSession`, which needs no LLM and reveals a clue on every second question.
+Front-ends only talk to a `GameSession` started by
+`alibi.engine.factory.create_game(scenario)`, which reads the settings, loads the trained
+intent classifier if present and the NLI model if enabled. With `OFFLINE=on` it uses a
+fixed-reply client: the whole engine runs without any LLM (UI work, tests). Front-ends
+store turns and outcomes themselves (`alibi/storage/db.py`) and update the ratings with
+`alibi.recsys.service.record_result`.
 
-Clue discovery is explicit in the scenario file: a clue is `initial` or listed in the
-`reveals` field of a canonical answer, so the loader can check that every clue required for
-the confession is reachable.
+## Key mechanisms
 
-Evidence is shown with a message: `ask(suspect_id, message, evidence=clue_id)`. The clue
-must already be in the notebook. If it is listed in the `breaks_on` of one of the suspect's
-active lies, the engine breaks the lie: the reply is the scenario's `admission`, the
-notebook gets a `contradiction` entry, and canonical answers tagged with that `lie` are no
-longer served. A clue listed in a secret's `reveal_if` lets the suspect tell that secret.
+**Clue discovery** is explicit in the scenario file: a clue is `initial` or listed in the
+`reveals` field of a canonical answer, so the loader computes which clues can be found and
+rejects a scenario whose required clues or lie-breaking clues cannot.
 
-Front-ends start a real game with `alibi.engine.factory.create_game(scenario)`, which reads
-the provider settings from the environment.
+**Evidence** is shown with a message: `ask(suspect_id, message, evidence=clue_id)`. If the
+clue is in the `breaks_on` of one of the suspect's active lies, the engine breaks the lie:
+the reply is the scenario's `admission`, the notebook gets a `contradiction` entry, and
+canonical answers tagged with that `lie` are no longer served. A clue in a secret's
+`reveal_if` lets the suspect tell that secret.
 
-Consistency: every new LLM claim is scored against what the suspect has said (active lie
-claims, admissions, the last 40 ledger claims) by a `ContradictionDetector`
-(`alibi/nlu/base.py`). Ledger claims superseded by an admission are planned contradictions
-and are skipped. Sheet facts written in the third person are not compared: NLI models
-misjudge them (see `docs/nli.md`). An accidental contradiction, an output-guard violation
-or an unparseable reply triggers one regeneration with feedback, then the fallback line.
+**Canonical answers** are served once per clue: when the player already holds every clue
+an answer reveals, the LLM answers follow-up questions instead, with the canonical text in
+its ledger. Answers that reveal no clue (fixed statements) are always served.
 
-Notebook: every claim goes to the statement ledger, but only notable ones get a notebook
-line (`alibi/engine/notability.py`): canonical answers, answers to investigative questions,
-and claims with a time, another person's name or a clue already found. Admissions appear
-once, as `contradiction` entries.
+**Consistency**: every new LLM claim is scored against what the suspect has said (active
+lie claims, admissions, the last 40 ledger claims) by the NLI cross-encoder
+(`docs/nli.md`). Ledger claims superseded by an admission are planned contradictions and
+are skipped. Sheet facts written in the third person are not compared, NLI models misjudge
+them.
+
+**Notebook**: every claim goes to the ledger, but only notable ones get a notebook line
+(`alibi/engine/notability.py`): canonical answers, answers to investigative questions, and
+claims with a time, another person's name or a clue already found.
+
+## Further reading
+
+| Document | Topic |
+|---|---|
+| `docs/nli.md` | NLI model choice and threshold |
+| `docs/intent.md` | Intent classifier: data, protocol, results |
+| `docs/recsys.md` | Recommender and its simulation |
+| `docs/evaluation.md` | Attack battery, stability test, detective agent |
+| `docs/deploy.md` | Hugging Face Spaces demo |
+| `docs/discord.md` | Discord bot |
