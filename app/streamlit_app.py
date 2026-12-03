@@ -55,8 +55,8 @@ def _html(fragment: str) -> None:
     st.markdown(fragment, unsafe_allow_html=True)
 
 
-@st.cache_resource
 def _style() -> str:
+    # Read on every run (a few kB): a cached copy would survive edits to the stylesheet.
     return f"<style>{STYLE_PATH.read_text(encoding='utf-8')}</style>"
 
 
