@@ -205,6 +205,23 @@ div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(
 }
 .alibi-truth .label { font-size: 0.7rem; letter-spacing: 0.15em; font-weight: 600; color: var(--ink-soft); }
 
+/* Case file on the debrief */
+.alibi-timeline { list-style: none; padding-left: 0; margin: 0.4rem 0; border-left: 2px solid var(--kraft-dark); }
+.alibi-timeline li { position: relative; padding: 0.25rem 0 0.25rem 1.1rem; }
+.alibi-timeline li::before {
+  content: ""; position: absolute; left: -0.4rem; top: 0.65rem; width: 0.7rem; height: 0.7rem;
+  border-radius: 50%; background: var(--stamp);
+}
+.alibi-timeline .time { font-weight: 600; margin-right: 0.6rem; font-variant-numeric: tabular-nums; }
+.alibi-lie {
+  margin: 0.6rem 0; padding: 0.6rem 0.9rem; border-radius: 4px; line-height: 1.5;
+  background: var(--paper-light); border-left: 4px solid var(--ink-soft);
+}
+.alibi-lie.caught { border-left-color: #6a8f4e; }
+.alibi-lie.missed { border-left-color: var(--stamp); }
+.alibi-lie .alibi-tag { margin: 0 0 0.3rem; }
+.alibi-lie .hint { font-size: 0.85rem; color: var(--ink-soft); }
+
 /* Notebook cover in the sidebar: a leather book */
 .st-key-notebook-cover button {
   width: 100%;

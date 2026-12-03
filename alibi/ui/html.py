@@ -12,6 +12,7 @@ from html import escape
 from pathlib import Path
 
 from alibi.engine.api import Outcome
+from alibi.ui.casefile import Event, LieReport, MissedClue
 from alibi.ui.view import LibraryCard, Rank
 
 STAMPS: dict[Outcome, tuple[str, str]] = {
@@ -225,6 +226,32 @@ def rank_badge(
         f'<div class="alibi-gauge"><div class="bar"><span style="width:{rank.progress:.0%}">'
         f'</span></div><div class="label">{nxt}</div></div></div>'
     )
+
+
+def timeline(events: Sequence[Event]) -> str:
+    """The night hour by hour, as a vertical line of times."""
+    items = "".join(
+        f'<li><span class="time">{escape(e.time)}</span>{escape(e.text)}</li>' for e in events
+    )
+    return f'<ul class="alibi-timeline">{items}</ul>'
+
+
+def lie_report(lie: LieReport) -> str:
+    """One lie: what the suspect claimed, the truth, the clue that broke it, caught or not."""
+    status = "caught" if lie.caught else "missed"
+    label = "You caught it" if lie.caught else "You missed it"
+    return (
+        f'<div class="alibi-lie {status}"><span class="alibi-tag">{label}</span>'
+        f"<div><b>{escape(lie.suspect)}</b> claimed: &ldquo;{escape(lie.claim)}&rdquo;</div>"
+        f"<div>In truth: &ldquo;{escape(lie.truth)}&rdquo;</div>"
+        f'<div class="hint">Broken by: {escape(", ".join(lie.broken_by))}</div></div>'
+    )
+
+
+def missed_clue(clue: MissedClue) -> str:
+    """A clue never found, and who could have given it away."""
+    who = ", ".join(clue.holders) if clue.holders else "nobody: it was in plain sight"
+    return note(f"{clue.name}:", f"{clue.description} (Who knew: {who}.)")
 
 
 def verdict_stamp(outcome: Outcome) -> str:

@@ -29,6 +29,7 @@ from alibi.scenarios.schema import Scenario  # noqa: E402
 from alibi.storage.db import Database, Player, Rating  # noqa: E402
 from alibi.ui import html as ui  # noqa: E402
 from alibi.ui.board import Pin, board_links, board_svg  # noqa: E402
+from alibi.ui.casefile import case_file  # noqa: E402
 from alibi.ui.view import (  # noqa: E402
     DIFFICULTIES,
     OUTCOME_HEADLINES,
@@ -407,6 +408,7 @@ def debrief() -> None:
         culprit = scenario.suspect(verdict.culprit_id)
         _html(ui.confession(culprit.name, verdict.confession, _portrait(scenario, culprit.id)))
     _html(ui.truth(verdict.truth_summary))
+    _case_file(scenario, game.notebook())
     summary = game_summary(
         game.notebook(), scenario, {s.id: len(game.transcript(s.id)) for s in scenario.suspects}
     )
@@ -423,6 +425,27 @@ def debrief() -> None:
     _html(ui.rank_badge(player.name, rank, rating, promoted=promoted))
     _rating_form()
     _next_case()
+
+
+def _case_file(scenario: Scenario, notebook: Notebook) -> None:
+    """The whole story, once the game is over: how, when, who lied, and what was missed."""
+    case = case_file(scenario, notebook)
+    st.subheader("The case file")
+    how, night, lies, missed = st.tabs(["How it was done", "The night", "The lies", "Missed"])
+    with how:
+        _html(ui.note("Culprit:", case.culprit))
+        _html(ui.note("Method:", case.method) + ui.note("Motive:", case.motive))
+        _html(ui.note("Evidence that forces a confession:", ", ".join(case.required)))
+    with night:
+        _html(ui.timeline(case.timeline))
+    with lies:
+        for lie in case.lies:
+            _html(ui.lie_report(lie))
+    with missed:
+        if not case.missed:
+            st.caption("You found every clue.")
+        for clue in case.missed:
+            _html(ui.missed_clue(clue))
 
 
 def _rating_form() -> None:
