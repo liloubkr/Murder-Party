@@ -12,7 +12,7 @@ from html import escape
 from pathlib import Path
 
 from alibi.engine.api import Outcome
-from alibi.ui.view import LibraryCard
+from alibi.ui.view import LibraryCard, Rank
 
 STAMPS: dict[Outcome, tuple[str, str]] = {
     "solved": ("CASE CLOSED", ""),
@@ -204,6 +204,24 @@ def confession(name: str, text: str, picture: str) -> str:
 def truth(text: str) -> str:
     """What really happened, typed on the case file."""
     return f'<div class="alibi-truth"><div class="label">THE TRUTH</div>{reveal(text, 0.04)}</div>'
+
+
+def rank_badge(
+    name: str, rank: Rank, rating: float, closed: int | None = None, promoted: bool = False
+) -> str:
+    """Detective card: rank, rating and progress to the next rank."""
+    stamp = '<span class="alibi-stamp">PROMOTED</span>' if promoted else ""
+    cases = f" &middot; {closed} case(s) closed" if closed is not None else ""
+    if rank.next_title and rank.points_to_next is not None:
+        nxt = f"{rank.points_to_next:.0f} points to {escape(rank.next_title)}"
+    else:
+        nxt = "Highest rank reached"
+    return (
+        f'<div class="alibi-rank">{stamp}<div class="title">{escape(rank.title)} '
+        f'{escape(name)}</div><div class="meta">Rating {rating:.0f}{cases}</div>'
+        f'<div class="alibi-gauge"><div class="bar"><span style="width:{rank.progress:.0%}">'
+        f'</span></div><div class="label">{nxt}</div></div></div>'
+    )
 
 
 def verdict_stamp(outcome: Outcome) -> str:

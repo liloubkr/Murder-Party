@@ -30,6 +30,7 @@ from alibi.ui import html as ui  # noqa: E402
 from alibi.ui.view import (  # noqa: E402
     DIFFICULTIES,
     OUTCOME_HEADLINES,
+    detective_rank,
     filter_cards,
     game_summary,
     library_cards,
@@ -155,10 +156,9 @@ def home() -> None:
     db = _db()
     library = _library()
     history = db.history(player.id)
-    st.write(
-        f"Detective **{player.name}**: rating {player.rating or PLAYER_START:.0f}, "
-        f"{sum(g.ended_at is not None for g in history)} case(s) closed."
-    )
+    rating = player.rating or PLAYER_START
+    closed = sum(g.ended_at is not None for g in history)
+    _html(ui.rank_badge(player.name, detective_rank(rating), rating, closed))
     cards = library_cards(
         library,
         recommend_for(db, player, library),
@@ -389,11 +389,13 @@ def debrief() -> None:
     cols[0].metric("Questions", summary.questions)
     cols[1].metric("Clues found", f"{summary.clues_found}/{summary.clues_total}")
     cols[2].metric("Lies broken", summary.lies_broken)
-    cols[3].metric(
-        "Rating",
-        f"{_player().rating or PLAYER_START:.0f}",
-        f"{st.session_state.rating_change:+.0f}",
-    )
+    player = _player()
+    rating = player.rating or PLAYER_START
+    change = st.session_state.rating_change
+    cols[3].metric("Rating", f"{rating:.0f}", f"{change:+.0f}")
+    rank = detective_rank(rating)
+    promoted = rank.title != detective_rank(rating - change).title
+    _html(ui.rank_badge(player.name, rank, rating, promoted=promoted))
     _rating_form()
     _next_case()
 
