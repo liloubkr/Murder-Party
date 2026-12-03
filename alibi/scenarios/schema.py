@@ -91,6 +91,8 @@ class Suspect(_Strict):
     secrets: list[Secret] = Field(default_factory=list)
     lies: list[Lie] = Field(default_factory=list)
     canonical_answers: list[CanonicalAnswer] = Field(default_factory=list)
+    # Optional image file in app/portraits/; the UI draws a silhouette when it is missing.
+    portrait: str | None = None
 
     @model_validator(mode="after")
     def _answers_reference_own_lies(self) -> Self:
