@@ -124,6 +124,34 @@ def test_detective_rank_follows_the_rating() -> None:
     assert "Highest rank reached" in ui.rank_badge("Al", top, 1400)
 
 
+def test_evidence_board_links_and_escaping() -> None:
+    from alibi.ui.board import Link, Pin, board_links, board_svg
+
+    notebook = Notebook()
+    notebook.add_clue("clue_body", "The body")  # initial clue: no suspect, no string
+    notebook.add_clue("clue_key", "Key", suspect_id="ben")
+    notebook.add_entry(
+        NotebookEntry(kind="contradiction", text="lied", suspect_id="anna", clue_id="clue_key")
+    )
+    notebook.add_entry(NotebookEntry(kind="statement", text="Ben: hi", suspect_id="ben"))
+    assert board_links(notebook) == [
+        Link(clue_id="clue_key", suspect_id="ben", kind="source"),
+        Link(clue_id="clue_key", suspect_id="anna", kind="lie"),
+    ]
+
+    suspects = [Pin(id="anna", label="Anna <A>", picture="data:x"), Pin(id="ben", label="Ben")]
+    clues = [Pin(id="clue_body", label="A very long clue name that needs wrapping, really")]
+    svg = board_svg(suspects, clues, [Link(clue_id="clue_body", suspect_id="ben", kind="lie")])
+    assert svg.startswith('<svg class="alibi-board"') and "Anna &lt;A&gt;" in svg
+    assert svg.count('class="string lie"') == 1 and 'href="data:x"' in svg
+    assert "<tspan" in svg and "…" not in svg
+    assert "No evidence pinned yet." in board_svg(suspects, [], [])
+    # A link to something not on the board is ignored rather than crashing.
+    assert "string" not in board_svg(
+        suspects, [], [Link(clue_id="x", suspect_id="ben", kind="lie")]
+    )
+
+
 @pytest.fixture
 def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db_path = tmp_path / "alibi.db"
@@ -182,6 +210,8 @@ def test_full_game_offline(offline: Path) -> None:
     assert not app.exception
     opened = " ".join(m.value for m in app.markdown)
     assert "Locked music room:" in opened and "Cut foxgloves:" in opened
+    board = next(m.value for m in app.markdown if 'class="alibi-board"' in m.value)
+    assert 'class="string lie"' in board and "Clara Blackwood" in board
 
     next(b for b in app.sidebar.button if b.label == "Make an accusation").click().run()
     assert app.title[0].value == "Accusation"

@@ -220,5 +220,14 @@ div[role="dialog"] {
 .alibi-note.contradiction .label { color: var(--stamp); }
 .alibi-fact { margin: 0.2rem 0; }
 
+/* Evidence board (inline SVG) */
+.alibi-board { width: 100%; height: auto; display: block; }
+.alibi-board text { text-anchor: middle; font-family: var(--body); fill: var(--ink); }
+.alibi-board .name { font-family: var(--title); font-weight: 600; font-size: 15px; }
+.alibi-board .clue { font-size: 15px; font-weight: 600; }
+.alibi-board .string { fill: none; stroke: #b3261e; stroke-linecap: round; opacity: 0.9; }
+.alibi-board .string.source { stroke-width: 2; }
+.alibi-board .string.lie { stroke-width: 5; }
+
 /* Sidebar as a kraft folder */
 section[data-testid="stSidebar"] { background: var(--kraft); }
