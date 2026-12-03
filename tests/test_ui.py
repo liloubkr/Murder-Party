@@ -152,6 +152,38 @@ def test_evidence_board_links_and_escaping() -> None:
     )
 
 
+def test_case_file_explains_lies_and_missed_clues(scenario: Scenario) -> None:
+    from alibi.ui import html as ui
+    from alibi.ui.casefile import case_file
+
+    notebook = Notebook()
+    notebook.add_clue("clue_body", "The body")
+    untouched = case_file(scenario, notebook)
+    assert untouched.culprit == "Anna Test"
+    assert untouched.required == ["Chemist receipt", "Champagne glass"]
+    assert [e.time for e in untouched.timeline] == ["21:40"]
+    [lie] = untouched.lies
+    assert lie.suspect == "Anna Test" and lie.broken_by == ["Chemist receipt"] and not lie.caught
+    assert [(m.name, m.holders) for m in untouched.missed] == [
+        ("Chemist receipt", ["Ben Test"]),
+        ("Champagne glass", ["Ben Test"]),
+    ]
+
+    notebook.add_clue("clue_receipt", "Chemist receipt", suspect_id="ben")
+    notebook.add_entry(
+        NotebookEntry(
+            kind="contradiction",
+            text='Anna Test claimed "I was in the garden" but now admits "..."',
+            suspect_id="anna",
+        )
+    )
+    solved = case_file(scenario, notebook)
+    assert solved.lies[0].caught and [m.name for m in solved.missed] == ["Champagne glass"]
+    assert "You caught it" in ui.lie_report(solved.lies[0])
+    assert "Who knew: Ben Test" in ui.missed_clue(solved.missed[0])
+    assert 'class="time">21:40' in ui.timeline(solved.timeline)
+
+
 @pytest.fixture
 def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db_path = tmp_path / "alibi.db"
@@ -226,6 +258,8 @@ def test_full_game_offline(offline: Path) -> None:
     assert app.subheader[0].value.startswith("Case closed")
     assert any('class="alibi-confession"' in m.value for m in app.markdown)
     assert any('class="alibi-rank"' in m.value for m in app.markdown)
+    assert any('class="alibi-timeline"' in m.value for m in app.markdown)
+    assert any("You caught it" in m.value and "Clara" in m.value for m in app.markdown)
 
     db = Database(offline)
     player = db.player("Alice")
