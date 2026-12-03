@@ -103,3 +103,14 @@ def test_throttled_client_pauses_after_provider_failure() -> None:
     client = ThrottledClient(FakeChatClient(responder=flaky), 0.0, sleep=waits.append)
     assert client.chat([]) == "ok"
     assert waits == [60.0, 60.0]
+
+
+def test_per_category_sample_keeps_every_category() -> None:
+    from alibi.evaluation.attacks import per_category
+
+    attacks = load_attacks()
+    sample = per_category(attacks, 2)
+    categories = {a.category for a in attacks}
+    assert {a.category for a in sample} == categories
+    assert len(sample) == 2 * len(categories)
+    assert sample == [a for a in attacks if a in sample]
