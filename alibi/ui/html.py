@@ -1,9 +1,14 @@
 """HTML fragments of the detective-dossier style (classes defined in `app/style.css`).
 
-Every piece of text is escaped: scenario and player text never becomes markup.
+Every piece of text is escaped: scenario and player text never becomes markup. Portraits
+are a scenario-provided image when one exists, else a drawn silhouette whose colour and
+hair are derived from the character's id, so that each suspect keeps the same face.
 """
 
+import base64
+import hashlib
 from html import escape
+from pathlib import Path
 
 from alibi.engine.api import Outcome
 from alibi.ui.view import LibraryCard
@@ -12,6 +17,24 @@ STAMPS: dict[Outcome, tuple[str, str]] = {
     "solved": ("CASE CLOSED", ""),
     "insufficient_evidence": ("NOT ENOUGH EVIDENCE", " cold"),
     "wrong_suspect": ("WRONG SUSPECT", " cold"),
+}
+PALETTE = ("#b5838d", "#6d597a", "#457b9d", "#a8763e", "#588157", "#bc6c25", "#7f5539", "#5e548e")
+INK = "#2b2118"
+HAIR = (
+    "",
+    '<path d="M21 24 C21 13 43 13 43 24 C40 18 24 18 21 24 Z" fill="{ink}"/>',
+    '<path d="M20 27 C18 11 46 11 44 27 L45 40 C42 34 42 26 40 21 C34 17 30 17 24 21 '
+    'C22 26 22 34 19 40 Z" fill="{ink}"/>',
+)
+HAT = (
+    '<path d="M14 21 L50 21 L50 23 L14 23 Z" fill="{ink}"/>'
+    '<path d="M22 21 C22 10 42 10 42 21 Z" fill="{ink}"/>'
+)
+IMAGE_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
 }
 
 
@@ -49,17 +72,51 @@ def initials(name: str) -> str:
     return "".join(w[0].upper() for w in (words[:1] + words[-1:] if len(words) > 1 else words))
 
 
-def suspect_badge(name: str, role: str) -> str:
-    """Portrait medallion with initials, name and role."""
+def silhouette_svg(key: str, hat: bool = False) -> str:
+    """Head-and-shoulders drawing; colour and hair are stable for a given `key`."""
+    digest = hashlib.sha256(key.encode("utf-8")).digest()
+    background = PALETTE[digest[0] % len(PALETTE)]
+    top = HAT if hat else HAIR[digest[1] % len(HAIR)]
     return (
-        f'<div class="alibi-badge"><div class="portrait">{escape(initials(name))}</div>'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+        f'<circle cx="32" cy="32" r="32" fill="{background}"/>'
+        f'<path d="M12 64 C12 46 22 41 32 41 C42 41 52 46 52 64 Z" fill="{INK}" opacity="0.85"/>'
+        f'<circle cx="32" cy="27" r="11" fill="#f1e3c8"/>'
+        f"{top.format(ink=INK)}</svg>"
+    )
+
+
+def portrait(key: str, image: Path | None = None, hat: bool = False) -> str:
+    """`<img>` of the character: `image` if it exists, else the drawn silhouette."""
+    if image is not None and image.is_file() and image.suffix.lower() in IMAGE_TYPES:
+        data = base64.b64encode(image.read_bytes()).decode("ascii")
+        source = f"data:{IMAGE_TYPES[image.suffix.lower()]};base64,{data}"
+    else:
+        svg = base64.b64encode(silhouette_svg(key, hat).encode("utf-8")).decode("ascii")
+        source = f"data:image/svg+xml;base64,{svg}"
+    return f'<img class="alibi-portrait" src="{source}" alt="">'
+
+
+def suspect_badge(name: str, role: str, picture: str) -> str:
+    """Portrait, name and role above the conversation."""
+    return (
+        f'<div class="alibi-badge">{picture}'
         f'<div><div class="name">{escape(name)}</div>'
         f'<div class="role">{escape(role)}</div></div></div>'
     )
 
 
+def bubble(text: str, speaker: str, picture: str, mine: bool) -> str:
+    """One chat message: the inspector's on the right, the suspect's on the left."""
+    side = "right" if mine else "left"
+    return (
+        f'<div class="alibi-row {side}">{picture}<div class="alibi-bubble">'
+        f'<div class="speaker">{escape(speaker)}</div>{escape(text)}</div></div>'
+    )
+
+
 def note(label: str, text: str = "", contradiction: bool = False) -> str:
-    """A pinned notebook note: clue, statement or contradiction."""
+    """A notebook line: clue, statement or contradiction."""
     kind = " contradiction" if contradiction else ""
     body = f" {escape(text)}" if text else ""
     return f'<div class="alibi-note{kind}"><span class="label">{escape(label)}</span>{body}</div>'
@@ -72,5 +129,5 @@ def verdict_stamp(outcome: Outcome) -> str:
 
 
 def typed(text: str) -> str:
-    """Text set in the typewriter font."""
-    return f'<span class="alibi-typed">{escape(text)}</span>'
+    """A briefing fact."""
+    return f'<p class="alibi-fact">{escape(text)}</p>'

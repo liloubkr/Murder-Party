@@ -38,8 +38,17 @@ from alibi.ui.view import (  # noqa: E402
 
 NO_CLUE = "(no clue)"
 STYLE_PATH = Path(__file__).with_name("style.css")
-INSPECTOR_AVATAR = ":material/search:"
-SUSPECT_AVATAR = ":material/person:"
+PORTRAITS_DIR = Path(__file__).with_name("portraits")
+
+
+def _portrait(scenario: Scenario, suspect_id: str) -> str:
+    suspect = scenario.suspect(suspect_id)
+    image = PORTRAITS_DIR / suspect.portrait if suspect.portrait else None
+    return ui.portrait(suspect.id, image)
+
+
+def _inspector_portrait() -> str:
+    return ui.portrait("inspector", hat=True)
 
 
 def _html(fragment: str) -> None:
@@ -167,6 +176,7 @@ def home() -> None:
 def briefing() -> None:
     """The public case summary."""
     case = _game().briefing()
+    scenario = _scenario(st.session_state.scenario_id)
     st.title(case.title)
     facts = case.case
     _html(ui.note("Victim:", facts.victim) + ui.note("Place:", facts.location))
@@ -177,7 +187,7 @@ def briefing() -> None:
     columns = st.columns(len(case.suspects))
     for column, suspect in zip(columns, case.suspects, strict=True):
         with column:
-            _html(ui.suspect_badge(suspect.name, suspect.role))
+            _html(ui.suspect_badge(suspect.name, suspect.role, _portrait(scenario, suspect.id)))
     st.subheader("Evidence at the start")
     for clue in case.initial_clues:
         _html(ui.note(f"{clue.name}:", clue.description))
@@ -198,23 +208,34 @@ def _sidebar(scenario: Scenario) -> str:
             key="suspect",
             label_visibility="collapsed",
         )
-        st.header("Notebook")
         notebook = game.notebook()
         found, total = len(notebook.clue_ids), len(scenario.clues)
+        with st.container(key="notebook-cover"):
+            if st.button(f"My notebook  \n{len(notebook.entries)} notes"):
+                _notebook_dialog(scenario)
         st.progress(found / total, text=f"Evidence collected: {found}/{total}")
-        sections = notebook_sections(notebook)
-        for entry in sections["contradiction"]:
-            _html(ui.note("Contradiction:", entry.text, contradiction=True))
-        for entry in sections["clue"]:
-            clue = scenario.clue(entry.clue_id or "")
-            _html(ui.note(f"{clue.name}:", clue.description))
-        if sections["statement"]:
-            with st.expander(f"Statements ({len(sections['statement'])})"):
-                for entry in sections["statement"]:
-                    _html(ui.note(entry.text))
         if st.button("Make an accusation", type="primary"):
             _go("accuse")
     return str(suspect_id)
+
+
+@st.dialog("Notebook", width="large")
+def _notebook_dialog(scenario: Scenario) -> None:
+    """The open notebook: evidence, contradictions and key statements."""
+    sections = notebook_sections(_game().notebook())
+    st.subheader("Evidence")
+    for entry in sections["clue"]:
+        clue = scenario.clue(entry.clue_id or "")
+        _html(ui.note(f"{clue.name}:", clue.description))
+    if sections["contradiction"]:
+        st.subheader("Contradictions")
+        for entry in sections["contradiction"]:
+            _html(ui.note("Caught lying:", entry.text, contradiction=True))
+    st.subheader("Statements")
+    if not sections["statement"]:
+        st.caption("Nothing noted yet. Question the suspects.")
+    for entry in sections["statement"]:
+        _html(ui.note(entry.text))
 
 
 def play() -> None:
@@ -226,10 +247,12 @@ def play() -> None:
     st.session_state.toasts = []
     suspect_id = _sidebar(scenario)
     suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
-    _html(ui.suspect_badge(suspect.name, suspect.role))
+    face = _portrait(scenario, suspect_id)
+    _html(ui.suspect_badge(suspect.name, suspect.role, face))
+    inspector = _inspector_portrait()
     for turn in game.transcript(suspect_id):
-        st.chat_message("user", avatar=INSPECTOR_AVATAR).write(turn.player_message)
-        st.chat_message("assistant", avatar=SUSPECT_AVATAR).write(turn.reply)
+        _html(ui.bubble(turn.player_message, "You", inspector, mine=True))
+        _html(ui.bubble(turn.reply, suspect.name, face, mine=False))
     clues = {cid: scenario.clue(cid).name for cid in game.notebook().clue_ids}
     shown = st.selectbox(
         "Show a clue with your next question",
