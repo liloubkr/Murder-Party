@@ -11,6 +11,7 @@ from alibi.storage.db import Database, ScenarioStats
 from alibi.ui.view import (
     STARTERS,
     Nerves,
+    detective_rank,
     difficulty_label,
     filter_cards,
     game_summary,
@@ -106,6 +107,23 @@ def test_suggested_questions_skip_those_already_asked(scenario: Scenario) -> Non
     assert suggested_questions(scenario.case, [], limit=10).keys() == STARTERS.keys()
 
 
+def test_detective_rank_follows_the_rating() -> None:
+    start = detective_rank(1000)
+    assert start.title == "Constable" and start.next_title == "Detective"
+    assert start.points_to_next == 50 and start.progress == pytest.approx(0.5)
+    assert detective_rank(400).title == "Rookie" and detective_rank(400).progress == 0.0
+    assert detective_rank(1050).title == "Detective"
+    top = detective_rank(1400)
+    assert top.title == "Chief Inspector" and top.next_title is None and top.progress == 1.0
+
+    from alibi.ui import html as ui
+
+    badge = ui.rank_badge("<Al>", start, 1000, closed=2, promoted=True)
+    assert "Constable &lt;Al&gt;" in badge and "50 points to Detective" in badge
+    assert "PROMOTED" in badge and "2 case(s) closed" in badge
+    assert "Highest rank reached" in ui.rank_badge("Al", top, 1400)
+
+
 @pytest.fixture
 def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db_path = tmp_path / "alibi.db"
@@ -177,6 +195,7 @@ def test_full_game_offline(offline: Path) -> None:
     assert any("CASE CLOSED" in m.value for m in app.markdown)
     assert app.subheader[0].value.startswith("Case closed")
     assert any('class="alibi-confession"' in m.value for m in app.markdown)
+    assert any('class="alibi-rank"' in m.value for m in app.markdown)
 
     db = Database(offline)
     player = db.player("Alice")

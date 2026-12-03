@@ -25,6 +25,18 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); }
 .alibi-masthead .name { font-family: var(--title); font-weight: 800; font-size: 3rem; line-height: 1; }
 .alibi-masthead .tagline { color: var(--ink-soft); }
 
+/* Detective rank card */
+.alibi-rank {
+  position: relative; display: inline-block; min-width: 18rem; margin: 0.4rem 0 1rem;
+  padding: 0.7rem 1rem; background: var(--paper-light); border: 1px solid var(--kraft-dark);
+  border-left: 6px solid var(--stamp); border-radius: 4px;
+}
+.alibi-rank .title { font-family: var(--title); font-weight: 600; font-size: 1.3rem; }
+.alibi-rank .meta { font-size: 0.85rem; color: var(--ink-soft); }
+.alibi-rank .alibi-gauge { width: 100%; }
+.alibi-rank .alibi-gauge .bar span { background: var(--stamp); }
+.alibi-rank .alibi-stamp { position: absolute; top: -0.7rem; right: 0.8rem; background: var(--paper-light); }
+
 /* Case folders in the library */
 .alibi-folder {
   position: relative;

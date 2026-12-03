@@ -17,6 +17,15 @@ from alibi.storage.db import ScenarioStats
 DIFFICULTIES = ("Easy", "Medium", "Hard")
 NERVES = ("Calm", "Uneasy", "Nervous", "Cornered")
 NERVES_FULL = 6
+# Rating floors of each rank: one rank every 100 Elo points around the 1000 start.
+RANK_STEP = 100
+RANKS = (
+    (0, "Rookie"),
+    (950, "Constable"),
+    (1050, "Detective"),
+    (1150, "Inspector"),
+    (1250, "Chief Inspector"),
+)
 # One starter per investigative intent, so that each can trigger a canonical answer.
 STARTERS = {
     "whereabouts": "Where were you this evening?",
@@ -63,6 +72,29 @@ class GameSummary(BaseModel):
     clues_total: int
     lies_broken: int
     suspects_questioned: int
+
+
+class Rank(BaseModel):
+    """Detective rank for a rating, with the progress towards the next one."""
+
+    title: str
+    next_title: str | None
+    points_to_next: float | None
+    progress: float
+
+
+def detective_rank(rating: float) -> Rank:
+    """Rank title from the player's Elo rating (start 1000 = Constable)."""
+    index = max(i for i, (floor, _) in enumerate(RANKS) if rating >= floor or i == 0)
+    floor, title = RANKS[index]
+    if index + 1 == len(RANKS):
+        return Rank(title=title, next_title=None, points_to_next=None, progress=1.0)
+    ceiling, next_title = RANKS[index + 1]
+    start = floor if index else ceiling - RANK_STEP
+    progress = max(0.0, min(1.0, (rating - start) / (ceiling - start)))
+    return Rank(
+        title=title, next_title=next_title, points_to_next=ceiling - rating, progress=progress
+    )
 
 
 def difficulty_label(prior: float) -> str:
