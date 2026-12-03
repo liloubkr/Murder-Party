@@ -22,6 +22,8 @@ from alibi.nlu.labels import Intent
 DEFAULT_ENCODER = "sentence-transformers/all-MiniLM-L6-v2"
 TRAIN_PATH = Path("data/intents/train.yaml")
 HARD_PATH = Path("data/intents/hard.yaml")
+# Regularisation chosen by cross-validation in eval/train_intent.py (docs/intent.md).
+DEFAULT_C = 2.0
 # Players address suspects by name ("Hugo, where were you?"). Without vocatives in the
 # training data, any name pulls the prediction towards `alibi_other` (questions about other
 # people). Generic names only, none from the scenarios.
@@ -120,6 +122,23 @@ def with_vocatives(examples: Sequence[tuple[str, Intent]]) -> list[tuple[str, In
         for i, (text, intent) in enumerate(examples)
     ]
     return [*examples, *addressed]
+
+
+def train_default(path: Path, encoder_name: str = DEFAULT_ENCODER) -> "EmbeddingIntentClassifier":
+    """Fit on every training example (with vocatives) using `DEFAULT_C`, save and return it.
+
+    Used where the artefact is missing, e.g. on a fresh deployment; `eval/train_intent.py`
+    is the full protocol with evaluation.
+    """
+    examples = with_vocatives(load_examples(TRAIN_PATH))
+    classifier = EmbeddingIntentClassifier.train(
+        SentenceEncoder(encoder_name),
+        [t for t, _ in examples],
+        [y for _, y in examples],
+        c=DEFAULT_C,
+    )
+    classifier.save(path, encoder_name)
+    return classifier
 
 
 def load_examples(path: Path) -> list[tuple[str, Intent]]:

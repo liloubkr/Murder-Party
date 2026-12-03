@@ -60,6 +60,11 @@ the NLI model download): suspects then give a fixed reply outside the canonical 
 
 Game data stays local in `DB_PATH` (SQLite).
 
+## Online demo
+
+The app can be published on a free Hugging Face Space by a GitHub workflow; see
+`docs/deploy.md` for the one-time setup.
+
 ## Before a demo
 
 1. Do not run the evaluation scripts on the demo day: they use the free daily quota

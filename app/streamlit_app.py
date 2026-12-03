@@ -50,7 +50,13 @@ def _database(path: str) -> Database:
 
 @st.cache_resource
 def _classifier() -> IntentClassifier | None:
-    return load_intent_classifier(get_settings())
+    settings = get_settings()
+    if settings.offline or settings.intent_model_path.exists():
+        return load_intent_classifier(settings)
+    # Fresh deployment: the artefact is not versioned, build it once (about a minute).
+    from alibi.nlu.intent_model import train_default
+
+    return train_default(settings.intent_model_path)
 
 
 @st.cache_resource
@@ -90,12 +96,13 @@ def _start_game(scenario_id: str) -> None:
     settings = _settings()
     scenario = _scenario(scenario_id)
     try:
-        game = create_game(
-            scenario,
-            settings,
-            classifier=_classifier(),
-            detector=_detector(settings.nli_model) if settings.nli_enabled else None,
-        )
+        with st.spinner("The suspects are taking their seats..."):
+            game = create_game(
+                scenario,
+                settings,
+                classifier=_classifier(),
+                detector=_detector(settings.nli_model) if settings.nli_enabled else None,
+            )
     except ValueError as error:
         st.error(f"The game cannot start: {error}. Check the LLM settings in .env.")
         return

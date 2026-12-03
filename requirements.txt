@@ -1,5 +1,6 @@
-# Runtime dependencies (Python 3.11). torch is installed from the CPU wheel index:
-#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+# Runtime dependencies (Python 3.11). torch comes from the CPU wheel index: the default
+# Linux wheel bundles CUDA (several GB), useless on a CPU-only host such as Spaces.
+--extra-index-url https://download.pytorch.org/whl/cpu
 openai==3.60.0
 pydantic==2.14.4
 pydantic-settings==2.16.3
