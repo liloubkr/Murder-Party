@@ -1,0 +1,333 @@
+"""Alibi, the Streamlit front-end: library, briefing, interrogation, accusation, debrief.
+
+Run from the repository root:
+    streamlit run app/streamlit_app.py
+
+Screens are plain functions selected by `st.session_state.screen`. Game logic stays in the
+engine, persistence in `alibi.storage`, ranking in `alibi.recsys`; display rules live in
+`alibi.ui.view` so that they can be tested without Streamlit.
+"""
+
+import sys
+from pathlib import Path
+
+# Streamlit (and Hugging Face Spaces) run this file directly, with app/ on sys.path only.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import streamlit as st  # noqa: E402
+
+from alibi.config import Settings, get_settings  # noqa: E402
+from alibi.engine.api import Accusation  # noqa: E402
+from alibi.engine.factory import create_game, load_intent_classifier  # noqa: E402
+from alibi.engine.game import GameEngine  # noqa: E402
+from alibi.nlu.base import ContradictionDetector, IntentClassifier  # noqa: E402
+from alibi.recsys.elo import PLAYER_START  # noqa: E402
+from alibi.recsys.service import recommend_for, record_result  # noqa: E402
+from alibi.scenarios.loader import load_library  # noqa: E402
+from alibi.scenarios.schema import Scenario  # noqa: E402
+from alibi.storage.db import Database, Player, Rating  # noqa: E402
+from alibi.ui.view import (  # noqa: E402
+    DIFFICULTIES,
+    OUTCOME_HEADLINES,
+    filter_cards,
+    game_summary,
+    library_cards,
+    notebook_sections,
+)
+
+NO_CLUE = "(no clue)"
+
+
+@st.cache_resource
+def _library() -> list[Scenario]:
+    return load_library()
+
+
+@st.cache_resource
+def _database(path: str) -> Database:
+    return Database(Path(path))
+
+
+@st.cache_resource
+def _classifier() -> IntentClassifier | None:
+    settings = get_settings()
+    if settings.offline or settings.intent_model_path.exists():
+        return load_intent_classifier(settings)
+    # Fresh deployment: the artefact is not versioned, build it once (about a minute).
+    from alibi.nlu.intent_model import train_default
+
+    return train_default(settings.intent_model_path)
+
+
+@st.cache_resource
+def _detector(model: str) -> ContradictionDetector:
+    from alibi.nlu.contradiction import NLIContradictionDetector
+
+    return NLIContradictionDetector(model)
+
+
+def _settings() -> Settings:
+    return get_settings()
+
+
+def _db() -> Database:
+    return _database(str(_settings().db_path))
+
+
+def _scenario(scenario_id: str) -> Scenario:
+    return next(s for s in _library() if s.id == scenario_id)
+
+
+def _player() -> Player:
+    return _db().player(st.session_state.player)
+
+
+def _game() -> GameEngine:
+    game: GameEngine = st.session_state.game
+    return game
+
+
+def _go(screen: str) -> None:
+    st.session_state.screen = screen
+    st.rerun()
+
+
+def _start_game(scenario_id: str) -> None:
+    settings = _settings()
+    scenario = _scenario(scenario_id)
+    try:
+        with st.spinner("The suspects are taking their seats..."):
+            game = create_game(
+                scenario,
+                settings,
+                classifier=_classifier(),
+                detector=_detector(settings.nli_model) if settings.nli_enabled else None,
+            )
+    except ValueError as error:
+        st.error(f"The game cannot start: {error}. Check the LLM settings in .env.")
+        return
+    st.session_state.update(
+        game=game,
+        scenario_id=scenario_id,
+        game_id=_db().start_game(_player().id, scenario_id),
+        verdict=None,
+        rated=False,
+        toasts=[],
+    )
+    _go("briefing")
+
+
+def home() -> None:
+    """Player name, then the library with the recommended case first."""
+    st.title("Alibi")
+    st.caption("Interrogate the suspects, cross-check their stories, accuse with evidence.")
+    # Not a widget key: Streamlit drops widget state on screens that do not render it.
+    name = st.text_input("Your detective name", value=st.session_state.get("player", "")).strip()
+    if not name:
+        st.info("Enter a name to keep your record and get recommendations.")
+        return
+    st.session_state.player = name
+    player = _player()
+    db = _db()
+    library = _library()
+    history = db.history(player.id)
+    st.write(
+        f"Detective **{player.name}**: rating {player.rating or PLAYER_START:.0f}, "
+        f"{sum(g.ended_at is not None for g in history)} case(s) closed."
+    )
+    cards = library_cards(
+        library,
+        recommend_for(db, player, library),
+        {s.id: db.scenario_stats(s.id) for s in library},
+    )
+    themes_col, level_col, played_col = st.columns(3)
+    themes = themes_col.multiselect("Themes", sorted({t for s in library for t in s.themes}))
+    levels = level_col.multiselect("Difficulty", DIFFICULTIES)
+    hide_played = played_col.checkbox("Hide played cases")
+    for card in filter_cards(cards, themes, levels, hide_played):
+        with st.container(border=True):
+            st.subheader(("Recommended for you: " if card.recommended else "") + card.title)
+            solved = f", solved {card.solve_rate:.0%}" if card.solve_rate is not None else ""
+            st.caption(
+                f"{card.difficulty} | about {card.minutes} min | {', '.join(card.themes)} | "
+                f"{'played' if card.played else 'new'} | {card.plays} game(s){solved}"
+            )
+            if card.recommended:
+                st.markdown("\n".join(f"- {reason}" for reason in card.reasons))
+            if st.button("Investigate", key=f"play-{card.scenario_id}"):
+                _start_game(card.scenario_id)
+
+
+def briefing() -> None:
+    """The public case summary."""
+    case = _game().briefing()
+    st.title(case.title)
+    facts = case.case
+    st.markdown(
+        f"**Victim:** {facts.victim}  \n**Place:** {facts.location}  \n**Time:** {facts.time}"
+    )
+    st.markdown("\n".join(f"- {fact}" for fact in case.public_facts))
+    st.subheader("Suspects")
+    st.markdown("\n".join(f"- **{s.name}**, {s.role}" for s in case.suspects))
+    st.subheader("Evidence at the start")
+    st.markdown("\n".join(f"- **{c.name}**: {c.description}" for c in case.initial_clues))
+    if st.button("Start the interrogation", type="primary"):
+        _go("play")
+
+
+def _sidebar(scenario: Scenario) -> str:
+    """Suspect picker and notebook; return the selected suspect id."""
+    game = _game()
+    suspects = {s.id: s for s in game.briefing().suspects}
+    with st.sidebar:
+        st.header("Suspects")
+        suspect_id = st.radio(
+            "Question",
+            list(suspects),
+            format_func=lambda sid: f"{suspects[sid].name} ({suspects[sid].role})",
+            key="suspect",
+            label_visibility="collapsed",
+        )
+        st.header("Notebook")
+        sections = notebook_sections(game.notebook())
+        for entry in sections["contradiction"]:
+            st.warning(entry.text)
+        for entry in sections["clue"]:
+            clue = scenario.clue(entry.clue_id or "")
+            st.markdown(f"**{clue.name}**: {clue.description}")
+        if sections["statement"]:
+            with st.expander(f"Statements ({len(sections['statement'])})"):
+                st.markdown("\n".join(f"- {e.text}" for e in sections["statement"]))
+        if st.button("Make an accusation", type="primary"):
+            _go("accuse")
+    return str(suspect_id)
+
+
+def play() -> None:
+    """Interrogation: chat with the selected suspect, optionally showing a clue."""
+    scenario = _scenario(st.session_state.scenario_id)
+    game = _game()
+    for message in st.session_state.toasts:
+        st.toast(message)
+    st.session_state.toasts = []
+    suspect_id = _sidebar(scenario)
+    suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
+    st.title(f"{suspect.name}, {suspect.role}")
+    for turn in game.transcript(suspect_id):
+        st.chat_message("user").write(turn.player_message)
+        st.chat_message("assistant").write(turn.reply)
+    clues = {cid: scenario.clue(cid).name for cid in game.notebook().clue_ids}
+    shown = st.selectbox(
+        "Show a clue with your next question",
+        [NO_CLUE, *clues],
+        format_func=lambda cid: clues.get(cid, cid),
+    )
+    question = st.chat_input(f"Ask {suspect.name} a question")
+    if not question:
+        return
+    try:
+        result = game.ask(suspect_id, question, evidence=None if shown == NO_CLUE else shown)
+    except ValueError as error:
+        st.error(str(error))
+        return
+    _db().log_turn(st.session_state.game_id, result)
+    st.session_state.toasts = [f"New clue: {c.name}" for c in result.new_clues] + [
+        "Contradiction noted in your notebook."
+        for e in result.new_entries
+        if e.kind == "contradiction"
+    ]
+    st.rerun()
+
+
+def accuse() -> None:
+    """Pick the culprit and the clues that prove it."""
+    game = _game()
+    scenario = _scenario(st.session_state.scenario_id)
+    suspects = {s.id: s.name for s in game.briefing().suspects}
+    clues = {cid: scenario.clue(cid).name for cid in game.notebook().clue_ids}
+    st.title("Accusation")
+    st.write("Name the culprit and cite the evidence. The engine decides if it holds.")
+    with st.form("accusation"):
+        accused = st.selectbox("Culprit", list(suspects), format_func=suspects.__getitem__)
+        evidence = st.multiselect("Evidence", list(clues), format_func=clues.__getitem__)
+        submitted = st.form_submit_button("Accuse", type="primary")
+    if st.button("Back to the interrogation"):
+        _go("play")
+    if not submitted:
+        return
+    verdict = game.accuse(Accusation(suspect_id=accused, evidence=evidence))
+    db = _db()
+    db.finish_game(st.session_state.game_id, verdict, len(game.notebook().clue_ids))
+    player = _player()
+    before = player.rating or PLAYER_START
+    after, _ = record_result(db, player, scenario, verdict.outcome)
+    st.session_state.update(verdict=verdict, rating_change=after - before)
+    _go("debrief")
+
+
+def debrief() -> None:
+    """Verdict, truth, figures, rating and the next recommendation."""
+    verdict = st.session_state.verdict
+    game = _game()
+    scenario = _scenario(st.session_state.scenario_id)
+    headline = OUTCOME_HEADLINES[verdict.outcome]
+    {"solved": st.success, "insufficient_evidence": st.warning}.get(verdict.outcome, st.error)(
+        headline
+    )
+    if verdict.confession:
+        st.markdown(f"> {verdict.confession}")
+    st.markdown(f"**The truth:** {verdict.truth_summary}")
+    summary = game_summary(
+        game.notebook(), scenario, {s.id: len(game.transcript(s.id)) for s in scenario.suspects}
+    )
+    cols = st.columns(4)
+    cols[0].metric("Questions", summary.questions)
+    cols[1].metric("Clues found", f"{summary.clues_found}/{summary.clues_total}")
+    cols[2].metric("Lies broken", summary.lies_broken)
+    cols[3].metric(
+        "Rating",
+        f"{_player().rating or PLAYER_START:.0f}",
+        f"{st.session_state.rating_change:+.0f}",
+    )
+    _rating_form()
+    _next_case()
+
+
+def _rating_form() -> None:
+    if st.session_state.rated:
+        st.caption("Thank you for your rating.")
+        return
+    st.subheader("How did you like this case?")
+    stars = st.feedback("stars", key="stars")
+    comment = st.text_input("Comment (optional)")
+    if st.button("Save rating", disabled=stars is None):
+        _db().rate(st.session_state.game_id, Rating(stars=int(stars or 0) + 1, comment=comment))
+        st.session_state.rated = True
+        st.rerun()
+
+
+def _next_case() -> None:
+    st.subheader("Next case")
+    best = recommend_for(_db(), _player(), _library())[0]
+    if best.played:
+        st.write("You have played every case in the library.")
+    else:
+        st.markdown(f"**{_scenario(best.scenario_id).title}**")
+        st.markdown("\n".join(f"- {reason}" for reason in best.reasons))
+        if st.button("Play it", type="primary"):
+            _start_game(best.scenario_id)
+    if st.button("Back to the library"):
+        _go("home")
+
+
+SCREENS = {"home": home, "briefing": briefing, "play": play, "accuse": accuse, "debrief": debrief}
+
+
+def main() -> None:
+    """Dispatch to the current screen."""
+    st.set_page_config(page_title="Alibi", layout="wide")
+    st.session_state.setdefault("screen", "home")
+    SCREENS[st.session_state.screen]()
+
+
+main()

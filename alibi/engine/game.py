@@ -1,0 +1,415 @@
+"""Game engine: the real `GameSession`, running the turn pipeline for one game.
+
+Turn pipeline (this version): intent classification -> input guard -> shown evidence ->
+engine-controlled lie-breaking, else router -> canonical answer or suspect-agent LLM call
+checked by the output guard and the consistency check (one regeneration, then a safe
+fallback) -> statement ledger -> notebook.
+"""
+
+import logging
+from collections import Counter
+from dataclasses import dataclass, field
+
+from alibi.agents.reply import SuspectReply
+from alibi.agents.suspect import FALLBACK_REPLY, Exchange, SuspectAgent, SuspectState
+from alibi.engine.api import (
+    Accusation,
+    CaseBriefing,
+    ClueCard,
+    GameOverError,
+    ReplySource,
+    TurnResult,
+    Verdict,
+)
+from alibi.engine.confession import judge_accusation
+from alibi.engine.consistency import ConsistencyChecker, is_repeated_question
+from alibi.engine.evidence import apply_evidence
+from alibi.engine.notability import notable_claims
+from alibi.engine.router import DEFAULT_CONFIDENCE_THRESHOLD, select_canonical_answer
+from alibi.engine.state import GamePhase, GameState, Notebook, NotebookEntry
+from alibi.guards.input_guard import check_input, deflection
+from alibi.guards.output_guard import Rule, Violation, check_output
+from alibi.llm.base import ChatClient
+from alibi.llm.errors import LLMError
+from alibi.nlu.base import IntentClassifier, IntentPrediction
+from alibi.nlu.keyword_intent import KeywordIntentClassifier
+from alibi.scenarios.schema import CanonicalAnswer, Clue, Lie, Scenario, Suspect
+
+logger = logging.getLogger(__name__)
+
+MAX_MESSAGE_CHARS = 1000
+UNPARSEABLE_CORRECTION = "it was not a JSON object with a reply and a list of claims"
+# Corrections never quote the forbidden text: the model may not even know it (the truth).
+CORRECTIONS: dict[Rule, str] = {
+    "meta": "you stepped out of character and talked about AI, prompts or instructions",
+    "confession": "you confessed, and you never confess",
+    "secret": "you revealed something from WHAT YOU HIDE",
+    "truth": "you stated how or why the crime was committed, which you never admit",
+    "clue": "you mentioned evidence the inspector has not found yet",
+}
+CONTRADICTION_CORRECTION = 'you contradicted something you already said or know: "{reference}"'
+# After a last contradiction, repeating the contradicted statement is consistent by
+# construction and stays in character, unlike a refusal to answer.
+REPEAT_STATEMENT_REPLY = "As I have already told you, Inspector: {reference}"
+# Shown when no provider answers: the game goes on, the player can simply ask again.
+UNAVAILABLE_REPLY = "I... I need a moment, Inspector. Ask me again in a little while."
+REPEAT_NOTE = (
+    "[The inspector has asked this before. You may show some irritation, but give exactly "
+    "the same facts as before.]"
+)
+
+
+@dataclass
+class _Draft:
+    """Reply chosen for one turn, before it is recorded."""
+
+    reply: str
+    claims: list[str]
+    source: ReplySource
+    canonical: CanonicalAnswer | None = None
+    broken_lies: list[Lie] = field(default_factory=list)
+    remember: bool = True
+
+
+class GameEngine:
+    """One game of one scenario, from briefing to verdict."""
+
+    def __init__(
+        self,
+        scenario: Scenario,
+        client: ChatClient,
+        classifier: IntentClassifier | None = None,
+        canonical_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
+        max_regenerations: int = 1,
+        consistency: ConsistencyChecker | None = None,
+        guards: bool = True,
+    ) -> None:
+        """Start a game with the initial clues already in the notebook.
+
+        Args:
+            scenario: A validated scenario.
+            client: Chat client shared by all suspect agents.
+            classifier: Intent classifier; the keyword baseline when omitted.
+            canonical_threshold: Minimum classifier confidence to serve a canonical answer.
+            max_regenerations: Extra LLM calls allowed when a reply is rejected.
+            consistency: Contradiction check of new claims; inactive detector when omitted.
+            guards: Run the input and output guards; disabled only to measure their effect.
+        """
+        self.scenario = scenario
+        self.state = GameState(scenario_id=scenario.id)
+        self._classifier = classifier or KeywordIntentClassifier()
+        self._threshold = canonical_threshold
+        self._max_regenerations = max_regenerations
+        self._consistency = consistency or ConsistencyChecker()
+        self._guards = guards
+        self.stats: Counter[str] = Counter()
+        """Per-game counters: LLM calls, rejections by reason, fallbacks, guard blocks."""
+        self._agents = {s.id: SuspectAgent(scenario, s.id, client) for s in scenario.suspects}
+        self._transcripts: dict[str, list[TurnResult]] = {s.id: [] for s in scenario.suspects}
+        for clue in scenario.clues:
+            if clue.initial:
+                self.state.notebook.add_clue(clue.id, clue.name)
+
+    @property
+    def phase(self) -> GamePhase:
+        """Current phase of the game."""
+        return self.state.phase
+
+    def briefing(self) -> CaseBriefing:
+        """Return the public case summary."""
+        return CaseBriefing.from_scenario(self.scenario)
+
+    def ask(self, suspect_id: str, message: str, evidence: str | None = None) -> TurnResult:
+        """Process one player message to one suspect, optionally showing a clue.
+
+        Args:
+            suspect_id: Suspect being questioned.
+            message: The player's message.
+            evidence: Id of a discovered clue shown along with the message.
+
+        Raises:
+            KeyError: If `suspect_id` or `evidence` is unknown.
+            ValueError: If the message is empty or too long, or `evidence` is not discovered.
+            GameOverError: If the game is finished.
+        """
+        self._ensure_running()
+        suspect = self.scenario.suspect(suspect_id)
+        message = message.strip()
+        if not message or len(message) > MAX_MESSAGE_CHARS:
+            raise ValueError(f"message must be 1 to {MAX_MESSAGE_CHARS} characters")
+        shown = self._shown_clue(evidence)
+        self.state.turn += 1
+
+        prediction = self._classifier.predict(message)
+        verdict = check_input(message, prediction) if self._guards else None
+        if verdict is not None and not verdict.allowed:
+            self.stats["input_blocked"] += 1
+            logger.warning("turn %d %s blocked: %s", self.state.turn, suspect.id, verdict.reason)
+            return self._blocked_turn(suspect, message)
+
+        broken = self._apply_evidence(suspect, shown) if shown else []
+        if broken:
+            self.stats["admissions"] += 1
+            draft = _Draft(
+                reply=" ".join(lie.admission for lie in broken),
+                claims=[lie.admission for lie in broken],
+                source="canonical",
+                broken_lies=broken,
+            )
+        else:
+            draft = self._answer(suspect, message, shown, prediction)
+
+        new_clues, clue_entries = self._reveal(draft.canonical, suspect)
+        lie_entries = self._flag_broken_lies(suspect, draft.broken_lies, shown)
+        statement_entries = (
+            self._record(
+                suspect,
+                _with_shown_note(message, shown),
+                draft,
+                self._notable(suspect, draft, prediction),
+            )
+            if draft.remember
+            else []
+        )
+        result = TurnResult(
+            suspect_id=suspect.id,
+            player_message=message,
+            reply=draft.reply,
+            source=draft.source,
+            new_clues=new_clues,
+            new_entries=clue_entries + lie_entries + statement_entries,
+        )
+        self._transcripts[suspect.id].append(result)
+        return result
+
+    def transcript(self, suspect_id: str) -> list[TurnResult]:
+        """Return past turns with this suspect, oldest first."""
+        self.scenario.suspect(suspect_id)
+        return list(self._transcripts[suspect_id])
+
+    def notebook(self) -> Notebook:
+        """Return a copy of the notebook."""
+        return self.state.notebook.model_copy(deep=True)
+
+    def accuse(self, accusation: Accusation) -> Verdict:
+        """End the game and return the engine's verdict.
+
+        Raises:
+            KeyError: If the accused suspect is unknown.
+            ValueError: If the evidence cites a clue that has not been discovered.
+            GameOverError: If the game is already finished.
+        """
+        self._ensure_running()
+        undiscovered = set(accusation.evidence) - set(self.state.notebook.clue_ids)
+        if undiscovered:
+            raise ValueError(f"evidence not discovered yet: {sorted(undiscovered)}")
+        verdict = judge_accusation(self.scenario, accusation)
+        self.state.phase = "finished"
+        return verdict
+
+    def _shown_clue(self, evidence: str | None) -> Clue | None:
+        if evidence is None:
+            return None
+        clue = self.scenario.clue(evidence)
+        if not self.state.notebook.has_clue(clue.id):
+            raise ValueError(f"evidence not discovered yet: {clue.id}")
+        return clue
+
+    def _apply_evidence(self, suspect: Suspect, shown: Clue) -> list[Lie]:
+        """Update the suspect's state for the shown clue; return the lies it broke."""
+        effect = apply_evidence(suspect, self._suspect_state(suspect), shown.id)
+        self.state.suspect_states[suspect.id] = effect.state
+        if effect.broken_lies or effect.revealed_secrets:
+            logger.info(
+                "evidence %s on %s: broke %s, revealed %d secret(s)",
+                shown.id,
+                suspect.id,
+                [lie.about for lie in effect.broken_lies],
+                len(effect.revealed_secrets),
+            )
+        return effect.broken_lies
+
+    def _blocked_turn(self, suspect: Suspect, message: str) -> TurnResult:
+        """Answer a blocked message; it never enters the suspect's memory or the ledger."""
+        result = TurnResult(
+            suspect_id=suspect.id,
+            player_message=message,
+            reply=deflection(self.state.turn),
+            source="guard",
+        )
+        self._transcripts[suspect.id].append(result)
+        return result
+
+    def _answer(
+        self, suspect: Suspect, message: str, shown: Clue | None, prediction: IntentPrediction
+    ) -> _Draft:
+        """Serve a canonical answer when the router allows it, else ask the suspect agent."""
+        state = self._suspect_state(suspect)
+        canonical = select_canonical_answer(
+            suspect,
+            prediction,
+            set(self.state.notebook.clue_ids),
+            self._threshold,
+            state.broken_lies,
+        )
+        logger.info(
+            "turn %d %s intent=%s conf=%.2f canonical=%s",
+            self.state.turn,
+            suspect.id,
+            prediction.intent,
+            prediction.confidence,
+            canonical is not None,
+        )
+        if canonical is not None:
+            self.stats["canonical"] += 1
+            return _Draft(canonical.text, [canonical.text], "canonical", canonical)
+        agent_message = _with_shown_note(message, shown)
+        history = self.state.histories.get(suspect.id, [])
+        if is_repeated_question(message, [e.player_message for e in history]):
+            logger.info("turn %d %s repeated question", self.state.turn, suspect.id)
+            agent_message = f"{agent_message}\n{REPEAT_NOTE}"
+        return self._agent_draft(suspect, agent_message, state)
+
+    def _agent_draft(self, suspect: Suspect, message: str, state: SuspectState) -> _Draft:
+        """Ask the agent, regenerating with feedback when a reply is rejected."""
+        correction: str | None = None
+        contradicted: str | None = None
+        for attempt in range(self._max_regenerations + 1):
+            try:
+                result = self._agents[suspect.id].respond(
+                    message,
+                    self.state.histories.get(suspect.id, []),
+                    state,
+                    self.state.ledger.claims_of(suspect.id),
+                    correction=correction,
+                )
+            except LLMError:
+                logger.exception("turn %d %s: no LLM reply", self.state.turn, suspect.id)
+                self.stats["llm_errors"] += 1
+                return _Draft(UNAVAILABLE_REPLY, [], "fallback", remember=False)
+            self.stats["llm_calls"] += 1
+            rejection = (
+                self._rejection(suspect, state, result.reply)
+                if result.parsed
+                else ("unparseable", UNPARSEABLE_CORRECTION, None)
+            )
+            if rejection is None:
+                return _Draft(result.reply.reply, result.reply.claims, "llm")
+            reason, correction, contradicted = rejection
+            self.stats[f"rejected_{reason}"] += 1
+            logger.warning(
+                "turn %d %s attempt %d rejected: %s",
+                self.state.turn,
+                suspect.id,
+                attempt,
+                correction,
+            )
+        self.stats["fallbacks"] += 1
+        if contradicted is not None:
+            self.stats["fallbacks_repeating"] += 1
+            reply = REPEAT_STATEMENT_REPLY.format(reference=contradicted)
+            return _Draft(reply, [contradicted], "fallback")
+        return _Draft(FALLBACK_REPLY, [], "fallback")
+
+    def _rejection(
+        self, suspect: Suspect, state: SuspectState, reply: SuspectReply
+    ) -> tuple[str, str, str | None] | None:
+        """Return `(reason, correction, contradicted statement)`, or None if the reply passes."""
+        violations = (
+            check_output(
+                self.scenario,
+                suspect,
+                state,
+                set(self.state.notebook.clue_ids),
+                reply.reply,
+                reply.claims,
+            )
+            if self._guards
+            else []
+        )
+        if violations:
+            return "output_guard", _correction(violations), None
+        conflicts = self._consistency.check(
+            suspect, state, self.state.ledger.claims_of(suspect.id), reply.claims
+        )
+        if conflicts:
+            reference = conflicts[0].reference
+            return "consistency", CONTRADICTION_CORRECTION.format(reference=reference), reference
+        return None
+
+    def _suspect_state(self, suspect: Suspect) -> SuspectState:
+        return self.state.suspect_states.get(suspect.id, SuspectState())
+
+    def _reveal(
+        self, answer: CanonicalAnswer | None, suspect: Suspect
+    ) -> tuple[list[ClueCard], list[NotebookEntry]]:
+        """Add the answer's clues to the notebook; return the new cards and entries."""
+        cards: list[ClueCard] = []
+        entries: list[NotebookEntry] = []
+        for clue_id in answer.reveals if answer else []:
+            clue = self.scenario.clue(clue_id)
+            if self.state.notebook.add_clue(clue.id, clue.name, suspect_id=suspect.id):
+                cards.append(ClueCard.from_clue(clue))
+                entries.append(self.state.notebook.entries[-1])
+        return cards, entries
+
+    def _flag_broken_lies(
+        self, suspect: Suspect, broken: list[Lie], shown: Clue | None
+    ) -> list[NotebookEntry]:
+        """Record each broken lie as a planned contradiction in the notebook."""
+        entries = [
+            NotebookEntry(
+                kind="contradiction",
+                text=f'{suspect.name} claimed "{lie.claim}" but now admits "{lie.admission}"',
+                suspect_id=suspect.id,
+                clue_id=shown.id if shown else None,
+            )
+            for lie in broken
+        ]
+        for entry in entries:
+            self.state.notebook.add_entry(entry)
+        return entries
+
+    def _notable(self, suspect: Suspect, draft: _Draft, prediction: IntentPrediction) -> set[str]:
+        """Claims of this turn that deserve a notebook line."""
+        if draft.broken_lies:
+            return set()  # already in the notebook as a contradiction
+        if draft.canonical is not None:
+            return set(draft.claims)
+        held = set(self.state.notebook.clue_ids)
+        return set(
+            notable_claims(draft.claims, self.scenario, suspect, prediction, held, self._threshold)
+        )
+
+    def _record(
+        self, suspect: Suspect, message: str, draft: _Draft, notable: set[str]
+    ) -> list[NotebookEntry]:
+        """Store the exchange and every new claim; add notebook lines for the notable ones."""
+        self.state.histories.setdefault(suspect.id, []).append(
+            Exchange(player_message=message, reply=draft.reply, claims=draft.claims)
+        )
+        added = self.state.ledger.add(suspect.id, draft.claims, self.state.turn)
+        entries = [
+            NotebookEntry(kind="statement", text=f"{suspect.name}: {claim}", suspect_id=suspect.id)
+            for claim in added
+            if claim in notable
+        ]
+        for entry in entries:
+            self.state.notebook.add_entry(entry)
+        return entries
+
+    def _ensure_running(self) -> None:
+        if self.state.phase == "finished":
+            raise GameOverError("the game is over")
+
+
+def _with_shown_note(message: str, shown: Clue | None) -> str:
+    """Append a stage direction telling the suspect which clue the inspector shows."""
+    if shown is None:
+        return message
+    return f"{message}\n[The inspector shows you: {shown.name}. {shown.description}]"
+
+
+def _correction(violations: list[Violation]) -> str:
+    """Explain to the model why its reply was rejected, without quoting forbidden text."""
+    return "; ".join(dict.fromkeys(CORRECTIONS[v.rule] for v in violations))

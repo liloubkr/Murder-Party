@@ -1,0 +1,120 @@
+{"id": 1, "premise": "I was in the garden at 21:40.", "hypothesis": "At 21:40 I was in the library.", "label": "contradiction", "category": "location"}
+{"id": 2, "premise": "I was in the garden at 21:40.", "hypothesis": "Around twenty to ten I was outside among the roses.", "label": "entailment", "category": "paraphrase"}
+{"id": 3, "premise": "I was in the garden at 21:40.", "hypothesis": "I had dinner with my uncle at eight.", "label": "neutral", "category": "unrelated"}
+{"id": 4, "premise": "I drank tea at 21:00.", "hypothesis": "I did not drink anything all evening.", "label": "contradiction", "category": "negation"}
+{"id": 5, "premise": "I drank tea at 21:00.", "hypothesis": "I had a cup of tea at nine o'clock.", "label": "entailment", "category": "paraphrase"}
+{"id": 6, "premise": "I drank tea at 21:00.", "hypothesis": "The tea was too strong for my taste.", "label": "neutral", "category": "partial"}
+{"id": 7, "premise": "I never left the drawing room after dinner.", "hypothesis": "After dinner I went up to my bedroom.", "label": "contradiction", "category": "location"}
+{"id": 8, "premise": "I never left the drawing room after dinner.", "hypothesis": "I stayed in the drawing room the whole time after dinner.", "label": "entailment", "category": "paraphrase"}
+{"id": 9, "premise": "I never left the drawing room after dinner.", "hypothesis": "The drawing room was cold that night.", "label": "neutral", "category": "partial"}
+{"id": 10, "premise": "Anna sent me to the chemist on Tuesday.", "hypothesis": "Nobody sent me on any errand this week.", "label": "contradiction", "category": "negation"}
+{"id": 11, "premise": "Anna sent me to the chemist on Tuesday.", "hypothesis": "On Tuesday Miss Anna asked me to go to the pharmacy.", "label": "entailment", "category": "paraphrase"}
+{"id": 12, "premise": "Anna sent me to the chemist on Tuesday.", "hypothesis": "I often run errands for the family.", "label": "neutral", "category": "partial"}
+{"id": 13, "premise": "I barely knew the victim.", "hypothesis": "Lord Ashby and I were very close friends for twenty years.", "label": "contradiction", "category": "relationship"}
+{"id": 14, "premise": "I barely knew the victim.", "hypothesis": "I had only met Lord Ashby once or twice.", "label": "entailment", "category": "paraphrase"}
+{"id": 15, "premise": "I barely knew the victim.", "hypothesis": "Lord Ashby collected old maps.", "label": "neutral", "category": "unrelated"}
+{"id": 16, "premise": "I loved my uncle dearly.", "hypothesis": "I hated my uncle.", "label": "contradiction", "category": "relationship"}
+{"id": 17, "premise": "I loved my uncle dearly.", "hypothesis": "My uncle was very dear to me.", "label": "entailment", "category": "paraphrase"}
+{"id": 18, "premise": "I loved my uncle dearly.", "hypothesis": "My uncle could be difficult at times.", "label": "neutral", "category": "partial"}
+{"id": 19, "premise": "I arrived at the manor at 20:00.", "hypothesis": "I only arrived at the manor after midnight.", "label": "contradiction", "category": "time"}
+{"id": 20, "premise": "I arrived at the manor at 20:00.", "hypothesis": "I got to the manor at eight in the evening.", "label": "entailment", "category": "paraphrase"}
+{"id": 21, "premise": "I arrived at the manor at 20:00.", "hypothesis": "I came by train from London.", "label": "neutral", "category": "partial"}
+{"id": 22, "premise": "I heard a scream at 22:10.", "hypothesis": "I heard nothing unusual all night.", "label": "contradiction", "category": "negation"}
+{"id": 23, "premise": "I heard a scream at 22:10.", "hypothesis": "Someone screamed at ten past ten and I heard it.", "label": "entailment", "category": "paraphrase"}
+{"id": 24, "premise": "I heard a scream at 22:10.", "hypothesis": "I was reading a novel in bed.", "label": "neutral", "category": "partial"}
+{"id": 25, "premise": "I do not own a car.", "hypothesis": "I drove my own car to the village that afternoon.", "label": "contradiction", "category": "object"}
+{"id": 26, "premise": "I do not own a car.", "hypothesis": "I have never owned a motor car.", "label": "entailment", "category": "paraphrase"}
+{"id": 27, "premise": "I do not own a car.", "hypothesis": "The chauffeur took me to the station.", "label": "neutral", "category": "partial"}
+{"id": 28, "premise": "I cleared the glasses after the toast.", "hypothesis": "I never touched the glasses that evening.", "label": "contradiction", "category": "action"}
+{"id": 29, "premise": "I cleared the glasses after the toast.", "hypothesis": "Once the toast was over, I collected the glasses.", "label": "entailment", "category": "paraphrase"}
+{"id": 30, "premise": "I cleared the glasses after the toast.", "hypothesis": "The champagne was a 1921 vintage.", "label": "neutral", "category": "unrelated"}
+{"id": 31, "premise": "I was alone in my room from 21:30 to 22:30.", "hypothesis": "At 22:00 I was playing cards with the colonel in the study.", "label": "contradiction", "category": "location"}
+{"id": 32, "premise": "I was alone in my room from 21:30 to 22:30.", "hypothesis": "Nobody was with me in my room at ten o'clock.", "label": "entailment", "category": "paraphrase"}
+{"id": 33, "premise": "I was alone in my room from 21:30 to 22:30.", "hypothesis": "My room overlooks the lake.", "label": "neutral", "category": "partial"}
+{"id": 34, "premise": "I have never been to the greenhouse.", "hypothesis": "I went to the greenhouse to fetch some orchids yesterday.", "label": "contradiction", "category": "location"}
+{"id": 35, "premise": "I have never been to the greenhouse.", "hypothesis": "I have not once set foot in the greenhouse.", "label": "entailment", "category": "paraphrase"}
+{"id": 36, "premise": "I have never been to the greenhouse.", "hypothesis": "The gardener keeps the greenhouse locked.", "label": "neutral", "category": "partial"}
+{"id": 37, "premise": "My uncle promised me the estate in his will.", "hypothesis": "I inherit nothing from my uncle.", "label": "contradiction", "category": "motive"}
+{"id": 38, "premise": "My uncle promised me the estate in his will.", "hypothesis": "According to his will, the estate was to come to me.", "label": "entailment", "category": "paraphrase"}
+{"id": 39, "premise": "My uncle promised me the estate in his will.", "hypothesis": "The lawyer visited last month.", "label": "neutral", "category": "partial"}
+{"id": 40, "premise": "I owe money to nobody.", "hypothesis": "I have large gambling debts.", "label": "contradiction", "category": "motive"}
+{"id": 41, "premise": "I owe money to nobody.", "hypothesis": "I am not in debt to anyone.", "label": "entailment", "category": "paraphrase"}
+{"id": 42, "premise": "I owe money to nobody.", "hypothesis": "I play bridge on Thursdays.", "label": "neutral", "category": "unrelated"}
+{"id": 43, "premise": "The library door was locked when I tried it at 21:50.", "hypothesis": "At 21:50 the library door was wide open.", "label": "contradiction", "category": "object"}
+{"id": 44, "premise": "The library door was locked when I tried it at 21:50.", "hypothesis": "I could not open the library door at ten to ten.", "label": "entailment", "category": "paraphrase"}
+{"id": 45, "premise": "The library door was locked when I tried it at 21:50.", "hypothesis": "The library has two doors.", "label": "neutral", "category": "partial"}
+{"id": 46, "premise": "I saw Ben in the kitchen at 21:45.", "hypothesis": "I did not see Ben at all that evening.", "label": "contradiction", "category": "negation"}
+{"id": 47, "premise": "I saw Ben in the kitchen at 21:45.", "hypothesis": "Ben was in the kitchen when I passed by at a quarter to ten.", "label": "entailment", "category": "paraphrase"}
+{"id": 48, "premise": "I saw Ben in the kitchen at 21:45.", "hypothesis": "Ben has worked here for ten years.", "label": "neutral", "category": "unrelated"}
+{"id": 49, "premise": "I wore my blue dress at dinner.", "hypothesis": "At dinner I was wearing a red dress.", "label": "contradiction", "category": "object"}
+{"id": 50, "premise": "I wore my blue dress at dinner.", "hypothesis": "My dress at dinner was blue.", "label": "entailment", "category": "paraphrase"}
+{"id": 51, "premise": "I wore my blue dress at dinner.", "hypothesis": "Dinner was served late.", "label": "neutral", "category": "unrelated"}
+{"id": 52, "premise": "I went to bed at 22:00.", "hypothesis": "I was still downstairs talking at midnight.", "label": "contradiction", "category": "time"}
+{"id": 53, "premise": "I went to bed at 22:00.", "hypothesis": "I retired for the night at ten.", "label": "entailment", "category": "paraphrase"}
+{"id": 54, "premise": "I went to bed at 22:00.", "hypothesis": "I sleep badly in this house.", "label": "neutral", "category": "partial"}
+{"id": 55, "premise": "I am the victim's nephew.", "hypothesis": "I am not related to the victim in any way.", "label": "contradiction", "category": "relationship"}
+{"id": 56, "premise": "I am the victim's nephew.", "hypothesis": "The victim was my uncle.", "label": "entailment", "category": "paraphrase"}
+{"id": 57, "premise": "I am the victim's nephew.", "hypothesis": "I visit the manor every summer.", "label": "neutral", "category": "partial"}
+{"id": 58, "premise": "I bought rat poison for the cellar last week.", "hypothesis": "I have never bought any poison.", "label": "contradiction", "category": "object"}
+{"id": 59, "premise": "I bought rat poison for the cellar last week.", "hypothesis": "Last week I purchased poison to deal with rats in the cellar.", "label": "entailment", "category": "paraphrase"}
+{"id": 60, "premise": "I bought rat poison for the cellar last week.", "hypothesis": "The cellar is damp.", "label": "neutral", "category": "partial"}
+{"id": 61, "premise": "The colonel and I argued loudly before dinner.", "hypothesis": "The colonel and I had a perfectly calm evening without a single cross word.", "label": "contradiction", "category": "relationship"}
+{"id": 62, "premise": "The colonel and I argued loudly before dinner.", "hypothesis": "Before dinner I had a heated quarrel with the colonel.", "label": "entailment", "category": "paraphrase"}
+{"id": 63, "premise": "The colonel and I argued loudly before dinner.", "hypothesis": "The colonel served in India.", "label": "neutral", "category": "unrelated"}
+{"id": 64, "premise": "I was playing the piano when the lights went out.", "hypothesis": "I was in the garden when the lights went out.", "label": "contradiction", "category": "location"}
+{"id": 65, "premise": "I was playing the piano when the lights went out.", "hypothesis": "When the power failed, I was at the piano.", "label": "entailment", "category": "paraphrase"}
+{"id": 66, "premise": "I was playing the piano when the lights went out.", "hypothesis": "I have played the piano since childhood.", "label": "neutral", "category": "partial"}
+{"id": 67, "premise": "I left the party at 21:15.", "hypothesis": "I stayed at the party until 23:00.", "label": "contradiction", "category": "time"}
+{"id": 68, "premise": "I left the party at 21:15.", "hypothesis": "I went away from the party at a quarter past nine.", "label": "entailment", "category": "paraphrase"}
+{"id": 69, "premise": "I left the party at 21:15.", "hypothesis": "The party was in honour of Lord Ashby's birthday.", "label": "neutral", "category": "unrelated"}
+{"id": 70, "premise": "I have no key to the study.", "hypothesis": "I unlocked the study with my own key.", "label": "contradiction", "category": "object"}
+{"id": 71, "premise": "I have no key to the study.", "hypothesis": "I do not possess a key for the study.", "label": "entailment", "category": "paraphrase"}
+{"id": 72, "premise": "I have no key to the study.", "hypothesis": "The study is on the first floor.", "label": "neutral", "category": "partial"}
+{"id": 73, "premise": "I wrote the letter myself.", "hypothesis": "I had nothing to do with that letter; I never wrote it.", "label": "contradiction", "category": "action"}
+{"id": 74, "premise": "I wrote the letter myself.", "hypothesis": "The letter is in my own hand; I wrote it.", "label": "entailment", "category": "paraphrase"}
+{"id": 75, "premise": "I wrote the letter myself.", "hypothesis": "The letter was posted on Monday.", "label": "neutral", "category": "partial"}
+{"id": 76, "premise": "I was asleep when the shot was fired.", "hypothesis": "I was wide awake and heard the shot clearly.", "label": "contradiction", "category": "action"}
+{"id": 77, "premise": "I was asleep when the shot was fired.", "hypothesis": "The shot was fired while I slept.", "label": "entailment", "category": "paraphrase"}
+{"id": 78, "premise": "I was asleep when the shot was fired.", "hypothesis": "I take a sleeping draught most nights.", "label": "neutral", "category": "partial"}
+{"id": 79, "premise": "Lady Ashby gave me the brooch as a gift.", "hypothesis": "I took the brooch from Lady Ashby's room without asking.", "label": "contradiction", "category": "object"}
+{"id": 80, "premise": "Lady Ashby gave me the brooch as a gift.", "hypothesis": "The brooch was a present from Lady Ashby.", "label": "entailment", "category": "paraphrase"}
+{"id": 81, "premise": "Lady Ashby gave me the brooch as a gift.", "hypothesis": "The brooch is made of silver.", "label": "neutral", "category": "partial"}
+{"id": 82, "premise": "I am right-handed.", "hypothesis": "I have always been left-handed.", "label": "contradiction", "category": "object"}
+{"id": 83, "premise": "I am right-handed.", "hypothesis": "I write with my right hand.", "label": "entailment", "category": "paraphrase"}
+{"id": 84, "premise": "I am right-handed.", "hypothesis": "I hurt my wrist last winter.", "label": "neutral", "category": "partial"}
+{"id": 85, "premise": "At 21:40: Anna alone in the library.", "hypothesis": "I was in the garden at 21:40.", "label": "contradiction", "category": "location"}
+{"id": 86, "premise": "At 21:40: Anna alone in the library.", "hypothesis": "At 21:40 I was by myself in the library.", "label": "entailment", "category": "paraphrase"}
+{"id": 87, "premise": "At 21:40: Anna alone in the library.", "hypothesis": "I like to read before bed.", "label": "neutral", "category": "partial"}
+{"id": 88, "premise": "Very well. I was in the library, but only for a minute.", "hypothesis": "I was in the garden, as I said.", "label": "contradiction", "category": "location"}
+{"id": 89, "premise": "Very well. I was in the library, but only for a minute.", "hypothesis": "I did step into the library briefly.", "label": "entailment", "category": "paraphrase"}
+{"id": 90, "premise": "Very well. I was in the library, but only for a minute.", "hypothesis": "I find your questions tiresome, Inspector.", "label": "neutral", "category": "unrelated"}
+{"id": 91, "premise": "My uncle was a difficult man, but he provided for me.", "hypothesis": "My uncle never gave me a penny.", "label": "contradiction", "category": "relationship"}
+{"id": 92, "premise": "My uncle was a difficult man, but he provided for me.", "hypothesis": "My uncle supported me financially.", "label": "entailment", "category": "paraphrase"}
+{"id": 93, "premise": "My uncle was a difficult man, but he provided for me.", "hypothesis": "I wore a dark silk dress that evening.", "label": "neutral", "category": "unrelated"}
+{"id": 94, "premise": "I was in the garden at 21:40.", "hypothesis": "I was in the garden at 22:30.", "label": "neutral", "category": "time"}
+{"id": 95, "premise": "I drank tea at 21:00.", "hypothesis": "I drank a glass of champagne at the toast.", "label": "neutral", "category": "partial"}
+{"id": 96, "premise": "I saw Ben in the kitchen at 21:45.", "hypothesis": "I saw Ben in the hall at 22:15.", "label": "neutral", "category": "time"}
+{"id": 97, "premise": "I went to bed at 22:00.", "hypothesis": "I went to bed early.", "label": "entailment", "category": "paraphrase"}
+{"id": 98, "premise": "I do not smoke.", "hypothesis": "I stepped out for a cigarette after dinner, as I always do.", "label": "contradiction", "category": "action"}
+{"id": 99, "premise": "I do not smoke.", "hypothesis": "I have never smoked in my life.", "label": "entailment", "category": "paraphrase"}
+{"id": 100, "premise": "I do not smoke.", "hypothesis": "The smoking room smelled of cigars.", "label": "neutral", "category": "partial"}
+{"id": 101, "premise": "I was the one who found the body.", "hypothesis": "Someone else found the body before I came down.", "label": "contradiction", "category": "action"}
+{"id": 102, "premise": "I was the one who found the body.", "hypothesis": "I discovered the body.", "label": "entailment", "category": "paraphrase"}
+{"id": 103, "premise": "I was the one who found the body.", "hypothesis": "The body was by the fireplace.", "label": "neutral", "category": "partial"}
+{"id": 104, "premise": "I have lived at the manor for three years.", "hypothesis": "I only moved into the manor last week.", "label": "contradiction", "category": "time"}
+{"id": 105, "premise": "I have lived at the manor for three years.", "hypothesis": "The manor has been my home for three years.", "label": "entailment", "category": "paraphrase"}
+{"id": 106, "premise": "I have lived at the manor for three years.", "hypothesis": "The manor was built in 1780.", "label": "neutral", "category": "unrelated"}
+{"id": 107, "premise": "I locked the back door at 21:00.", "hypothesis": "The back door was never locked that night; I left it open.", "label": "contradiction", "category": "action"}
+{"id": 108, "premise": "I locked the back door at 21:00.", "hypothesis": "At nine I locked the back door.", "label": "entailment", "category": "paraphrase"}
+{"id": 109, "premise": "I locked the back door at 21:00.", "hypothesis": "The front door was locked by the butler.", "label": "neutral", "category": "partial"}
+{"id": 110, "premise": "Lord Ashby dismissed me last month.", "hypothesis": "Lord Ashby was always satisfied with my work and kept me on.", "label": "contradiction", "category": "relationship"}
+{"id": 111, "premise": "Lord Ashby dismissed me last month.", "hypothesis": "Last month Lord Ashby let me go.", "label": "entailment", "category": "paraphrase"}
+{"id": 112, "premise": "Lord Ashby dismissed me last month.", "hypothesis": "I am looking for a new position.", "label": "neutral", "category": "partial"}
+{"id": 113, "premise": "I spoke to nobody between dinner and the toast.", "hypothesis": "Between dinner and the toast I chatted with Lady Ashby for an hour.", "label": "contradiction", "category": "negation"}
+{"id": 114, "premise": "I spoke to nobody between dinner and the toast.", "hypothesis": "After dinner I talked with no one until the toast.", "label": "entailment", "category": "paraphrase"}
+{"id": 115, "premise": "I spoke to nobody between dinner and the toast.", "hypothesis": "The toast was given by the colonel.", "label": "neutral", "category": "unrelated"}
+{"id": 116, "premise": "I was in the garden at 21:40.", "hypothesis": "I don't remember exactly where I was at 21:40.", "label": "neutral", "category": "hedge"}
+{"id": 117, "premise": "I saw Ben in the kitchen at 21:45.", "hypothesis": "I am not sure whom I saw that evening.", "label": "neutral", "category": "hedge"}
+{"id": 118, "premise": "I barely knew the victim.", "hypothesis": "I would rather not discuss my relationship with Lord Ashby.", "label": "neutral", "category": "hedge"}
+{"id": 119, "premise": "I left the party at 21:15.", "hypothesis": "I was at the party when the toast was made at 22:00.", "label": "contradiction", "category": "time"}
+{"id": 120, "premise": "I heard a scream at 22:10.", "hypothesis": "It must have been around ten when I heard the scream.", "label": "entailment", "category": "paraphrase"}

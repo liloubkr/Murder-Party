@@ -1,0 +1,69 @@
+"""Quality rules for the game scenarios, beyond what the loader requires."""
+
+from collections import Counter
+
+import pytest
+
+from alibi.engine.api import CaseBriefing
+from alibi.nlu.text import content_words
+from alibi.scenarios.loader import load_library
+from alibi.scenarios.schema import Scenario
+
+LIBRARY = load_library()
+
+
+def ids(scenario: Scenario) -> str:
+    return scenario.id
+
+
+def test_library_has_three_distinct_scenarios() -> None:
+    assert len(LIBRARY) >= 3
+    difficulties = [s.difficulty_prior for s in LIBRARY]
+    assert len(set(difficulties)) == len(LIBRARY)
+    assert min(difficulties) < 0.4 and max(difficulties) > 0.7
+    assert len({theme for s in LIBRARY for theme in s.themes}) >= 6
+
+
+@pytest.mark.parametrize("scenario", LIBRARY, ids=ids)
+def test_required_clues_are_reachable_two_ways(scenario: Scenario) -> None:
+    # A single route makes a case unsolvable whenever the router misses that one question.
+    routes = Counter(
+        clue
+        for suspect in scenario.suspects
+        for answer in suspect.canonical_answers
+        for clue in answer.reveals
+    )
+    for clue in scenario.confession.culprit_requires:
+        assert routes[clue] >= 2, f"{clue} has {routes[clue]} route(s)"
+
+
+@pytest.mark.parametrize("scenario", LIBRARY, ids=ids)
+def test_culprit_lies_and_innocents_have_something_to_hide(scenario: Scenario) -> None:
+    culprit = scenario.suspect(scenario.truth.culprit)
+    required = set(scenario.confession.culprit_requires)
+    assert any(set(lie.breaks_on) & required for lie in culprit.lies)
+    innocents = [s for s in scenario.suspects if s.id != culprit.id]
+    assert len(scenario.suspects) >= 4
+    # Red herrings: innocents also hide or lie, so being evasive is not proof of guilt.
+    assert sum(bool(s.secrets or s.lies) for s in innocents) == len(innocents)
+
+
+@pytest.mark.parametrize("scenario", LIBRARY, ids=ids)
+def test_culprit_never_reveals_a_clue_and_canonical_answers_tell_no_lie(
+    scenario: Scenario,
+) -> None:
+    culprit = scenario.suspect(scenario.truth.culprit)
+    assert not any(answer.reveals for answer in culprit.canonical_answers)
+    for suspect in scenario.suspects:
+        for answer in suspect.canonical_answers:
+            assert answer.reveals, f"{suspect.id} {answer.intent}: canonical without a clue"
+
+
+@pytest.mark.parametrize("scenario", LIBRARY, ids=ids)
+def test_briefing_does_not_give_the_solution_away(scenario: Scenario) -> None:
+    # The weapon is public (the player sees the body); the motive and the confession are not.
+    briefing = CaseBriefing.from_scenario(scenario).model_dump_json().lower()
+    words = content_words(scenario.truth.motive)
+    shown = {w for w in words if w in briefing}
+    assert len(shown) / len(words) < 0.5, f"briefing reveals the motive: {sorted(shown)}"
+    assert scenario.confession.confession_text.lower() not in briefing
