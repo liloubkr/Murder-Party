@@ -117,6 +117,14 @@ def test_full_game_offline(offline: Path) -> None:
     assert "alibi-row right" in bubbles[-2]
     assert "Evidence collected: 4/6" in app.sidebar.get("progress")[0].proto.text
 
+    # Showing the music-room clue breaks Clara's piano alibi.
+    app.sidebar.radio[0].set_value("clara").run()
+    app.button(key="show-clue_piano").click().run()
+    assert not app.exception
+    bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
+    assert "Shows: Locked music room" in bubbles[-2] and "Can you explain this?" in bubbles[-2]
+    assert "CONTRADICTION" in bubbles[-1] and "I was not playing" in bubbles[-1]
+
     next(b for b in app.sidebar.button if b.label.startswith("My notebook")).click().run()
     assert not app.exception
     opened = " ".join(m.value for m in app.markdown)
@@ -134,7 +142,7 @@ def test_full_game_offline(offline: Path) -> None:
     db = Database(offline)
     player = db.player("Alice")
     [game] = db.history(player.id)
-    assert game.outcome == "solved" and game.questions == 2 and game.clues_found == 4
+    assert game.outcome == "solved" and game.questions == 3 and game.clues_found == 4
     assert player.rating is not None and player.rating > 1000
 
     app.feedback[0].set_value(4).run()
@@ -192,5 +200,9 @@ def test_portraits_and_bubbles(tmp_path: Path) -> None:
     caught = ui.bubble("I lied.", "Clara", drawn, False, caught=True, new_clues=["<Key>"])
     assert "alibi-bubble caught" in caught and "CONTRADICTION" in caught
     assert "New evidence: &lt;Key&gt;" in caught
+    assert "Shows: Glove" in ui.bubble("Yours?", "You", drawn, True, exhibit="Glove")
+    assert "EXHIBIT" in ui.exhibit("<Glove>", "Found") and "&lt;Glove&gt;" in ui.exhibit(
+        "<Glove>", ""
+    )
     waiting = ui.thinking("<Clara>", drawn)
     assert "&lt;Clara&gt; is thinking" in waiting and 'class="dots"' in waiting

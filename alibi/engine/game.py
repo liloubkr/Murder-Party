@@ -176,6 +176,7 @@ class GameEngine:
             player_message=message,
             reply=draft.reply,
             source=draft.source,
+            shown=ClueCard.from_clue(shown) if shown else None,
             new_clues=new_clues,
             new_entries=clue_entries + lie_entries + statement_entries,
         )

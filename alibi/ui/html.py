@@ -114,6 +114,7 @@ def bubble(
     mine: bool,
     caught: bool = False,
     new_clues: Sequence[str] = (),
+    exhibit: str | None = None,
 ) -> str:
     """One chat message: the inspector's on the right, the suspect's on the left.
 
@@ -124,6 +125,7 @@ def bubble(
         mine: True for the inspector's messages.
         caught: The reply admits a lie: red bubble with a CONTRADICTION stamp.
         new_clues: Names of the clues this reply revealed, shown as tags.
+        exhibit: Name of the clue the inspector shows with this message.
     """
     side = "right" if mine else "left"
     kind = " caught" if caught else ""
@@ -131,9 +133,19 @@ def bubble(
     tags = "".join(
         f'<div class="alibi-tag">New evidence: {escape(name)}</div>' for name in new_clues
     )
+    if exhibit:
+        tags += f'<div class="alibi-tag shown">Shows: {escape(exhibit)}</div>'
     return (
         f'<div class="alibi-row {side}">{picture}<div class="alibi-bubble{kind}">{stamp}'
         f'<div class="speaker">{escape(speaker)}</div>{escape(text)}{tags}</div></div>'
+    )
+
+
+def exhibit(name: str, description: str) -> str:
+    """A clue as a labelled exhibit card, ready to be shown to a suspect."""
+    return (
+        f'<div class="alibi-exhibit"><div class="label">EXHIBIT</div>'
+        f'<div class="name">{escape(name)}</div><div class="text">{escape(description)}</div></div>'
     )
 
 

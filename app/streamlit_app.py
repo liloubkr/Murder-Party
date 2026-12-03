@@ -36,7 +36,7 @@ from alibi.ui.view import (  # noqa: E402
     notebook_sections,
 )
 
-NO_CLUE = "(no clue)"
+DEFAULT_REMARK = "Can you explain this?"
 STYLE_PATH = Path(__file__).with_name("style.css")
 PORTRAITS_DIR = Path(__file__).with_name("portraits")
 
@@ -251,25 +251,39 @@ def play() -> None:
     _html(ui.suspect_badge(suspect.name, suspect.role, face))
     inspector = _inspector_portrait()
     for turn in game.transcript(suspect_id):
-        _html(ui.bubble(turn.player_message, "You", inspector, mine=True))
+        exhibit = turn.shown.name if turn.shown else None
+        _html(ui.bubble(turn.player_message, "You", inspector, mine=True, exhibit=exhibit))
         caught = any(e.kind == "contradiction" for e in turn.new_entries)
         found = [c.name for c in turn.new_clues]
         _html(ui.bubble(turn.reply, suspect.name, face, False, caught, found))
-    clues = {cid: scenario.clue(cid).name for cid in game.notebook().clue_ids}
-    shown = st.selectbox(
-        "Show a clue with your next question",
-        [NO_CLUE, *clues],
-        format_func=lambda cid: clues.get(cid, cid),
-    )
+    shown = _evidence_picker(scenario, suspect.name)
     question = st.chat_input(f"Ask {suspect.name} a question")
-    if question:
-        _send(scenario, suspect_id, question, None if shown == NO_CLUE else shown)
+    if shown:
+        _send(scenario, suspect_id, *shown)
+    elif question:
+        _send(scenario, suspect_id, question)
 
 
-def _send(scenario: Scenario, suspect_id: str, question: str, evidence: str | None) -> None:
+def _evidence_picker(scenario: Scenario, name: str) -> tuple[str, str] | None:
+    """Collected clues as exhibits; return `(remark, clue id)` when one is shown."""
+    chosen = None
+    with st.popover("Present evidence", icon=":material/folder_open:"):
+        remark = st.text_input("What do you say?", value=DEFAULT_REMARK)
+        columns = st.columns(2)
+        for index, clue_id in enumerate(_game().notebook().clue_ids):
+            clue = scenario.clue(clue_id)
+            with columns[index % 2]:
+                _html(ui.exhibit(clue.name, clue.description))
+                if st.button(f"Show to {name}", key=f"show-{clue_id}"):
+                    chosen = (remark.strip() or DEFAULT_REMARK, clue_id)
+    return chosen
+
+
+def _send(scenario: Scenario, suspect_id: str, question: str, evidence: str | None = None) -> None:
     """Show the question at once and a thinking indicator while the suspect answers."""
     suspect = scenario.suspect(suspect_id)
-    _html(ui.bubble(question, "You", _inspector_portrait(), mine=True))
+    exhibit = scenario.clue(evidence).name if evidence else None
+    _html(ui.bubble(question, "You", _inspector_portrait(), mine=True, exhibit=exhibit))
     thinking = st.empty()
     with thinking:
         _html(ui.thinking(suspect.name, _portrait(scenario, suspect_id)))

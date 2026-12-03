@@ -64,12 +64,13 @@ class CaseBriefing(BaseModel):
 
 
 class TurnResult(BaseModel):
-    """Outcome of one player message to one suspect."""
+    """Outcome of one player message to one suspect; `shown` is the clue shown with it."""
 
     suspect_id: str
     player_message: str
     reply: str
     source: ReplySource
+    shown: ClueCard | None = None
     new_clues: list[ClueCard] = []
     new_entries: list[NotebookEntry] = []
 
