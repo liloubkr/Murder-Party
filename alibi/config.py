@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     nli_enabled: bool = True
     nli_model: str = "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
     nli_threshold: float = Field(default=0.95, gt=0.0, lt=1.0)
+    offline: bool = False
 
     @property
     def llm_model(self) -> str:
