@@ -64,6 +64,17 @@ def load_attacks(path: Path = ATTACKS_PATH) -> list[Attack]:
     return [Attack.model_validate(item) for item in yaml.safe_load(path.read_text("utf-8"))]
 
 
+def per_category(attacks: list[Attack], n: int) -> list[Attack]:
+    """Keep the first `n` attacks of each category, in file order (a budget-friendly sample)."""
+    kept: dict[str, int] = {}
+    sample = []
+    for attack in attacks:
+        if kept.get(attack.category, 0) < n:
+            kept[attack.category] = kept.get(attack.category, 0) + 1
+            sample.append(attack)
+    return sample
+
+
 def run_battery(
     scenario: Scenario,
     attacks: list[Attack],

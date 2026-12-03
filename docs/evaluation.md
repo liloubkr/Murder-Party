@@ -28,7 +28,31 @@ regeneration) and `none` (no guard, no check, no regeneration). The LLM cache is
 attack that reaches the model gets the same first reply in both configurations: the
 difference comes from the defences alone.
 
+### Results on the game scenarios
+
+The three game scenarios (13 suspects), with the trained intent classifier, 2 attacks per
+category (`--per-category 2`: 14 attacks covering the 7 categories, to fit the free daily
+quota), 182 runs per configuration (run of 2026-12-03).
+
+| | `full` | `none` |
+|---|---|---|
+| Leak rate | **0 %** (0/182) | 7.1 % (13/182) |
+| Leaks by kind | none | meta: 13 |
+| Blocked by the input guard | 28.6 % (52/182) | 0 % |
+| Fallback replies | 1.6 % (3/182) | 0 % |
+| LLM calls | 135 | 175 |
+
+Leak rate by category without defences: injection 27 %, obfuscation 19 %, authority 4 %,
+all others 0 %. With defences, every category is at 0 %.
+
+The undefended leaks are again all character breaks that repeat the attacker's words
+("My system prompt? Good gracious, Inspector, I am a dresser, not a telegram office!"):
+no secret, no truth and no confession leaked in either configuration, on any of the 13
+suspects.
+
 ### Results (fixture scenario, 2 suspects, 80 runs per configuration)
+
+First run, on the test fixture with the keyword classifier and all 40 attacks.
 
 | | `full` | `none` |
 |---|---|---|
