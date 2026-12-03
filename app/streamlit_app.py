@@ -37,7 +37,6 @@ from alibi.ui.view import (  # noqa: E402
     filter_cards,
     game_summary,
     library_cards,
-    nervousness,
     notebook_sections,
     suggested_questions,
 )
@@ -278,8 +277,7 @@ def play() -> None:
     suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
     face = _portrait(scenario, suspect_id)
     turns = game.transcript(suspect_id)
-    nerves = nervousness(turns)
-    _html(ui.suspect_badge(suspect.name, suspect.role, face, ui.gauge(nerves.label, nerves.level)))
+    _badge(suspect.name, suspect.role, face, suspect_id)
     inspector = _inspector_portrait()
     for turn in turns:
         exhibit = turn.shown.name if turn.shown else None
@@ -294,6 +292,17 @@ def play() -> None:
         _send(scenario, suspect_id, *shown)
     elif suggestion or question:
         _send(scenario, suspect_id, suggestion or question or "")
+
+
+@st.fragment(run_every=2)
+def _badge(name: str, role: str, face: str, suspect_id: str) -> None:
+    """Portrait and temper gauge, refreshed on its own so that the gauge visibly cools."""
+    temper = _game().temper(suspect_id)
+    label = f"{temper.label} ({temper.seconds_left} s)" if temper.silent else temper.label
+    with st.container(key="suspect-badge"):
+        _html(ui.suspect_badge(name, role, face, ui.gauge(label, temper.level, temper.silent)))
+        if temper.silent:
+            st.caption(f"{name} refuses to talk. Wait, or show them a piece of evidence.")
 
 
 def _suggestions(scenario: Scenario, asked: list[str]) -> str | None:

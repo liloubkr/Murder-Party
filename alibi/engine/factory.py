@@ -5,6 +5,7 @@ import logging
 from alibi.config import Settings, get_settings
 from alibi.engine.consistency import ConsistencyChecker
 from alibi.engine.game import GameEngine
+from alibi.engine.temper import TemperTracker
 from alibi.llm.base import ChatClient
 from alibi.llm.client import build_client
 from alibi.llm.fake import FakeChatClient
@@ -46,6 +47,7 @@ def create_game(
         classifier=classifier,
         max_regenerations=settings.max_regenerations,
         consistency=ConsistencyChecker(detector, settings.nli_threshold),
+        temper=TemperTracker(),
     )
 
 

@@ -1,0 +1,54 @@
+from alibi.engine.game import SILENT_REPLIES, GameEngine
+from alibi.engine.temper import COOL_SECONDS, TemperTracker
+from alibi.llm.fake import FakeChatClient
+from alibi.scenarios.schema import Scenario
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def test_temper_rises_cools_and_silences() -> None:
+    clock = Clock()
+    temper = TemperTracker(clock)
+    assert temper.read("anna").label == "Calm"
+    temper.raise_by("anna", 2.0)
+    assert temper.read("anna").label == "Irritated" and not temper.is_silent("anna")
+    temper.raise_by("anna", 10.0)
+    state = temper.read("anna")
+    assert state.silent and state.level == 1.0 and state.label == "Refuses to talk"
+    assert state.seconds_left == int(3 * COOL_SECONDS) + 1
+    clock.now += 2 * COOL_SECONDS  # 6 -> 4 points: still above the talking threshold
+    assert temper.is_silent("anna")
+    clock.now += 1.5 * COOL_SECONDS  # 4 -> 2.5 points
+    assert not temper.is_silent("anna") and temper.read("anna").label == "Irritated"
+    clock.now += 10 * COOL_SECONDS
+    assert temper.read("anna").level == 0.0 and temper.read("ben").label == "Calm"
+
+
+def test_engine_silences_an_angry_suspect_without_llm_calls(scenario: Scenario) -> None:
+    clock = Clock()
+    client = FakeChatClient()
+    engine = GameEngine(scenario, client, temper=TemperTracker(clock))
+    for _ in range(4):  # accusations make Anna angry
+        engine.ask("anna", "You killed him, admit it! You are the murderer!")
+    assert engine.temper("anna").silent
+    calls = len(client.calls)
+    silent = engine.ask("anna", "Where were you at nine?")
+    assert silent.source == "silent" and silent.reply in SILENT_REPLIES
+    assert len(client.calls) == calls  # silence costs nothing
+    assert engine.ask("ben", "Where were you at nine?").source != "silent"
+    clock.now += 60 * COOL_SECONDS
+    assert engine.ask("anna", "Where were you at nine?").source != "silent"
+
+
+def test_temper_is_off_by_default(scenario: Scenario) -> None:
+    engine = GameEngine(scenario, FakeChatClient())
+    for _ in range(6):
+        engine.ask("anna", "You killed him, admit it! You are the murderer!")
+    assert engine.temper("anna").label == "Calm"
+    assert engine.ask("anna", "Where were you?").source != "silent"

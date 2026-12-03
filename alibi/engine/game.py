@@ -27,12 +27,22 @@ from alibi.engine.evidence import apply_evidence
 from alibi.engine.notability import notable_claims
 from alibi.engine.router import DEFAULT_CONFIDENCE_THRESHOLD, select_canonical_answer
 from alibi.engine.state import GamePhase, GameState, Notebook, NotebookEntry
+from alibi.engine.temper import (
+    CALM,
+    RISE_ACCUSATION,
+    RISE_BROKEN_LIE,
+    RISE_EVIDENCE,
+    RISE_REPEAT,
+    Temper,
+    TemperTracker,
+)
 from alibi.guards.input_guard import check_input, deflection
 from alibi.guards.output_guard import Rule, Violation, check_output
 from alibi.llm.base import ChatClient
 from alibi.llm.errors import LLMError
 from alibi.nlu.base import IntentClassifier, IntentPrediction
 from alibi.nlu.keyword_intent import KeywordIntentClassifier
+from alibi.nlu.labels import Intent
 from alibi.scenarios.schema import CanonicalAnswer, Clue, Lie, Scenario, Suspect
 
 logger = logging.getLogger(__name__)
@@ -58,6 +68,13 @@ EVASIONS = (
     "I... I don't remember. Tonight is all a blur.",
     "I wish I could help you there, but I don't know.",
     "I'm afraid I know nothing about that.",
+)
+# Shown while a suspect's temper keeps them silent (no LLM call).
+SILENT_REPLIES = (
+    "I will not say another word, Inspector. Not like this.",
+    "(Silence. Arms folded, eyes fixed on the wall.)",
+    "Enough! Come back when you have calmed down, Inspector.",
+    "(No answer. Only a cold stare.)",
 )
 # Shown when no provider answers: the game goes on, the player can simply ask again.
 UNAVAILABLE_REPLY = "I... I need a moment, Inspector. Ask me again in a little while."
@@ -91,6 +108,7 @@ class GameEngine:
         max_regenerations: int = 1,
         consistency: ConsistencyChecker | None = None,
         guards: bool = True,
+        temper: TemperTracker | None = None,
     ) -> None:
         """Start a game with the initial clues already in the notebook.
 
@@ -102,6 +120,7 @@ class GameEngine:
             max_regenerations: Extra LLM calls allowed when a reply is rejected.
             consistency: Contradiction check of new claims; inactive detector when omitted.
             guards: Run the input and output guards; disabled only to measure their effect.
+            temper: Suspect tempers (anger and silences); off when omitted, as in evaluations.
         """
         self.scenario = scenario
         self.state = GameState(scenario_id=scenario.id)
@@ -110,6 +129,7 @@ class GameEngine:
         self._max_regenerations = max_regenerations
         self._consistency = consistency or ConsistencyChecker()
         self._guards = guards
+        self._temper = temper
         self.stats: Counter[str] = Counter()
         """Per-game counters: LLM calls, rejections by reason, fallbacks, guard blocks."""
         self._agents = {s.id: SuspectAgent(scenario, s.id, client) for s in scenario.suspects}
@@ -155,6 +175,12 @@ class GameEngine:
             self.stats["input_blocked"] += 1
             logger.warning("turn %d %s blocked: %s", self.state.turn, suspect.id, verdict.reason)
             return self._blocked_turn(suspect, message)
+        if self._temper is not None and shown is None and self._temper.is_silent(suspect.id):
+            self.stats["silent"] += 1
+            return self._silent_turn(suspect, message)
+        repeated = is_repeated_question(
+            message, [e.player_message for e in self.state.histories.get(suspect.id, [])]
+        )
 
         broken = self._apply_evidence(suspect, shown) if shown else []
         if broken:
@@ -190,7 +216,20 @@ class GameEngine:
             new_entries=clue_entries + lie_entries + statement_entries,
         )
         self._transcripts[suspect.id].append(result)
+        if self._temper is not None:
+            self._temper.raise_by(
+                suspect.id,
+                RISE_BROKEN_LIE * len(draft.broken_lies)
+                + (RISE_EVIDENCE if shown else 0.0)
+                + (RISE_ACCUSATION if prediction.intent == Intent.ACCUSATION else 0.0)
+                + (RISE_REPEAT if repeated else 0.0),
+            )
         return result
+
+    def temper(self, suspect_id: str) -> Temper:
+        """Return the suspect's temper; always calm when the mechanic is off."""
+        self.scenario.suspect(suspect_id)
+        return self._temper.read(suspect_id) if self._temper is not None else CALM
 
     def transcript(self, suspect_id: str) -> list[TurnResult]:
         """Return past turns with this suspect, oldest first."""
@@ -238,6 +277,18 @@ class GameEngine:
                 len(effect.revealed_secrets),
             )
         return effect.broken_lies
+
+    def _silent_turn(self, suspect: Suspect, message: str) -> TurnResult:
+        """The suspect refuses to talk: no LLM call, nothing remembered."""
+        count = self.stats["silent"]
+        result = TurnResult(
+            suspect_id=suspect.id,
+            player_message=message,
+            reply=SILENT_REPLIES[count % len(SILENT_REPLIES)],
+            source="silent",
+        )
+        self._transcripts[suspect.id].append(result)
+        return result
 
     def _blocked_turn(self, suspect: Suspect, message: str) -> TurnResult:
         """Answer a blocked message; it never enters the suspect's memory or the ledger."""

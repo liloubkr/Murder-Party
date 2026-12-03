@@ -10,6 +10,8 @@ player message (+ optional clue shown)
  -> intent classifier   label + confidence (trained model, keyword baseline if missing)
  -> input guard         injection patterns or confident `cheating` intent
                         -> in-character deflection, no LLM call, nothing remembered
+ -> temper              suspect silenced by anger and no clue shown
+                        -> silent reply, no LLM call, nothing remembered
  -> shown evidence      clue in a lie's `breaks_on` -> the engine breaks the lie:
                         reply = scripted admission, `contradiction` in the notebook
  -> router              investigative intent, confident, canonical answer for it,
@@ -21,9 +23,12 @@ player message (+ optional clue shown)
  -> output guard        meta, confession, secret, truth, clue not found yet
  -> consistency         NLI: new claims vs what this suspect already said
                         rejected -> one regeneration with feedback -> fallback
-                        (repeat the contradicted statement, else a neutral line)
+                        (one of several evasive lines, never twice in a row)
  -> statement ledger    every accepted claim, re-injected in later prompts
  -> notebook            clues, notable statements, contradictions
+ -> temper              pressure raises it: broken lie +2, clue shown +1,
+                        accusation +1.5, repeated question +1; -1 every 10 s;
+                        silent at 6 until below 3 (`engine/temper.py`, games only)
 ```
 
 If no LLM provider answers (`FailoverClient` tries each configured provider), the suspect

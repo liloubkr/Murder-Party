@@ -18,6 +18,7 @@ from alibi.engine.api import (
 )
 from alibi.engine.confession import judge_accusation
 from alibi.engine.state import Notebook, NotebookEntry
+from alibi.engine.temper import CALM, Temper
 from alibi.scenarios.schema import Scenario
 
 
@@ -81,6 +82,11 @@ class FakeGameSession:
     def notebook(self) -> Notebook:
         """Return a copy of the notebook."""
         return self._notebook.model_copy(deep=True)
+
+    def temper(self, suspect_id: str) -> Temper:
+        """Stub suspects never lose their temper."""
+        self._scenario.suspect(suspect_id)
+        return CALM
 
     def accuse(self, accusation: Accusation) -> Verdict:
         """End the game; solved only with the right suspect and all required clues."""
