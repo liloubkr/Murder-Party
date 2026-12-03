@@ -97,9 +97,9 @@ def test_full_game_offline(offline: Path) -> None:
     assert app.info  # asks for a name first
 
     app.text_input[0].input("Alice").run()
-    titles = [s.value for s in app.subheader]
-    assert titles[0].startswith("Recommended for you: ")
-    assert len(titles) == 3
+    folders = [m.value for m in app.markdown if m.value.startswith('<div class="alibi-folder')]
+    assert len(folders) == 3
+    assert "RECOMMENDED" in folders[0] and "RECOMMENDED" not in folders[1]
 
     app.button(key="play-blackwood-inheritance").click().run()
     assert app.title[0].value == "The Blackwood Inheritance"
@@ -109,17 +109,26 @@ def test_full_game_offline(offline: Path) -> None:
     ask(app, "agnes", "Where were you this evening?")
     ask(app, "tom", "Where were you at half past ten?")
     assert not app.exception
-    notebook = " ".join(m.value for m in app.sidebar.markdown)
-    assert "Locked music room" in notebook and "Cut foxgloves" in notebook
-    assert app.chat_message[-1].markdown[0].value.startswith("I was locking the greenhouse")
+    clue_ids = app.session_state["game"].notebook().clue_ids
+    assert "clue_piano" in clue_ids and "clue_foxglove" in clue_ids
+    bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
+    assert "alibi-row left" in bubbles[-1] and "I was locking the greenhouse" in bubbles[-1]
+    assert "alibi-row right" in bubbles[-2]
+    assert "Evidence collected: 4/6" in app.sidebar.get("progress")[0].proto.text
 
-    app.sidebar.button[0].click().run()  # make an accusation
+    next(b for b in app.sidebar.button if b.label.startswith("My notebook")).click().run()
+    assert not app.exception
+    opened = " ".join(m.value for m in app.markdown)
+    assert "Locked music room:" in opened and "Cut foxgloves:" in opened
+
+    next(b for b in app.sidebar.button if b.label == "Make an accusation").click().run()
     assert app.title[0].value == "Accusation"
     app.selectbox[0].set_value("clara")
     app.multiselect[0].set_value(["clue_piano", "clue_foxglove"])
     app.button[0].click().run()  # submit the form
     assert not app.exception
-    assert app.success[0].value.startswith("Case closed")
+    assert any("CASE CLOSED" in m.value for m in app.markdown)
+    assert app.subheader[0].value.startswith("Case closed")
 
     db = Database(offline)
     player = db.player("Alice")
@@ -131,3 +140,49 @@ def test_full_game_offline(offline: Path) -> None:
     next(b for b in app.button if b.label == "Save rating").click().run()
     assert db.game(game.id).stars == 5
     assert "Next case" in [s.value for s in app.subheader]
+
+
+def test_html_fragments_escape_text_and_pick_initials() -> None:
+    from alibi.ui import html as ui
+    from alibi.ui.view import LibraryCard
+
+    card = LibraryCard(
+        scenario_id="x",
+        title="<b>Bold</b> & Co",
+        themes=["manor"],
+        difficulty="Easy",
+        minutes=20,
+        played=False,
+        plays=0,
+        solve_rate=None,
+        recommended=True,
+        reasons=["Matches <your> level"],
+    )
+    folder = ui.case_folder(card)
+    assert "&lt;b&gt;Bold&lt;/b&gt; &amp; Co" in folder and "<b>" not in folder
+    assert "RECOMMENDED" in folder and "Matches &lt;your&gt; level" in folder
+    assert ui.initials("Agnes Hale") == "AH"
+    assert ui.initials("Sir Edmund Blackwood") == "EB"
+    assert ui.initials("Mr. Dahl") == "D"
+    assert "CASE CLOSED" in ui.verdict_stamp("solved")
+    assert "cold" in ui.verdict_stamp("wrong_suspect")
+    assert "contradiction" in ui.note("Lie:", "x", contradiction=True)
+
+
+def test_portraits_and_bubbles(tmp_path: Path) -> None:
+    import base64
+
+    from alibi.ui import html as ui
+
+    assert ui.silhouette_svg("clara") == ui.silhouette_svg("clara")
+    assert ui.silhouette_svg("clara") != ui.silhouette_svg("agnes")
+    drawn = ui.portrait("clara", tmp_path / "missing.png")
+    assert drawn.startswith('<img class="alibi-portrait" src="data:image/svg+xml;base64,')
+    image = tmp_path / "clara.png"
+    image.write_bytes(b"\x89PNG fake")
+    photo = ui.portrait("clara", image)
+    assert base64.b64encode(b"\x89PNG fake").decode() in photo and "image/png" in photo
+
+    left = ui.bubble("I <was> there", "Clara", drawn, mine=False)
+    assert "alibi-row left" in left and "I &lt;was&gt; there" in left
+    assert "alibi-row right" in ui.bubble("Where?", "You", drawn, mine=True)
