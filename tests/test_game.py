@@ -129,6 +129,7 @@ def test_showing_breaking_clue_serves_admission_without_llm(scenario: Scenario) 
     _find_receipt(engine)
     result = engine.ask("anna", "Explain this receipt.", evidence="clue_receipt")
     assert result.source == "canonical"
+    assert result.shown is not None and result.shown.id == "clue_receipt"
     assert result.reply == "Very well. I was in the library, but only for a minute."
     kinds = [e.kind for e in result.new_entries]
     assert kinds == ["contradiction"]
