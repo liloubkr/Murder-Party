@@ -6,6 +6,8 @@ evidence. Each suspect is an LLM agent that only knows its own truth; confession
 forbidden reveals are controlled by the game engine, not by the model. After each case, a
 recommender suggests the next scenario matched to your skill and tastes.
 
+**Play online:** <https://murder-party.streamlit.app/>
+
 ## Requirements
 
 - Python 3.11
@@ -65,8 +67,9 @@ To play on Discord instead, see `docs/discord.md` (`python app/discord_bot.py`).
 
 ## Online demo
 
-The app can be published on a free Hugging Face Space by a GitHub workflow; see
-`docs/deploy.md` for the one-time setup.
+The app is published at <https://murder-party.streamlit.app/> on Streamlit Community
+Cloud, which redeploys it whenever `main` moves; see `docs/deploy.md` for the setup.
+The online version runs without the NLI consistency check (memory limit of the free tier).
 
 ## Before a demo
 
