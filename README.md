@@ -38,6 +38,7 @@ cp .env.example .env   # then fill in the values
 | `DB_PATH` | SQLite database file |
 | `INTENT_MODEL_PATH` | Trained intent classifier, built by `python eval/train_intent.py` (keyword baseline if missing) |
 | `NLI_ENABLED` | Contradiction check of new claims (default `on`; the model is downloaded once, about 0.7 GB) |
+| `DISCORD_TOKEN` | Discord bot token, only for `app/discord_bot.py` (secret) |
 | `OFFLINE` | `on`: no LLM call, suspects give a fixed reply outside canonical answers (UI work without quota) |
 | `NLI_MODEL` / `NLI_THRESHOLD` | NLI cross-encoder and contradiction threshold, chosen by `eval/tune_nli.py` |
 
@@ -59,6 +60,8 @@ To try the interface without any LLM call, set `OFFLINE=on` (and `NLI_ENABLED=of
 the NLI model download): suspects then give a fixed reply outside the canonical answers.
 
 Game data stays local in `DB_PATH` (SQLite).
+
+To play on Discord instead, see `docs/discord.md` (`python app/discord_bot.py`).
 
 ## Online demo
 
