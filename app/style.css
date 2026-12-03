@@ -106,6 +106,21 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); }
   background-size: 12rem 100%;
 }
 .alibi-gauge .label { font-size: 0.75rem; color: var(--ink-soft); margin-top: 0.1rem; }
+/* The suspect header stays on screen while the conversation scrolls */
+/* Sticky must sit on the child of the main column; inner wrappers are only as tall as the badge. */
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]
+  > [data-testid="stLayoutWrapper"]:has(.st-key-suspect-badge) {
+  position: sticky; top: 3.5rem; z-index: 10; background: var(--paper);
+}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]
+  > [data-testid="stLayoutWrapper"]:has(.st-key-suspect-badge)::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 3.5rem;
+  background: var(--paper);
+}
+.st-key-suspect-badge { padding: 0.4rem 0 0.2rem; border-bottom: 1px solid var(--kraft); }
+.alibi-gauge.silent .label { color: var(--stamp); font-weight: 600; }
+.alibi-gauge.silent .bar span { animation: alibi-pulse 1s ease-in-out infinite alternate; }
+@keyframes alibi-pulse { from { opacity: 1; } to { opacity: 0.55; } }
 
 /* Conversation: suspect on the left, inspector on the right */
 .alibi-row { display: flex; align-items: flex-end; gap: 0.6rem; margin: 0.5rem 0; }

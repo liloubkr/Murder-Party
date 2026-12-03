@@ -111,12 +111,13 @@ def suspect_badge(name: str, role: str, picture: str, extra: str = "") -> str:
     )
 
 
-def gauge(label: str, level: float) -> str:
-    """Nervousness bar shown under the suspect's name."""
+def gauge(label: str, level: float, silent: bool = False) -> str:
+    """Temper bar shown under the suspect's name; flagged when the suspect refuses to talk."""
     width = round(max(0.0, min(level, 1.0)) * 100)
+    kind = " silent" if silent else ""
     return (
-        f'<div class="alibi-gauge"><div class="bar"><span style="width:{width}%"></span></div>'
-        f'<div class="label">Nerves: {escape(label)}</div></div>'
+        f'<div class="alibi-gauge{kind}"><div class="bar"><span style="width:{width}%"></span>'
+        f'</div><div class="label">Temper: {escape(label)}</div></div>'
     )
 
 
