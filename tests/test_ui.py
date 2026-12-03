@@ -167,12 +167,16 @@ def test_full_game_offline(offline: Path) -> None:
 
     next(b for b in app.sidebar.button if b.label == "Make an accusation").click().run()
     assert app.title[0].value == "Accusation"
-    app.selectbox[0].set_value("clara")
-    app.multiselect[0].set_value(["clue_piano", "clue_foxglove"])
-    app.button[0].click().run()  # submit the form
+    assert app.button(key="accuse").disabled  # nobody pointed at yet
+    app.button(key="pick-clara").click().run()
+    assert any("ACCUSED" in m.value and "Clara" in m.value for m in app.markdown)
+    app.checkbox(key="cite-clue_piano").check()
+    app.checkbox(key="cite-clue_foxglove").check()
+    app.button(key="accuse").click().run()
     assert not app.exception
     assert any("CASE CLOSED" in m.value for m in app.markdown)
     assert app.subheader[0].value.startswith("Case closed")
+    assert any('class="alibi-confession"' in m.value for m in app.markdown)
 
     db = Database(offline)
     player = db.player("Alice")
@@ -239,5 +243,10 @@ def test_portraits_and_bubbles(tmp_path: Path) -> None:
     assert "EXHIBIT" in ui.exhibit("<Glove>", "Found") and "&lt;Glove&gt;" in ui.exhibit(
         "<Glove>", ""
     )
+    revealed = ui.reveal("I <did> it", pace=0.5)
+    assert revealed.count("<span style") == 3 and "animation-delay:1.00s" in revealed
+    assert "&lt;did&gt;" in revealed
+    assert "ACCUSED" in ui.lineup_card("Clara", "Niece", drawn, chosen=True)
+    assert "ACCUSED" not in ui.lineup_card("Clara", "Niece", drawn, chosen=False)
     waiting = ui.thinking("<Clara>", drawn)
     assert "&lt;Clara&gt; is thinking" in waiting and 'class="dots"' in waiting

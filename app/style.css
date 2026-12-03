@@ -156,6 +156,35 @@ div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(
   30% { transform: translateY(-0.3rem); opacity: 1; }
 }
 
+/* Accusation line-up */
+.alibi-lineup {
+  position: relative; text-align: center; padding: 1rem 0.5rem 0.6rem; margin-bottom: 0.4rem;
+  background: var(--paper-light); border: 1px solid var(--kraft-dark); border-radius: 6px;
+  background-image: repeating-linear-gradient(0deg, transparent 0 1.4rem, rgba(43, 33, 24, 0.06) 1.4rem 1.5rem);
+  transition: transform 0.2s;
+}
+.alibi-lineup .alibi-portrait { width: 5rem; height: 5rem; }
+.alibi-lineup .name { font-family: var(--title); font-weight: 600; font-size: 1.15rem; margin-top: 0.4rem; }
+.alibi-lineup .role { font-size: 0.85rem; color: var(--ink-soft); }
+.alibi-lineup.chosen { border: 2px solid var(--stamp); transform: scale(1.03); }
+.alibi-lineup .alibi-stamp { position: absolute; top: 0.5rem; right: 0.5rem; }
+
+/* Debrief: confession and truth appear word by word */
+.alibi-reveal span { opacity: 0; animation: alibi-fade 0.35s forwards; }
+@keyframes alibi-fade { from { opacity: 0; } to { opacity: 1; } }
+.alibi-confession {
+  display: flex; gap: 0.9rem; align-items: flex-start; margin: 0.8rem 0;
+  padding: 0.9rem 1.1rem; background: #f6dcd5; border-left: 4px solid var(--stamp); border-radius: 4px;
+  font-size: 1.05rem; line-height: 1.55; font-style: italic;
+}
+.alibi-confession .alibi-portrait { width: 3.4rem; height: 3.4rem; }
+.alibi-confession .speaker { font-style: normal; font-weight: 600; font-size: 0.8rem; color: var(--stamp); }
+.alibi-truth {
+  margin: 0.8rem 0 1.2rem; padding: 0.9rem 1.1rem; background: var(--kraft);
+  border: 1px solid var(--kraft-dark); border-radius: 4px; line-height: 1.55;
+}
+.alibi-truth .label { font-size: 0.7rem; letter-spacing: 0.15em; font-weight: 600; color: var(--ink-soft); }
+
 /* Notebook cover in the sidebar: a leather book */
 .st-key-notebook-cover button {
   width: 100%;
