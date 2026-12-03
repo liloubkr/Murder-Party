@@ -20,6 +20,7 @@ from alibi.config import Settings, get_settings  # noqa: E402
 from alibi.engine.api import Accusation  # noqa: E402
 from alibi.engine.factory import create_game, load_intent_classifier  # noqa: E402
 from alibi.engine.game import GameEngine  # noqa: E402
+from alibi.engine.state import Notebook  # noqa: E402
 from alibi.nlu.base import ContradictionDetector, IntentClassifier  # noqa: E402
 from alibi.recsys.elo import PLAYER_START  # noqa: E402
 from alibi.recsys.service import recommend_for, record_result  # noqa: E402
@@ -27,6 +28,7 @@ from alibi.scenarios.loader import load_library  # noqa: E402
 from alibi.scenarios.schema import Scenario  # noqa: E402
 from alibi.storage.db import Database, Player, Rating  # noqa: E402
 from alibi.ui import html as ui  # noqa: E402
+from alibi.ui.board import Pin, board_links, board_svg  # noqa: E402
 from alibi.ui.view import (  # noqa: E402
     DIFFICULTIES,
     OUTCOME_HEADLINES,
@@ -44,10 +46,13 @@ STYLE_PATH = Path(__file__).with_name("style.css")
 PORTRAITS_DIR = Path(__file__).with_name("portraits")
 
 
-def _portrait(scenario: Scenario, suspect_id: str) -> str:
+def _portrait_file(scenario: Scenario, suspect_id: str) -> Path | None:
     suspect = scenario.suspect(suspect_id)
-    image = PORTRAITS_DIR / suspect.portrait if suspect.portrait else None
-    return ui.portrait(suspect.id, image)
+    return PORTRAITS_DIR / suspect.portrait if suspect.portrait else None
+
+
+def _portrait(scenario: Scenario, suspect_id: str) -> str:
+    return ui.portrait(suspect_id, _portrait_file(scenario, suspect_id))
 
 
 def _inspector_portrait() -> str:
@@ -224,8 +229,28 @@ def _sidebar(scenario: Scenario) -> str:
 
 @st.dialog("Notebook", width="large")
 def _notebook_dialog(scenario: Scenario) -> None:
-    """The open notebook: evidence, contradictions and key statements."""
-    sections = notebook_sections(_game().notebook())
+    """The open notebook: the evidence board, then the written notes."""
+    notebook = _game().notebook()
+    board_tab, notes_tab = st.tabs(["Evidence board", "Notes"])
+    with board_tab:
+        suspects = [
+            Pin(
+                id=s.id,
+                label=s.name,
+                picture=ui.portrait_uri(s.id, _portrait_file(scenario, s.id)),
+            )
+            for s in scenario.suspects
+        ]
+        clues = [Pin(id=cid, label=scenario.clue(cid).name) for cid in notebook.clue_ids]
+        _html(board_svg(suspects, clues, board_links(notebook)))
+        st.caption("Thin string: the suspect gave this clue away. Thick string: caught lying.")
+    with notes_tab:
+        _notes(scenario, notebook)
+
+
+def _notes(scenario: Scenario, notebook: Notebook) -> None:
+    """Evidence, contradictions and key statements as written lines."""
+    sections = notebook_sections(notebook)
     st.subheader("Evidence")
     for entry in sections["clue"]:
         clue = scenario.clue(entry.clue_id or "")

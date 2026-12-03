@@ -87,15 +87,18 @@ def silhouette_svg(key: str, hat: bool = False) -> str:
     )
 
 
-def portrait(key: str, image: Path | None = None, hat: bool = False) -> str:
-    """`<img>` of the character: `image` if it exists, else the drawn silhouette."""
+def portrait_uri(key: str, image: Path | None = None, hat: bool = False) -> str:
+    """Data URI of the character's picture: `image` if it exists, else the silhouette."""
     if image is not None and image.is_file() and image.suffix.lower() in IMAGE_TYPES:
         data = base64.b64encode(image.read_bytes()).decode("ascii")
-        source = f"data:{IMAGE_TYPES[image.suffix.lower()]};base64,{data}"
-    else:
-        svg = base64.b64encode(silhouette_svg(key, hat).encode("utf-8")).decode("ascii")
-        source = f"data:image/svg+xml;base64,{svg}"
-    return f'<img class="alibi-portrait" src="{source}" alt="">'
+        return f"data:{IMAGE_TYPES[image.suffix.lower()]};base64,{data}"
+    svg = base64.b64encode(silhouette_svg(key, hat).encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{svg}"
+
+
+def portrait(key: str, image: Path | None = None, hat: bool = False) -> str:
+    """`<img>` of the character, from `portrait_uri`."""
+    return f'<img class="alibi-portrait" src="{portrait_uri(key, image, hat)}" alt="">'
 
 
 def suspect_badge(name: str, role: str, picture: str, extra: str = "") -> str:
