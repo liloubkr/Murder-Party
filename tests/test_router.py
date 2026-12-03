@@ -63,3 +63,10 @@ def test_answer_carrying_broken_lie_is_not_served(scenario: Scenario) -> None:
     assert select_canonical_answer(anna, prediction, set()) is not None
     broken = frozenset({"whereabouts_2140"})
     assert select_canonical_answer(anna, prediction, set(), broken_lies=broken) is None
+
+
+def test_answer_whose_clues_are_held_goes_to_llm(scenario: Scenario) -> None:
+    ben = scenario.suspect("ben")
+    prediction = _predict(Intent.OBJECT_EVIDENCE)
+    assert select_canonical_answer(ben, prediction, set()) is not None
+    assert select_canonical_answer(ben, prediction, {"clue_receipt"}) is None

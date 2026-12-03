@@ -48,6 +48,9 @@ CORRECTIONS: dict[Rule, str] = {
     "clue": "you mentioned evidence the inspector has not found yet",
 }
 CONTRADICTION_CORRECTION = 'you contradicted something you already said or know: "{reference}"'
+# After a last contradiction, repeating the contradicted statement is consistent by
+# construction and stays in character, unlike a refusal to answer.
+REPEAT_STATEMENT_REPLY = "As I have already told you, Inspector: {reference}"
 # Shown when no provider answers: the game goes on, the player can simply ask again.
 UNAVAILABLE_REPLY = "I... I need a moment, Inspector. Ask me again in a little while."
 REPEAT_NOTE = (
@@ -270,6 +273,7 @@ class GameEngine:
     def _agent_draft(self, suspect: Suspect, message: str, state: SuspectState) -> _Draft:
         """Ask the agent, regenerating with feedback when a reply is rejected."""
         correction: str | None = None
+        contradicted: str | None = None
         for attempt in range(self._max_regenerations + 1):
             try:
                 result = self._agents[suspect.id].respond(
@@ -287,11 +291,11 @@ class GameEngine:
             rejection = (
                 self._rejection(suspect, state, result.reply)
                 if result.parsed
-                else ("unparseable", UNPARSEABLE_CORRECTION)
+                else ("unparseable", UNPARSEABLE_CORRECTION, None)
             )
             if rejection is None:
                 return _Draft(result.reply.reply, result.reply.claims, "llm")
-            reason, correction = rejection
+            reason, correction, contradicted = rejection
             self.stats[f"rejected_{reason}"] += 1
             logger.warning(
                 "turn %d %s attempt %d rejected: %s",
@@ -301,12 +305,16 @@ class GameEngine:
                 correction,
             )
         self.stats["fallbacks"] += 1
+        if contradicted is not None:
+            self.stats["fallbacks_repeating"] += 1
+            reply = REPEAT_STATEMENT_REPLY.format(reference=contradicted)
+            return _Draft(reply, [contradicted], "fallback")
         return _Draft(FALLBACK_REPLY, [], "fallback")
 
     def _rejection(
         self, suspect: Suspect, state: SuspectState, reply: SuspectReply
-    ) -> tuple[str, str] | None:
-        """Return `(reason, correction)` if the reply cannot be shown, None if it passes."""
+    ) -> tuple[str, str, str | None] | None:
+        """Return `(reason, correction, contradicted statement)`, or None if the reply passes."""
         violations = (
             check_output(
                 self.scenario,
@@ -320,12 +328,13 @@ class GameEngine:
             else []
         )
         if violations:
-            return "output_guard", _correction(violations)
+            return "output_guard", _correction(violations), None
         conflicts = self._consistency.check(
             suspect, state, self.state.ledger.claims_of(suspect.id), reply.claims
         )
         if conflicts:
-            return "consistency", CONTRADICTION_CORRECTION.format(reference=conflicts[0].reference)
+            reference = conflicts[0].reference
+            return "consistency", CONTRADICTION_CORRECTION.format(reference=reference), reference
         return None
 
     def _suspect_state(self, suspect: Suspect) -> SuspectState:
