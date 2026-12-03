@@ -1,0 +1,157 @@
+id: curtain-call
+title: "Curtain Call"
+themes: [theatre, blackmail, firearm]
+difficulty_prior: 0.8
+estimated_minutes: 45
+source: "Original scenario written for Alibi"
+case:
+  victim: "Lionel Ashby"
+  location: "The stage of the Alcott Theatre"
+  time: "21:50"
+public_facts:
+  - "Lionel Ashby, the lead actor, was shot dead on stage at 21:50 during the duel scene of Act 3."
+  - "His partner Rosalind Vane fired the prop pistol, as she does every night; it should have held a blank."
+  - "The interval ran from 21:15 to 21:30. Five members of the company were backstage."
+truth:
+  culprit: rosalind
+  method: "replaced the blank in the prop pistol with a live cartridge from her father's tin during the interval"
+  motive: "Lionel had found out about her prison record and had been blackmailing her every week"
+timeline:
+  - {time: "19:00", event: "Edith loads the prop pistol with a blank and logs it", known_by: [edith]}
+  - {time: "21:15", event: "Daniel slips out of the stage door to meet a London agent", known_by: [daniel, marcus]}
+  - {time: "21:18", event: "Edith leaves the prop table for her tea break", known_by: [edith]}
+  - {time: "21:20", event: "Rosalind signs the pistol out in the props log and swaps the cartridge", known_by: [rosalind]}
+  - {time: "21:25", event: "Rosalind signs the pistol back in and drops the blank in the bin by the prop room", known_by: [rosalind]}
+  - {time: "21:26", event: "Edith returns to the prop table and sees a new signature in the log", known_by: [edith]}
+  - {time: "21:28", event: "Daniel comes back in through the stage door", known_by: [daniel, marcus]}
+  - {time: "22:10", event: "Daniel finds a blank cartridge in the bin by the prop room", known_by: [daniel]}
+suspects:
+  - id: rosalind
+    name: "Rosalind Vane"
+    role: "Leading actress"
+    persona: "Magnetic and controlled; plays the grieving partner perfectly and answers questions as if delivering lines."
+    knows:
+      - "I fire the prop pistol at Lionel every night in the Act 3 duel."
+      - "Edith Crane loads the pistol and keeps the props log."
+      - "I keep a tin of my late father's belongings in my costume trunk."
+    secrets:
+      - fact: "My real name is Rose Varga. I served two years for fraud before I ever set foot on a stage."
+        reveal_if: [clue_old_photo]
+    lies:
+      - about: interval
+        claim: "I spent the whole interval in my dressing room with the door locked, running my lines."
+        breaks_on: [clue_prop_log]
+        admission: "I went to the prop room during the interval. I wanted to feel the pistol's weight before the duel; I do it sometimes. I put it back exactly as it was."
+      - about: lionel
+        claim: "Lionel and I were the best of friends."
+        breaks_on: [clue_bank_slips]
+        admission: "He took money from me every Monday. He knew something about my past and he enjoyed reminding me."
+  - id: edith
+    name: "Edith Crane"
+    role: "Prop mistress"
+    persona: "Brisk, practical and guilt-ridden; blames herself and over-explains her procedures."
+    knows:
+      - "I loaded the pistol with a blank at seven o'clock and logged it."
+      - "Every hand on that pistol has to be signed for in the props log."
+      - "I took my tea break from 21:18 to 21:26, and when I came back there was a new signature in the log."
+      - "The new signature was Miss Vane's: she signed the pistol out at 21:20 and back in at 21:25."
+      - "I checked the pistol's weight before Act 3 but I did not open it."
+    secrets:
+      - fact: "I left the prop table unattended during my tea break, which is against every rule of the theatre."
+        reveal_if: [clue_prop_log]
+    canonical_answers:
+      - intent: object_evidence
+        text: "The pistol is signed for every time it leaves my table. Here is the props log: at 21:20 Miss Vane signed it out, and at 21:25 she signed it back in. I was on my tea break; I saw the signature when I came back."
+        reveals: [clue_prop_log]
+      - intent: whereabouts
+        text: "At my prop table all evening, except my tea break from 21:18 to 21:26. When I came back, the props log had a new signature on the pistol line. You had better look at it."
+        reveals: [clue_prop_log]
+      - intent: alibi_other
+        text: "Who touched the pistol? It is all in the props log: Miss Vane signed it out at 21:20 and back in at 21:25, while I was on my tea break."
+        reveals: [clue_prop_log]
+  - id: daniel
+    name: "Daniel Frost"
+    role: "Understudy"
+    persona: "Ambitious, restless and defensive; knows everyone suspects the understudy."
+    knows:
+      - "I will play Lionel's part now; I know how that looks."
+      - "During the interval I slipped out of the stage door to meet a London agent."
+      - "After the shooting, at ten past ten, I found a blank cartridge in the bin by the prop room and kept it."
+    secrets:
+      - fact: "I auditioned for Lionel's role in London behind the company's back."
+        reveal_if: [clue_stage_door]
+    lies:
+      - about: interval
+        claim: "I stayed in the green room for the whole interval."
+        breaks_on: [clue_stage_door]
+        admission: "I went out of the stage door at 21:15 to meet an agent and came back at 21:28. I was trying to get away from this company, not to kill anyone."
+    canonical_answers:
+      - intent: alibi_other
+        unlock: [clue_prop_log]
+        text: "If someone touched the pistol in the interval, look at this. At ten past ten I found a blank cartridge in the bin by the prop room. A blank, unfired. Someone took it out of the gun."
+        reveals: [clue_blank]
+      - intent: object_evidence
+        unlock: [clue_prop_log]
+        text: "Since you have the props log: I found an unfired blank in the bin by the prop room at ten past ten. I kept it in my pocket because I did not know whom to trust."
+        reveals: [clue_blank]
+  - id: marcus
+    name: "Marcus Bell"
+    role: "Producer"
+    persona: "Smooth, tired and worried about money; treats the inspector like a difficult investor."
+    knows:
+      - "The production is losing money; Lionel was the reason audiences came."
+      - "The stage-door book shows who goes in and out during performances."
+      - "Looking for Lionel's contract after the show, I found bank slips in his dressing-room drawer: a cash deposit every Monday."
+    secrets:
+      - fact: "The theatre is close to bankruptcy, and Lionel was insured for a large sum in the company's favour."
+        reveal_if: [clue_bank_slips]
+    canonical_answers:
+      - intent: alibi_other
+        text: "Everyone who goes out during a performance signs the stage-door book. Tonight only Daniel went out: 21:15, back at 21:28. Here is the page."
+        reveals: [clue_stage_door]
+      - intent: whereabouts
+        text: "In my office by the stage door all interval. I can tell you exactly who went out: the stage-door book shows only Daniel, out at 21:15 and back at 21:28."
+        reveals: [clue_stage_door]
+      - intent: motive
+        text: "Lionel had no money troubles, that much I know. After the show I went through his drawer looking for his contract and found these bank slips: a cash deposit every Monday, always the same amount. Someone was paying him."
+        reveals: [clue_bank_slips]
+  - id: ivy
+    name: "Ivy Lark"
+    role: "Dresser"
+    persona: "Young, chatty and easily flustered; notices everything about clothes and people."
+    knows:
+      - "I dress Miss Vane and hang her costumes in her trunk every night."
+      - "Miss Vane keeps a small tin of her father's in the trunk, with old cartridges in it."
+      - "Last week Lionel showed me an old newspaper photo of a woman convicted of fraud, called Rose Varga, and laughed that she looked like Miss Vane."
+      - "Lionel collected an envelope from someone every Monday; he called it his pension."
+    secrets:
+      - fact: "I sometimes borrow Miss Vane's jewellery from her trunk and put it back before she notices."
+        reveal_if: [clue_cartridge_tin]
+    canonical_answers:
+      - intent: object_evidence
+        unlock: [clue_prop_log]
+        text: "Cartridges? Miss Vane keeps a little tin of her father's in her costume trunk, with old cartridges in it. I saw it tonight when I hung her cloak. There used to be six. Now there are five."
+        reveals: [clue_cartridge_tin]
+      - intent: alibi_other
+        unlock: [clue_blank]
+        text: "A blank in the bin? Then you should know that Miss Vane has a tin of real cartridges in her trunk, her father's. One is missing; I counted them tonight."
+        reveals: [clue_cartridge_tin]
+      - intent: relationship_to_victim
+        text: "Lionel was cruel when he was bored. Last week he showed me an old newspaper photo, a woman called Rose Varga, convicted of fraud, and laughed that she looked just like Miss Vane. I kept it; he left it in the wings."
+        reveals: [clue_old_photo]
+      - intent: motive
+        unlock: [clue_old_photo]
+        text: "Every Monday Lionel came back from somewhere with an envelope; he called it his pension. Mr Bell will tell you he put it in the bank. I always thought someone was paying for his silence."
+        reveals: [clue_bank_slips]
+clues:
+  - {id: clue_body, name: "Lionel Ashby's body", description: "Shot in the chest at 21:50 on stage, in front of the audience.", initial: true}
+  - {id: clue_pistol, name: "Prop pistol", description: "The prop pistol fired a live round; it should have held a blank loaded at 19:00.", initial: true}
+  - {id: clue_prop_log, name: "Props log", description: "Rosalind Vane signed the pistol out at 21:20 and back in at 21:25, while the prop mistress was on her tea break."}
+  - {id: clue_blank, name: "Unfired blank", description: "An unfired blank cartridge found in the bin by the prop room after the shooting."}
+  - {id: clue_cartridge_tin, name: "Cartridge tin", description: "A tin of old cartridges in Rosalind Vane's costume trunk; one is missing."}
+  - {id: clue_bank_slips, name: "Bank slips", description: "Lionel deposited the same sum in cash every Monday."}
+  - {id: clue_old_photo, name: "Old newspaper photo", description: "Rose Varga, convicted of fraud fifteen years ago; she looks like Rosalind Vane."}
+  - {id: clue_stage_door, name: "Stage-door book", description: "Daniel Frost signed out at 21:15 and back in at 21:28; nobody else left during the interval."}
+confession:
+  culprit_requires: [clue_prop_log, clue_cartridge_tin, clue_bank_slips]
+  confession_text: "Every Monday for a year I paid him to keep Rose Varga buried. During the interval I took the blank out and put one of my father's cartridges in its place. Then I walked on stage and did what I do every night. Only this time, I meant it."

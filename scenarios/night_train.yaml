@@ -1,0 +1,127 @@
+id: night-train
+title: "Night Train to Vienna"
+themes: [train, art, period]
+difficulty_prior: 0.55
+estimated_minutes: 30
+source: "Original scenario written for Alibi"
+case:
+  victim: "Viktor Lang"
+  location: "Sleeping car 3, compartment 7, on the night train from Munich to Vienna"
+  time: "01:30"
+public_facts:
+  - "The train left Munich at 23:00 and stopped at Linz from 00:40 to 00:50."
+  - "The conductor found the art dealer Viktor Lang stabbed in his compartment at 01:30."
+  - "Nobody boarded or left the sleeping car at Linz, according to the conductor."
+truth:
+  culprit: margot
+  method: "stabbed him with the letter opener from his own travel desk set during the Linz stop"
+  motive: "he had made her sign certificates for forged drawings and planned to hand her to the police as the forger"
+timeline:
+  - {time: "23:30", event: "Henrik and Lang argue at dinner in the dining car", known_by: [henrik, ilse]}
+  - {time: "00:15", event: "Lang gives the conductor a telegram to send from Vienna", known_by: [josef]}
+  - {time: "00:20", event: "Lang tells Margot he will name her as the forger in Vienna", known_by: [margot]}
+  - {time: "00:45", event: "Margot stabs Lang in compartment 7 and hides the letter opener in the car 3 washroom", known_by: [margot]}
+  - {time: "00:45", event: "Ilse hears a thump through the wall of compartment 8, then quick steps towards the washroom", known_by: [ilse]}
+  - {time: "00:52", event: "The conductor returns from the platform and sees the corridor empty", known_by: [josef]}
+  - {time: "01:10", event: "Ilse finds a stained towel behind the washroom mirror and tells the conductor", known_by: [ilse, josef]}
+suspects:
+  - id: margot
+    name: "Margot Weil"
+    role: "Lang's assistant"
+    persona: "Composed, elegant and exact; speaks softly and chooses every word, but grows sharp when her work is questioned."
+    knows:
+      - "I have worked for Viktor Lang for six years, cataloguing and selling drawings."
+      - "I have the compartment next to the washroom at the end of car 3."
+      - "Viktor travelled with a leather desk set: pen, inkwell and letter opener."
+    secrets:
+      - fact: "At twenty past midnight Viktor told me he would tell the Vienna police that the forgeries were my doing."
+        reveal_if: [clue_telegram]
+    lies:
+      - about: whereabouts_linz
+        claim: "I stepped off at Linz to buy cigarettes at the platform kiosk and came back when the whistle blew."
+        breaks_on: [clue_kiosk]
+        admission: "Very well, I never left the train at Linz. I went to Viktor's compartment to talk about the drawings. He was alive when I left him."
+      - about: certificates
+        claim: "I only typed his letters. I never certified anything."
+        breaks_on: [clue_certificate]
+        admission: "Yes, that is my signature on the certificates. He made me sign them; he said no one would ever check."
+  - id: josef
+    name: "Josef Brandt"
+    role: "Sleeping-car conductor"
+    persona: "Methodical railwayman with twenty years on the line; proud of his punctuality, nervous about his job."
+    knows:
+      - "During the Linz stop I was on the platform helping a passenger with her trunk."
+      - "The platform kiosk at Linz closes at midnight; it was shuttered tonight."
+      - "Mr Lang gave me a telegram at a quarter past midnight to send from Vienna."
+      - "At ten past one the singer in compartment 8 told me about a stained towel in the washroom; I found a letter opener wrapped in it."
+    secrets:
+      - fact: "Mr Lang paid me to keep visitors away from car 3 tonight."
+        reveal_if: [clue_telegram]
+    canonical_answers:
+      - intent: whereabouts
+        text: "During the Linz stop I was on the platform with a lady's trunk. The kiosk was shuttered, as always after midnight, so nobody bought anything there tonight. Back on board at 00:52, the corridor was empty."
+        reveals: [clue_kiosk]
+      - intent: alibi_other
+        text: "Nobody left car 3 at Linz, Inspector. I was on the platform the whole stop: it was empty, and the kiosk was shuttered, as it always is after midnight."
+        reveals: [clue_kiosk]
+      - intent: object_evidence
+        unlock: [clue_desk_set]
+        text: "The letter opener, yes. At ten past one the lady in compartment 8 told me about a towel behind the washroom mirror in car 3. Inside was a letter opener, wet with blood. I put it in my cabin."
+        reveals: [clue_letter_opener]
+      - intent: relationship_to_victim
+        text: "Mr Lang took this train every month. Tonight, at a quarter past midnight, he gave me a telegram to send from Vienna. Here it is; I have not sent it, of course."
+        reveals: [clue_telegram]
+  - id: henrik
+    name: "Henrik Dahl"
+    role: "Art collector"
+    persona: "Loud, wealthy and wounded in his pride; blusters, then sulks."
+    knows:
+      - "I bought a Klimt sketch from Lang last spring for a fortune."
+      - "An expert in Copenhagen told me last week that the sketch is a forgery."
+      - "The sketch came with a certificate signed by Lang's assistant, Margot Weil."
+      - "I spent the Linz stop in my compartment at the other end of the car, drinking."
+    secrets:
+      - fact: "At dinner I told Lang I would ruin him, whatever it took."
+        reveal_if: [clue_certificate]
+    canonical_answers:
+      - intent: motive
+        text: "Motive? Look at this. A certificate for my Klimt sketch, signed by his assistant, Margot Weil. The sketch is a forgery. Lang cheated me, and she put her name to it."
+        reveals: [clue_certificate]
+      - intent: relationship_to_victim
+        text: "My relationship with Lang? He sold me a forged Klimt sketch. Here is the certificate that came with it, signed by his assistant, Margot Weil."
+        reveals: [clue_certificate]
+      - intent: object_evidence
+        text: "I carry the proof with me: the certificate that came with my Klimt sketch, signed by Margot Weil. The sketch is a fake."
+        reveals: [clue_certificate]
+  - id: ilse
+    name: "Ilse Moreau"
+    role: "Cabaret singer"
+    persona: "Warm, theatrical and a little frightened; tells everything with dramatic pauses."
+    knows:
+      - "I have compartment 8, next to Mr Lang's."
+      - "During the Linz stop I looked out of my window: the platform was empty and the kiosk shuttered."
+      - "Around a quarter to one I heard a thump through the wall, then quick steps towards the washroom."
+      - "At ten past one I found a towel stuffed behind the washroom mirror, stained dark, and told the conductor."
+    secrets:
+      - fact: "Viktor and I were lovers years ago, and he still sent me money every month."
+        reveal_if: [clue_body]
+    canonical_answers:
+      - intent: alibi_other
+        text: "At Linz I looked out of my window: the platform was deserted and the kiosk shuttered. Then, around a quarter to one, a thump through the wall from Mr Lang's compartment, and quick light steps towards the washroom."
+        reveals: [clue_kiosk]
+      - intent: whereabouts
+        text: "I stayed in my compartment until ten past one, when I went to the washroom. A towel was stuffed behind the mirror, stained dark. I fetched the conductor at once."
+        reveals: [clue_letter_opener]
+      - intent: object_evidence
+        text: "At ten past one, in the washroom, I found a towel stuffed behind the mirror, stained dark. Something hard was wrapped inside. I fetched the conductor at once."
+        reveals: [clue_letter_opener]
+clues:
+  - {id: clue_body, name: "Viktor Lang's body", description: "Stabbed once in the chest, found in compartment 7 at 01:30.", initial: true}
+  - {id: clue_desk_set, name: "Travel desk set", description: "Lang's leather desk set: the pen and inkwell are there, the letter opener is missing.", initial: true}
+  - {id: clue_kiosk, name: "Shuttered kiosk", description: "The Linz platform kiosk closes at midnight and was shuttered during the stop."}
+  - {id: clue_letter_opener, name: "Bloodied letter opener", description: "Wrapped in a towel behind the mirror of the car 3 washroom, next to Margot Weil's compartment."}
+  - {id: clue_certificate, name: "Forged certificate", description: "Authenticity certificate for a forged Klimt sketch, signed by Margot Weil."}
+  - {id: clue_telegram, name: "Unsent telegram", description: "Lang's telegram to the Vienna police: 'Arriving 07:10. Will hand over the forger. V.L.'"}
+confession:
+  culprit_requires: [clue_kiosk, clue_letter_opener, clue_certificate]
+  confession_text: "He would have sent me to prison for his forgeries. I took the letter opener from his own desk while the train stood at Linz. I did not plan it. I only knew I could not let him reach Vienna."
