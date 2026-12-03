@@ -73,4 +73,4 @@ Open pull requests against `dev`.
 
 ## Credits
 
-Some scenarios are adapted from MuSR (Sprague et al., 2024), licensed CC BY 4.0.
+The three game scenarios in `scenarios/` are original. Any scenario adapted from MuSR (Sprague et al., 2024, CC BY 4.0) must say so in its `source` field.

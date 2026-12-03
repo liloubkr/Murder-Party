@@ -1,0 +1,129 @@
+id: blackwood-inheritance
+title: "The Blackwood Inheritance"
+themes: [manor, poison, family]
+difficulty_prior: 0.3
+estimated_minutes: 20
+source: "Original scenario written for Alibi"
+case:
+  victim: "Sir Edmund Blackwood"
+  location: "The study of Blackwood Manor"
+  time: "23:00"
+public_facts:
+  - "Sir Edmund Blackwood was found dead at his desk at 23:00 by the housekeeper."
+  - "He drank a glass of brandy from the study decanter every night at 22:30."
+  - "The doctor believes he was poisoned. Four people were in the house that evening."
+truth:
+  culprit: clara
+  method: "foxglove tincture poured into the brandy decanter"
+  motive: "Sir Edmund was about to sign a new will leaving her nothing, and she is deep in gambling debt"
+timeline:
+  - {time: "21:30", event: "Mrs Hale fills the study decanter with brandy", known_by: [agnes]}
+  - {time: "21:45", event: "Clara cuts foxglove stems in the greenhouse", known_by: [clara]}
+  - {time: "22:00", event: "Hugo leaves the study after taking dictation", known_by: [hugo]}
+  - {time: "22:15", event: "Clara slips into the empty study", known_by: [clara]}
+  - {time: "22:15", event: "Mrs Hale sees Miss Clara walking towards the study corridor", known_by: [agnes]}
+  - {time: "22:30", event: "Tom locks the greenhouse and finds foxglove stems cut", known_by: [tom]}
+  - {time: "23:00", event: "Mrs Hale finds Sir Edmund dead at his desk", known_by: [agnes]}
+suspects:
+  - id: clara
+    name: "Clara Blackwood"
+    role: "Niece"
+    persona: "Charming, quick-witted and brittle; laughs when cornered and turns questions back on the inspector."
+    knows:
+      - "I live at the manor; Uncle Edmund paid for everything since my parents died."
+      - "Uncle Edmund was strict about money and disapproved of my friends in town."
+      - "I spent most of the evening alone."
+    secrets:
+      - fact: "I have known about the new will since Wednesday, when I read the draft on his desk."
+        reveal_if: [clue_will]
+    lies:
+      - about: whereabouts_2215
+        claim: "I was in the music room playing the piano from ten until a quarter to eleven."
+        breaks_on: [clue_piano]
+        admission: "All right, I was not playing. I went to the study at a quarter past ten to beg him not to sign, but he was not there, so I left."
+      - about: money
+        claim: "My finances are perfectly fine, Inspector."
+        breaks_on: [clue_ious]
+        admission: "Yes, I owe money. Uncle Edmund knew. That does not make me a murderer."
+  - id: agnes
+    name: "Agnes Hale"
+    role: "Housekeeper"
+    persona: "Thirty years in service; formal, observant and fiercely protective of the household's reputation."
+    knows:
+      - "I carry every key of the house on my ring, including the music room key."
+      - "The music room stayed locked all evening; nobody asked me for the key."
+      - "Sir Edmund had paid Miss Clara's debts twice already and was tired of it."
+    secrets:
+      - fact: "Every evening I pour myself a small glass from the decanter before taking it to the study."
+        reveal_if: [clue_decanter]
+    canonical_answers:
+      - intent: alibi_other
+        text: "Miss Clara, at the piano? Not tonight, sir. The music room was locked all evening, and the only key is here on my ring. I did see her walking towards the study corridor at a quarter past ten."
+        reveals: [clue_piano]
+      - intent: object_evidence
+        text: "Every key of this house is on my ring, sir. The music room was locked from supper until you arrived; nobody could have played that piano."
+        reveals: [clue_piano]
+      - intent: whereabouts
+        text: "Doing my evening rounds, sir. I lock the rooms myself; the music room was locked all evening and the key never left my ring. At a quarter past ten I saw Miss Clara walking towards the study corridor."
+        reveals: [clue_piano]
+      - intent: motive
+        text: "It is not my place to say, sir, but Sir Edmund paid Miss Clara's gambling debts twice. He kept her notes of hand in his desk, and he swore there would not be a third time."
+        reveals: [clue_ious]
+  - id: hugo
+    name: "Hugo Pratt"
+    role: "Private secretary"
+    persona: "Precise and anxious; answers with dates and figures and dislikes speculation."
+    knows:
+      - "I took dictation from Sir Edmund in the study until ten o'clock."
+      - "I typed a new will for Sir Edmund on Tuesday; he meant to sign it tomorrow."
+      - "Sir Edmund was alive and in good spirits when I left him."
+    secrets:
+      - fact: "I have been padding my expense claims for a year, and Sir Edmund found out on Monday."
+        reveal_if: [clue_ious]
+    canonical_answers:
+      - intent: motive
+        text: "There is something you should see. On Tuesday Sir Edmund had me type a new will. Miss Clara is left nothing, and Reed's bequest is cancelled. He meant to sign it tomorrow morning."
+        reveals: [clue_will]
+      - intent: relationship_to_victim
+        text: "I served Sir Edmund for nine years. He trusted me with his papers, including the new will I typed on Tuesday; here is the draft. It leaves Miss Clara nothing."
+        reveals: [clue_will]
+      - intent: whereabouts
+        text: "In the study with Sir Edmund until ten, taking dictation. He went over the new will I had typed on Tuesday, the one that leaves Miss Clara nothing. Here is the draft."
+        reveals: [clue_will]
+      - intent: object_evidence
+        unlock: [clue_will]
+        text: "Since you have the draft will: there were also notes of hand in his desk, gambling debts signed by Miss Clara. He kept them in the top drawer."
+        reveals: [clue_ious]
+  - id: tom
+    name: "Tom Reed"
+    role: "Gardener"
+    persona: "Gruff, slow to speak and proud of his greenhouse; distrusts the police."
+    knows:
+      - "I grow foxgloves in the greenhouse; every part of the plant is poisonous."
+      - "I locked the greenhouse at half past ten and found six foxglove stems cut clean with secateurs."
+      - "I did not cut them and I did not see who did."
+    secrets:
+      - fact: "Sir Edmund dismissed me this morning after an argument; I have to leave by Sunday."
+        reveal_if: [clue_will]
+    lies:
+      - about: last_talk
+        claim: "I had not spoken to Sir Edmund in days."
+        breaks_on: [clue_will]
+        admission: "We argued this morning. He sacked me and cut me out of his will. I was angry, but I never went near the house tonight."
+    canonical_answers:
+      - intent: whereabouts
+        text: "I was locking the greenhouse at half past ten. Someone had been at my foxgloves: six stems cut clean with secateurs. Foxglove is poison, Inspector, every bit of it."
+        reveals: [clue_foxglove]
+      - intent: object_evidence
+        text: "Poison? I grow foxgloves in the greenhouse. Tonight six stems were cut clean, and not by me. I can show you the stalks."
+        reveals: [clue_foxglove]
+clues:
+  - {id: clue_body, name: "Sir Edmund's body", description: "Slumped at his desk at 23:00, a half-empty brandy glass beside him.", initial: true}
+  - {id: clue_decanter, name: "Brandy decanter", description: "The doctor noticed a bitter smell in the study decanter.", initial: true}
+  - {id: clue_will, name: "Draft will", description: "A new will typed on Tuesday, unsigned: Clara gets nothing and the gardener's bequest is cancelled."}
+  - {id: clue_ious, name: "Notes of hand", description: "Gambling debts signed by Clara Blackwood, kept in Sir Edmund's desk."}
+  - {id: clue_foxglove, name: "Cut foxgloves", description: "Six foxglove stems cut with secateurs in the greenhouse this evening."}
+  - {id: clue_piano, name: "Locked music room", description: "The music room was locked all evening; the only key is on the housekeeper's ring."}
+confession:
+  culprit_requires: [clue_foxglove, clue_piano]
+  confession_text: "Stop. Yes. I cut the foxgloves, I made the tincture and I poured it in his brandy. He was going to throw me out with nothing. I only wanted him to wait."
