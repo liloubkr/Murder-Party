@@ -7,6 +7,7 @@ hair are derived from the character's id, so that each suspect keeps the same fa
 
 import base64
 import hashlib
+from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 
@@ -106,12 +107,33 @@ def suspect_badge(name: str, role: str, picture: str) -> str:
     )
 
 
-def bubble(text: str, speaker: str, picture: str, mine: bool) -> str:
-    """One chat message: the inspector's on the right, the suspect's on the left."""
+def bubble(
+    text: str,
+    speaker: str,
+    picture: str,
+    mine: bool,
+    caught: bool = False,
+    new_clues: Sequence[str] = (),
+) -> str:
+    """One chat message: the inspector's on the right, the suspect's on the left.
+
+    Args:
+        text: Message text.
+        speaker: Name shown above the text.
+        picture: Portrait fragment from `portrait`.
+        mine: True for the inspector's messages.
+        caught: The reply admits a lie: red bubble with a CONTRADICTION stamp.
+        new_clues: Names of the clues this reply revealed, shown as tags.
+    """
     side = "right" if mine else "left"
+    kind = " caught" if caught else ""
+    stamp = '<span class="alibi-stamp">CONTRADICTION</span>' if caught else ""
+    tags = "".join(
+        f'<div class="alibi-tag">New evidence: {escape(name)}</div>' for name in new_clues
+    )
     return (
-        f'<div class="alibi-row {side}">{picture}<div class="alibi-bubble">'
-        f'<div class="speaker">{escape(speaker)}</div>{escape(text)}</div></div>'
+        f'<div class="alibi-row {side}">{picture}<div class="alibi-bubble{kind}">{stamp}'
+        f'<div class="speaker">{escape(speaker)}</div>{escape(text)}{tags}</div></div>'
     )
 
 

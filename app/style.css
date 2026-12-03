@@ -100,6 +100,22 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); }
 .alibi-bubble .speaker { font-size: 0.72rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 0.15rem; }
 .alibi-row.right .speaker { text-align: right; }
 
+/* Key moments: a broken lie and a revealed clue */
+.alibi-row.left .alibi-bubble.caught {
+  position: relative; background: #f6dcd5; border: 2px solid var(--stamp);
+  animation: alibi-shake 0.5s ease-in-out 1;
+}
+.alibi-bubble.caught .alibi-stamp { position: absolute; top: -0.8rem; right: 0.8rem; background: #f6dcd5; }
+.alibi-tag {
+  display: inline-block; margin-top: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 0.3rem;
+  background: var(--kraft); border: 1px dashed var(--kraft-dark); font-size: 0.78rem; font-weight: 600;
+}
+@keyframes alibi-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
 /* Thinking indicator: three dots bouncing in turn */
 .alibi-thinking .dots i {
   display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.25rem;
