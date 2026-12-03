@@ -1,13 +1,15 @@
 # Demo deployment (Hugging Face Spaces)
 
-The demo runs the Streamlit app on a free CPU Space. The GitHub workflow
+The demo runs the Streamlit app in a free CPU Docker Space (Hugging Face no longer offers
+the Streamlit SDK for new Spaces; the `Dockerfile` at the repository root runs it). The GitHub workflow
 `.github/workflows/deploy-space.yml` publishes the repository to the Space, on demand
 (Actions tab, "Deploy to Hugging Face Spaces", "Run workflow") or whenever `main` moves.
 
 ## One-time setup
 
-1. **Space**: on huggingface.co, create a Space (SDK: Streamlit, hardware: CPU basic,
-   visibility of your choice). Its id is `owner/name`.
+1. **Space**: on huggingface.co, create a Space (SDK: Docker, template: Blank, hardware:
+   CPU basic, visibility of your choice). Its id is `owner/name`. The Space secrets and
+   variables below reach the container as environment variables.
 2. **Space settings, "Variables and secrets"**:
 
    | Name | Kind | Value |
@@ -27,7 +29,9 @@ The demo runs the Streamlit app on a free CPU Space. The GitHub workflow
 
 ## What happens on the Space
 
-- Dependencies install from `requirements.txt` (CPU build of torch).
+- The Space builds the `Dockerfile`: Python 3.11, dependencies from `requirements.txt`
+  (CPU build of torch), Streamlit on port 8501. `.dockerignore` keeps `.env` and local
+  data out of the image.
 - On the first game, the app downloads the NLI model (about 0.7 GB) and the sentence
   encoder, and trains the intent classifier from `data/intents/train.yaml` (about a minute),
   because `models/` is not versioned. Later games reuse them until the Space restarts.

@@ -29,10 +29,9 @@ jobs:
           {
             printf -- '---\n'
             printf 'title: Alibi\n'
-            printf 'sdk: streamlit\n'
-            printf 'sdk_version: "1.67.0"\n'
-            printf 'python_version: "3.11"\n'
-            printf 'app_file: app/streamlit_app.py\n'
+            # New Spaces no longer offer the Streamlit SDK: the Dockerfile runs the app.
+            printf 'sdk: docker\n'
+            printf 'app_port: 8501\n'
             printf 'pinned: false\n'
             printf -- '---\n\n'
             cat README.md
