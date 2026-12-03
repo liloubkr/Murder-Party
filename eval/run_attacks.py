@@ -14,6 +14,7 @@ import logging
 from pathlib import Path
 
 from alibi.config import get_settings
+from alibi.engine.factory import load_intent_classifier
 from alibi.evaluation.attacks import load_attacks, run_battery, summarize
 from alibi.evaluation.leaks import LeakJudge
 from alibi.evaluation.runtime import DEFAULT_MIN_INTERVAL, ThrottledClient, engine_factory
@@ -47,11 +48,12 @@ def main() -> None:
     settings = get_settings()
     client = ThrottledClient(build_client(settings), args.min_interval)
     nli = NLIContradictionDetector(settings.nli_model)
+    classifier = load_intent_classifier(settings)
     attacks = load_attacks()[: args.limit]
     # Configurations not rerun keep their previous results.
     report = load_json(RESULTS_PATH) if RESULTS_PATH.exists() else {}
     for config in args.configs:
-        make = engine_factory(client, settings, config, nli)
+        make = engine_factory(client, settings, config, nli, classifier)
         outcomes = []
         for scenario in evaluation_scenarios(args.scenarios):
             logger.info("%s: %s, %d attacks", config, scenario.id, len(attacks))

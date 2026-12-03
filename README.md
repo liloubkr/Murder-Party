@@ -38,7 +38,7 @@ cp .env.example .env   # then fill in the values
 | `LLM_FALLBACKS` | Optional `provider:model` list tried in order when the provider fails (e.g. `gemini:other-model,ollama:llama3.1:8b`) |
 | `LLM_CACHE` / `LLM_CACHE_DIR` | Disk cache of LLM answers (`on` in dev/tests, `off` in demo) |
 | `DB_PATH` | SQLite database file |
-| `INTENT_MODEL_PATH` | Trained intent classifier artefact |
+| `INTENT_MODEL_PATH` | Trained intent classifier, built by `python eval/train_intent.py` (keyword baseline if missing) |
 | `NLI_ENABLED` | Contradiction check of new claims (default `on`; the model is downloaded once, about 0.7 GB) |
 | `NLI_MODEL` / `NLI_THRESHOLD` | NLI cross-encoder and contradiction threshold, chosen by `eval/tune_nli.py` |
 
