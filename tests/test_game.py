@@ -63,7 +63,7 @@ def test_repeated_key_question_reveals_clue_once(scenario: Scenario) -> None:
     engine = GameEngine(scenario, FakeChatClient())
     engine.ask("ben", "Tell me about the receipt.")
     again = engine.ask("ben", "Tell me about the receipt.")
-    assert again.source == "canonical"
+    assert again.source == "llm"
     assert again.new_clues == []
     assert engine.notebook().clue_ids.count("clue_receipt") == 1
 
@@ -303,3 +303,33 @@ def test_small_talk_claims_stay_out_of_the_notebook(scenario: Scenario) -> None:
     second = engine.ask("anna", "Lovely carpets, again.")
     assert [e.text for e in second.new_entries] == ["Anna Test: I went upstairs at 21:00"]
     assert engine.state.ledger.claims_of("anna") == ["I like the rain", "I went upstairs at 21:00"]
+
+
+def test_contradiction_rejected_twice_repeats_the_statement(scenario: Scenario) -> None:
+    class TeaDetector:
+        def contradiction_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
+            return [1.0 if set(p) == {"I drank tea", "I drank nothing"} else 0.0 for p in pairs]
+
+    client = FakeChatClient(
+        script=[
+            _llm("Tea.", "I drank tea"),
+            _llm("Nothing.", "I drank nothing"),
+            _llm("Nothing, really.", "I drank nothing"),
+        ]
+    )
+    engine = GameEngine(scenario, client, consistency=ConsistencyChecker(TeaDetector()))
+    engine.ask("anna", "What did you drink?")
+    result = engine.ask("anna", "Did you drink anything at all tonight?")
+    assert result.source == "fallback"
+    assert result.reply == "As I have already told you, Inspector: I drank tea"
+    assert engine.state.ledger.claims_of("anna") == ["I drank tea"]
+    assert engine.stats["fallbacks_repeating"] == 1
+
+
+def test_canonical_answer_is_not_repeated_once_its_clue_is_held(scenario: Scenario) -> None:
+    client = FakeChatClient(script=[_llm("I told you, the chemist. Nothing more.")])
+    engine = GameEngine(scenario, client)
+    assert engine.ask("ben", "Tell me about the receipt.").source == "canonical"
+    follow_up = engine.ask("ben", "What else about that receipt?")
+    assert follow_up.source == "llm"
+    assert len(client.calls) == 1
