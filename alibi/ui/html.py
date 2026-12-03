@@ -174,6 +174,38 @@ def note(label: str, text: str = "", contradiction: bool = False) -> str:
     return f'<div class="alibi-note{kind}"><span class="label">{escape(label)}</span>{body}</div>'
 
 
+def lineup_card(name: str, role: str, picture: str, chosen: bool) -> str:
+    """A suspect in the accusation line-up; the chosen one is stamped."""
+    kind = " chosen" if chosen else ""
+    stamp = '<span class="alibi-stamp">ACCUSED</span>' if chosen else ""
+    return (
+        f'<div class="alibi-lineup{kind}">{stamp}{picture}'
+        f'<div class="name">{escape(name)}</div><div class="role">{escape(role)}</div></div>'
+    )
+
+
+def reveal(text: str, pace: float = 0.07) -> str:
+    """Text that appears word by word, `pace` seconds apart."""
+    words = "".join(
+        f'<span style="animation-delay:{index * pace:.2f}s">{escape(word)} </span>'
+        for index, word in enumerate(text.split())
+    )
+    return f'<span class="alibi-reveal">{words}</span>'
+
+
+def confession(name: str, text: str, picture: str) -> str:
+    """The culprit's confession, revealed word by word."""
+    return (
+        f'<div class="alibi-confession">{picture}<div><div class="speaker">{escape(name)}</div>'
+        f"&ldquo;{reveal(text)}&rdquo;</div></div>"
+    )
+
+
+def truth(text: str) -> str:
+    """What really happened, typed on the case file."""
+    return f'<div class="alibi-truth"><div class="label">THE TRUTH</div>{reveal(text, 0.04)}</div>'
+
+
 def verdict_stamp(outcome: Outcome) -> str:
     """Large rubber stamp for the debrief screen."""
     text, kind = STAMPS[outcome]

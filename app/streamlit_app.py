@@ -135,6 +135,7 @@ def _start_game(scenario_id: str) -> None:
         scenario_id=scenario_id,
         game_id=_db().start_game(_player().id, scenario_id),
         verdict=None,
+        accused=None,
         rated=False,
         toasts=[],
     )
@@ -327,19 +328,40 @@ def accuse() -> None:
     """Pick the culprit and the clues that prove it."""
     game = _game()
     scenario = _scenario(st.session_state.scenario_id)
-    suspects = {s.id: s.name for s in game.briefing().suspects}
-    clues = {cid: scenario.clue(cid).name for cid in game.notebook().clue_ids}
     st.title("Accusation")
-    st.write("Name the culprit and cite the evidence. The engine decides if it holds.")
-    with st.form("accusation"):
-        accused = st.selectbox("Culprit", list(suspects), format_func=suspects.__getitem__)
-        evidence = st.multiselect("Evidence", list(clues), format_func=clues.__getitem__)
-        submitted = st.form_submit_button("Accuse", type="primary")
-    if st.button("Back to the interrogation"):
+    st.write("Point at the culprit and lay your evidence on the table. The engine decides.")
+    st.subheader("1. Who did it?")
+    accused = st.session_state.get("accused")
+    columns = st.columns(len(scenario.suspects))
+    for column, suspect in zip(columns, scenario.suspects, strict=True):
+        with column:
+            chosen = suspect.id == accused
+            _html(
+                ui.lineup_card(suspect.name, suspect.role, _portrait(scenario, suspect.id), chosen)
+            )
+            label = "Accused" if chosen else "Point at"
+            if st.button(
+                label, key=f"pick-{suspect.id}", type="primary" if chosen else "secondary"
+            ):
+                st.session_state.accused = suspect.id
+                st.rerun()
+    st.subheader("2. Your evidence")
+    evidence = []
+    columns = st.columns(3)
+    for index, clue_id in enumerate(game.notebook().clue_ids):
+        clue = scenario.clue(clue_id)
+        with columns[index % 3]:
+            _html(ui.exhibit(clue.name, clue.description))
+            if st.checkbox("Cite this", key=f"cite-{clue_id}"):
+                evidence.append(clue_id)
+    name = scenario.suspect(accused).name if accused else "..."
+    back, go = st.columns(2)
+    if back.button("Back to the interrogation"):
         _go("play")
-    if not submitted:
+    if not go.button(f"I accuse {name}", key="accuse", type="primary", disabled=not accused):
         return
-    verdict = game.accuse(Accusation(suspect_id=accused, evidence=evidence))
+    with st.spinner("The room falls silent..."):
+        verdict = game.accuse(Accusation(suspect_id=str(accused), evidence=evidence))
     db = _db()
     db.finish_game(st.session_state.game_id, verdict, len(game.notebook().clue_ids))
     player = _player()
@@ -357,8 +379,9 @@ def debrief() -> None:
     _html(ui.verdict_stamp(verdict.outcome))
     st.subheader(OUTCOME_HEADLINES[verdict.outcome])
     if verdict.confession:
-        st.markdown(f"> {verdict.confession}")
-    st.markdown(f"**The truth:** {verdict.truth_summary}")
+        culprit = scenario.suspect(verdict.culprit_id)
+        _html(ui.confession(culprit.name, verdict.confession, _portrait(scenario, culprit.id)))
+    _html(ui.truth(verdict.truth_summary))
     summary = game_summary(
         game.notebook(), scenario, {s.id: len(game.transcript(s.id)) for s in scenario.suspects}
     )
