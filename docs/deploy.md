@@ -1,6 +1,6 @@
 # Demo deployment (Streamlit Community Cloud)
 
-The demo runs on Streamlit Community Cloud, free and connected to the public GitHub
+The demo, <https://murder-party.streamlit.app/>, runs on Streamlit Community Cloud, free and connected to the public GitHub
 repository: it redeploys by itself whenever `main` moves. (Hugging Face Spaces was the
 first plan, but new Spaces no longer offer the Streamlit SDK and Docker Spaces are paid.)
 
