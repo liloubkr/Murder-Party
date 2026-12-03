@@ -81,6 +81,16 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); }
 .alibi-badge .name { font-family: var(--title); font-weight: 600; font-size: 1.6rem; line-height: 1.1; }
 .alibi-badge .role { color: var(--ink-soft); }
 
+/* Nervousness gauge: green when calm, stamp red when cornered */
+.alibi-gauge { margin-top: 0.3rem; width: 12rem; }
+.alibi-gauge .bar { height: 0.45rem; border-radius: 0.3rem; background: var(--kraft); overflow: hidden; }
+.alibi-gauge .bar span {
+  display: block; height: 100%; transition: width 0.6s ease;
+  background: linear-gradient(90deg, #6a8f4e, #c98a2b 50%, var(--stamp));
+  background-size: 12rem 100%;
+}
+.alibi-gauge .label { font-size: 0.75rem; color: var(--ink-soft); margin-top: 0.1rem; }
+
 /* Conversation: suspect on the left, inspector on the right */
 .alibi-row { display: flex; align-items: flex-end; gap: 0.6rem; margin: 0.5rem 0; }
 .alibi-row.right { flex-direction: row-reverse; }
