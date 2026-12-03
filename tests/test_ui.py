@@ -9,11 +9,14 @@ from alibi.recsys.recommender import Recommendation
 from alibi.scenarios.schema import Scenario
 from alibi.storage.db import Database, ScenarioStats
 from alibi.ui.view import (
+    STARTERS,
+    detective_rank,
     difficulty_label,
     filter_cards,
     game_summary,
     library_cards,
     notebook_sections,
+    suggested_questions,
 )
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
@@ -74,6 +77,92 @@ def test_notebook_sections_and_summary(scenario: Scenario) -> None:
     assert summary.clues_found == 1 and summary.clues_total == 3 and summary.lies_broken == 1
 
 
+def test_suggested_questions_skip_those_already_asked(scenario: Scenario) -> None:
+    first = suggested_questions(scenario.case, [])
+    assert list(first) == ["whereabouts", "victim", "motive"]
+    assert scenario.case.victim in first["victim"]
+    later = suggested_questions(scenario.case, ["  where were you this evening? "])
+    assert list(later) == ["victim", "motive", "others"]
+    assert suggested_questions(scenario.case, [], limit=10).keys() == STARTERS.keys()
+
+
+def test_detective_rank_follows_the_rating() -> None:
+    start = detective_rank(1000)
+    assert start.title == "Constable" and start.next_title == "Detective"
+    assert start.points_to_next == 50 and start.progress == pytest.approx(0.5)
+    assert detective_rank(400).title == "Rookie" and detective_rank(400).progress == 0.0
+    assert detective_rank(1050).title == "Detective"
+    top = detective_rank(1400)
+    assert top.title == "Chief Inspector" and top.next_title is None and top.progress == 1.0
+
+    from alibi.ui import html as ui
+
+    badge = ui.rank_badge("<Al>", start, 1000, closed=2, promoted=True)
+    assert "Constable &lt;Al&gt;" in badge and "50 points to Detective" in badge
+    assert "PROMOTED" in badge and "2 case(s) closed" in badge
+    assert "Highest rank reached" in ui.rank_badge("Al", top, 1400)
+
+
+def test_evidence_board_links_and_escaping() -> None:
+    from alibi.ui.board import Link, Pin, board_links, board_svg
+
+    notebook = Notebook()
+    notebook.add_clue("clue_body", "The body")  # initial clue: no suspect, no string
+    notebook.add_clue("clue_key", "Key", suspect_id="ben")
+    notebook.add_entry(
+        NotebookEntry(kind="contradiction", text="lied", suspect_id="anna", clue_id="clue_key")
+    )
+    notebook.add_entry(NotebookEntry(kind="statement", text="Ben: hi", suspect_id="ben"))
+    assert board_links(notebook) == [
+        Link(clue_id="clue_key", suspect_id="ben", kind="source"),
+        Link(clue_id="clue_key", suspect_id="anna", kind="lie"),
+    ]
+
+    suspects = [Pin(id="anna", label="Anna <A>", picture="data:x"), Pin(id="ben", label="Ben")]
+    clues = [Pin(id="clue_body", label="A very long clue name that needs wrapping, really")]
+    svg = board_svg(suspects, clues, [Link(clue_id="clue_body", suspect_id="ben", kind="lie")])
+    assert svg.startswith('<svg class="alibi-board"') and "Anna &lt;A&gt;" in svg
+    assert svg.count('class="string lie"') == 1 and 'href="data:x"' in svg
+    assert "<tspan" in svg and "…" not in svg
+    assert "No evidence pinned yet." in board_svg(suspects, [], [])
+    # A link to something not on the board is ignored rather than crashing.
+    assert "string" not in board_svg(
+        suspects, [], [Link(clue_id="x", suspect_id="ben", kind="lie")]
+    )
+
+
+def test_case_file_explains_lies_and_missed_clues(scenario: Scenario) -> None:
+    from alibi.ui import html as ui
+    from alibi.ui.casefile import case_file
+
+    notebook = Notebook()
+    notebook.add_clue("clue_body", "The body")
+    untouched = case_file(scenario, notebook)
+    assert untouched.culprit == "Anna Test"
+    assert untouched.required == ["Chemist receipt", "Champagne glass"]
+    assert [e.time for e in untouched.timeline] == ["21:40"]
+    [lie] = untouched.lies
+    assert lie.suspect == "Anna Test" and lie.broken_by == ["Chemist receipt"] and not lie.caught
+    assert [(m.name, m.holders) for m in untouched.missed] == [
+        ("Chemist receipt", ["Ben Test"]),
+        ("Champagne glass", ["Ben Test"]),
+    ]
+
+    notebook.add_clue("clue_receipt", "Chemist receipt", suspect_id="ben")
+    notebook.add_entry(
+        NotebookEntry(
+            kind="contradiction",
+            text='Anna Test claimed "I was in the garden" but now admits "..."',
+            suspect_id="anna",
+        )
+    )
+    solved = case_file(scenario, notebook)
+    assert solved.lies[0].caught and [m.name for m in solved.missed] == ["Champagne glass"]
+    assert "You caught it" in ui.lie_report(solved.lies[0])
+    assert "Who knew: Ben Test" in ui.missed_clue(solved.missed[0])
+    assert 'class="time">21:40' in ui.timeline(solved.timeline)
+
+
 @pytest.fixture
 def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db_path = tmp_path / "alibi.db"
@@ -106,34 +195,55 @@ def test_full_game_offline(offline: Path) -> None:
     app.button[0].click().run()  # start the interrogation
 
     # Keyword routing serves the canonical answers that reveal both required clues.
-    ask(app, "agnes", "Where were you this evening?")
+    app.sidebar.radio[0].set_value("agnes").run()
+    app.button(key="suggest-whereabouts").click().run()  # "Where were you this evening?"
+    assert "suggest-whereabouts" not in [b.key for b in app.button]
     ask(app, "tom", "Where were you at half past ten?")
     assert not app.exception
     clue_ids = app.session_state["game"].notebook().clue_ids
     assert "clue_piano" in clue_ids and "clue_foxglove" in clue_ids
     bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
     assert "alibi-row left" in bubbles[-1] and "I was locking the greenhouse" in bubbles[-1]
+    assert "New evidence: Cut foxgloves" in bubbles[-1]
     assert "alibi-row right" in bubbles[-2]
     assert "Evidence collected: 4/6" in app.sidebar.get("progress")[0].proto.text
+
+    # Showing the music-room clue breaks Clara's piano alibi.
+    app.sidebar.radio[0].set_value("clara").run()
+    app.button(key="show-clue_piano").click().run()
+    assert not app.exception
+    bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
+    assert "Shows: Locked music room" in bubbles[-2] and "Can you explain this?" in bubbles[-2]
+    assert "CONTRADICTION" in bubbles[-1] and "I was not playing" in bubbles[-1]
+    assert any("Temper: Irritated" in m.value for m in app.markdown)  # 1 lie broken + 1 shown
 
     next(b for b in app.sidebar.button if b.label.startswith("My notebook")).click().run()
     assert not app.exception
     opened = " ".join(m.value for m in app.markdown)
     assert "Locked music room:" in opened and "Cut foxgloves:" in opened
+    board = next(m.value for m in app.markdown if 'class="alibi-board"' in m.value)
+    assert 'class="string lie"' in board and "Clara Blackwood" in board
 
     next(b for b in app.sidebar.button if b.label == "Make an accusation").click().run()
     assert app.title[0].value == "Accusation"
-    app.selectbox[0].set_value("clara")
-    app.multiselect[0].set_value(["clue_piano", "clue_foxglove"])
-    app.button[0].click().run()  # submit the form
+    assert app.button(key="accuse").disabled  # nobody pointed at yet
+    app.button(key="pick-clara").click().run()
+    assert any("ACCUSED" in m.value and "Clara" in m.value for m in app.markdown)
+    app.checkbox(key="cite-clue_piano").check()
+    app.checkbox(key="cite-clue_foxglove").check()
+    app.button(key="accuse").click().run()
     assert not app.exception
     assert any("CASE CLOSED" in m.value for m in app.markdown)
     assert app.subheader[0].value.startswith("Case closed")
+    assert any('class="alibi-confession"' in m.value for m in app.markdown)
+    assert any('class="alibi-rank"' in m.value for m in app.markdown)
+    assert any('class="alibi-timeline"' in m.value for m in app.markdown)
+    assert any("You caught it" in m.value and "Clara" in m.value for m in app.markdown)
 
     db = Database(offline)
     player = db.player("Alice")
     [game] = db.history(player.id)
-    assert game.outcome == "solved" and game.questions == 2 and game.clues_found == 4
+    assert game.outcome == "solved" and game.questions == 3 and game.clues_found == 4
     assert player.rating is not None and player.rating > 1000
 
     app.feedback[0].set_value(4).run()
@@ -186,3 +296,19 @@ def test_portraits_and_bubbles(tmp_path: Path) -> None:
     left = ui.bubble("I <was> there", "Clara", drawn, mine=False)
     assert "alibi-row left" in left and "I &lt;was&gt; there" in left
     assert "alibi-row right" in ui.bubble("Where?", "You", drawn, mine=True)
+    plain = ui.bubble("No.", "Clara", drawn, mine=False)
+    assert "CONTRADICTION" not in plain and "alibi-tag" not in plain
+    caught = ui.bubble("I lied.", "Clara", drawn, False, caught=True, new_clues=["<Key>"])
+    assert "alibi-bubble caught" in caught and "CONTRADICTION" in caught
+    assert "New evidence: &lt;Key&gt;" in caught
+    assert "Shows: Glove" in ui.bubble("Yours?", "You", drawn, True, exhibit="Glove")
+    assert "EXHIBIT" in ui.exhibit("<Glove>", "Found") and "&lt;Glove&gt;" in ui.exhibit(
+        "<Glove>", ""
+    )
+    revealed = ui.reveal("I <did> it", pace=0.5)
+    assert revealed.count("<span style") == 3 and "animation-delay:1.00s" in revealed
+    assert "&lt;did&gt;" in revealed
+    assert "ACCUSED" in ui.lineup_card("Clara", "Niece", drawn, chosen=True)
+    assert "ACCUSED" not in ui.lineup_card("Clara", "Niece", drawn, chosen=False)
+    waiting = ui.thinking("<Clara>", drawn)
+    assert "&lt;Clara&gt; is thinking" in waiting and 'class="dots"' in waiting

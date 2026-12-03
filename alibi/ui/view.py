@@ -11,10 +11,27 @@ from pydantic import BaseModel
 from alibi.engine.api import Outcome
 from alibi.engine.state import Notebook, NotebookEntry
 from alibi.recsys.recommender import Recommendation
-from alibi.scenarios.schema import Scenario
+from alibi.scenarios.schema import CaseSummary, Scenario
 from alibi.storage.db import ScenarioStats
 
 DIFFICULTIES = ("Easy", "Medium", "Hard")
+# Rating floors of each rank: one rank every 100 Elo points around the 1000 start.
+RANK_STEP = 100
+RANKS = (
+    (0, "Rookie"),
+    (950, "Constable"),
+    (1050, "Detective"),
+    (1150, "Inspector"),
+    (1250, "Chief Inspector"),
+)
+# One starter per investigative intent, so that each can trigger a canonical answer.
+STARTERS = {
+    "whereabouts": "Where were you this evening?",
+    "victim": "How well did you know {victim}?",
+    "motive": "Did anyone have a reason to want {victim} dead?",
+    "others": "Did you see anyone else this evening?",
+    "object": "Did you notice anything unusual?",
+}
 
 OUTCOME_HEADLINES: dict[Outcome, str] = {
     "solved": "Case closed. The culprit confesses.",
@@ -46,6 +63,29 @@ class GameSummary(BaseModel):
     clues_total: int
     lies_broken: int
     suspects_questioned: int
+
+
+class Rank(BaseModel):
+    """Detective rank for a rating, with the progress towards the next one."""
+
+    title: str
+    next_title: str | None
+    points_to_next: float | None
+    progress: float
+
+
+def detective_rank(rating: float) -> Rank:
+    """Rank title from the player's Elo rating (start 1000 = Constable)."""
+    index = max(i for i, (floor, _) in enumerate(RANKS) if rating >= floor or i == 0)
+    floor, title = RANKS[index]
+    if index + 1 == len(RANKS):
+        return Rank(title=title, next_title=None, points_to_next=None, progress=1.0)
+    ceiling, next_title = RANKS[index + 1]
+    start = floor if index else ceiling - RANK_STEP
+    progress = max(0.0, min(1.0, (rating - start) / (ceiling - start)))
+    return Rank(
+        title=title, next_title=next_title, points_to_next=ceiling - rating, progress=progress
+    )
 
 
 def difficulty_label(prior: float) -> str:
@@ -109,6 +149,17 @@ def notebook_sections(notebook: Notebook) -> dict[str, list[NotebookEntry]]:
     for entry in notebook.entries:
         sections[entry.kind].append(entry)
     return sections
+
+
+def suggested_questions(case: CaseSummary, asked: Sequence[str], limit: int = 3) -> dict[str, str]:
+    """Starter questions not yet asked to this suspect, keyed by a stable slug."""
+    done = {question.strip().lower() for question in asked}
+    questions = {
+        slug: template.format(victim=case.victim, location=case.location)
+        for slug, template in STARTERS.items()
+    }
+    remaining = {slug: q for slug, q in questions.items() if q.lower() not in done}
+    return dict(list(remaining.items())[:limit])
 
 
 def game_summary(

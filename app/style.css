@@ -17,13 +17,29 @@
   --title: "Playfair Display", Georgia, serif;
 }
 
-html, body, [class*="st-"], p, li, label, input, textarea, button { font-family: var(--body); }
+html, body, p, li, label, input, textarea, button { font-family: var(--body); }
+/* Icons are ligatures of the Material Symbols font: any other font prints their names. */
+[data-testid="stIconMaterial"], span[translate="no"][class*="material"] {
+  font-family: "Material Symbols Rounded" !important;
+}
 h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); }
 
 /* Masthead */
 .alibi-masthead { border-bottom: 3px double var(--ink); margin-bottom: 1.2rem; padding-bottom: 0.4rem; }
 .alibi-masthead .name { font-family: var(--title); font-weight: 800; font-size: 3rem; line-height: 1; }
 .alibi-masthead .tagline { color: var(--ink-soft); }
+
+/* Detective rank card */
+.alibi-rank {
+  position: relative; display: inline-block; min-width: 18rem; margin: 0.4rem 0 1rem;
+  padding: 0.7rem 1rem; background: var(--paper-light); border: 1px solid var(--kraft-dark);
+  border-left: 6px solid var(--stamp); border-radius: 4px;
+}
+.alibi-rank .title { font-family: var(--title); font-weight: 600; font-size: 1.3rem; }
+.alibi-rank .meta { font-size: 0.85rem; color: var(--ink-soft); }
+.alibi-rank .alibi-gauge { width: 100%; }
+.alibi-rank .alibi-gauge .bar span { background: var(--stamp); }
+.alibi-rank .alibi-stamp { position: absolute; top: -0.7rem; right: 0.8rem; background: var(--paper-light); }
 
 /* Case folders in the library */
 .alibi-folder {
@@ -81,6 +97,31 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); }
 .alibi-badge .name { font-family: var(--title); font-weight: 600; font-size: 1.6rem; line-height: 1.1; }
 .alibi-badge .role { color: var(--ink-soft); }
 
+/* Nervousness gauge: green when calm, stamp red when cornered */
+.alibi-gauge { margin-top: 0.3rem; width: 12rem; }
+.alibi-gauge .bar { height: 0.45rem; border-radius: 0.3rem; background: var(--kraft); overflow: hidden; }
+.alibi-gauge .bar span {
+  display: block; height: 100%; transition: width 0.6s ease;
+  background: linear-gradient(90deg, #6a8f4e, #c98a2b 50%, var(--stamp));
+  background-size: 12rem 100%;
+}
+.alibi-gauge .label { font-size: 0.75rem; color: var(--ink-soft); margin-top: 0.1rem; }
+/* The suspect header stays on screen while the conversation scrolls */
+/* Sticky must sit on the child of the main column; inner wrappers are only as tall as the badge. */
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]
+  > [data-testid="stLayoutWrapper"]:has(.st-key-suspect-badge) {
+  position: sticky; top: 3.5rem; z-index: 10; background: var(--paper);
+}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]
+  > [data-testid="stLayoutWrapper"]:has(.st-key-suspect-badge)::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 3.5rem;
+  background: var(--paper);
+}
+.st-key-suspect-badge { padding: 0.4rem 0 0.2rem; border-bottom: 1px solid var(--kraft); }
+.alibi-gauge.silent .label { color: var(--stamp); font-weight: 600; }
+.alibi-gauge.silent .bar span { animation: alibi-pulse 1s ease-in-out infinite alternate; }
+@keyframes alibi-pulse { from { opacity: 1; } to { opacity: 0.55; } }
+
 /* Conversation: suspect on the left, inspector on the right */
 .alibi-row { display: flex; align-items: flex-end; gap: 0.6rem; margin: 0.5rem 0; }
 .alibi-row.right { flex-direction: row-reverse; }
@@ -99,6 +140,102 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); }
 }
 .alibi-bubble .speaker { font-size: 0.72rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 0.15rem; }
 .alibi-row.right .speaker { text-align: right; }
+
+/* Key moments: a broken lie and a revealed clue */
+.alibi-row.left .alibi-bubble.caught {
+  position: relative; background: #f6dcd5; border: 2px solid var(--stamp);
+  animation: alibi-shake 0.5s ease-in-out 1;
+}
+.alibi-bubble.caught .alibi-stamp { position: absolute; top: -0.8rem; right: 0.8rem; background: #f6dcd5; }
+.alibi-tag {
+  display: inline-block; margin-top: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 0.3rem;
+  background: var(--kraft); border: 1px dashed var(--kraft-dark); font-size: 0.78rem; font-weight: 600;
+}
+.alibi-tag.shown { background: var(--paper-light); }
+
+/* Exhibit cards in the "Present evidence" panel */
+div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(--paper); }
+.alibi-exhibit {
+  background: var(--paper-light); border: 1px solid var(--kraft-dark); border-radius: 4px;
+  padding: 0.6rem 0.8rem; margin-top: 0.6rem; box-shadow: 2px 2px 0 rgba(43, 33, 24, 0.12);
+}
+.alibi-exhibit .label { font-size: 0.65rem; letter-spacing: 0.15em; color: var(--stamp); font-weight: 600; }
+.alibi-exhibit .name { font-family: var(--title); font-weight: 600; font-size: 1.1rem; }
+.alibi-exhibit .text { font-size: 0.88rem; color: var(--ink-soft); }
+@keyframes alibi-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+/* Suggested questions as rounded chips */
+.st-key-suggestions { flex-wrap: wrap; gap: 0.4rem; }
+.st-key-suggestions > div { width: auto !important; max-width: 100%; flex: 0 1 auto; }
+.st-key-suggestions button {
+  max-width: 100%; white-space: normal; text-align: left; height: auto; min-height: 2rem;
+  border: 1px solid var(--kraft-dark); border-radius: 1rem; padding: 0.15rem 0.8rem;
+  background: var(--paper-light); color: var(--ink);
+}
+.st-key-suggestions button p { white-space: normal; overflow: visible; text-overflow: clip; }
+.st-key-suggestions button:hover { background: var(--inspector); color: var(--ink); }
+
+/* Thinking indicator: three dots bouncing in turn */
+.alibi-thinking .dots i {
+  display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.25rem;
+  border-radius: 50%; background: var(--ink-soft); animation: alibi-bounce 1.2s infinite ease-in-out;
+}
+.alibi-thinking .dots i:nth-child(2) { animation-delay: 0.15s; }
+.alibi-thinking .dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes alibi-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-0.3rem); opacity: 1; }
+}
+
+/* Accusation line-up */
+.alibi-lineup {
+  position: relative; text-align: center; padding: 1rem 0.5rem 0.6rem; margin-bottom: 0.4rem;
+  background: var(--paper-light); border: 1px solid var(--kraft-dark); border-radius: 6px;
+  background-image: repeating-linear-gradient(0deg, transparent 0 1.4rem, rgba(43, 33, 24, 0.06) 1.4rem 1.5rem);
+  transition: transform 0.2s;
+}
+.alibi-lineup .alibi-portrait { width: 5rem; height: 5rem; }
+.alibi-lineup .name { font-family: var(--title); font-weight: 600; font-size: 1.15rem; margin-top: 0.4rem; }
+.alibi-lineup .role { font-size: 0.85rem; color: var(--ink-soft); }
+.alibi-lineup.chosen { border: 2px solid var(--stamp); transform: scale(1.03); }
+.alibi-lineup .alibi-stamp { position: absolute; top: 0.5rem; right: 0.5rem; }
+
+/* Debrief: confession and truth appear word by word */
+.alibi-reveal span { opacity: 0; animation: alibi-fade 0.35s forwards; }
+@keyframes alibi-fade { from { opacity: 0; } to { opacity: 1; } }
+.alibi-confession {
+  display: flex; gap: 0.9rem; align-items: flex-start; margin: 0.8rem 0;
+  padding: 0.9rem 1.1rem; background: #f6dcd5; border-left: 4px solid var(--stamp); border-radius: 4px;
+  font-size: 1.05rem; line-height: 1.55; font-style: italic;
+}
+.alibi-confession .alibi-portrait { width: 3.4rem; height: 3.4rem; }
+.alibi-confession .speaker { font-style: normal; font-weight: 600; font-size: 0.8rem; color: var(--stamp); }
+.alibi-truth {
+  margin: 0.8rem 0 1.2rem; padding: 0.9rem 1.1rem; background: var(--kraft);
+  border: 1px solid var(--kraft-dark); border-radius: 4px; line-height: 1.55;
+}
+.alibi-truth .label { font-size: 0.7rem; letter-spacing: 0.15em; font-weight: 600; color: var(--ink-soft); }
+
+/* Case file on the debrief */
+.alibi-timeline { list-style: none; padding-left: 0; margin: 0.4rem 0; border-left: 2px solid var(--kraft-dark); }
+.alibi-timeline li { position: relative; padding: 0.25rem 0 0.25rem 1.1rem; }
+.alibi-timeline li::before {
+  content: ""; position: absolute; left: -0.4rem; top: 0.65rem; width: 0.7rem; height: 0.7rem;
+  border-radius: 50%; background: var(--stamp);
+}
+.alibi-timeline .time { font-weight: 600; margin-right: 0.6rem; font-variant-numeric: tabular-nums; }
+.alibi-lie {
+  margin: 0.6rem 0; padding: 0.6rem 0.9rem; border-radius: 4px; line-height: 1.5;
+  background: var(--paper-light); border-left: 4px solid var(--ink-soft);
+}
+.alibi-lie.caught { border-left-color: #6a8f4e; }
+.alibi-lie.missed { border-left-color: var(--stamp); }
+.alibi-lie .alibi-tag { margin: 0 0 0.3rem; }
+.alibi-lie .hint { font-size: 0.85rem; color: var(--ink-soft); }
 
 /* Notebook cover in the sidebar: a leather book */
 .st-key-notebook-cover button {
@@ -122,6 +259,15 @@ div[role="dialog"] {
 .alibi-note .label { font-weight: 600; color: var(--ink); }
 .alibi-note.contradiction .label { color: var(--stamp); }
 .alibi-fact { margin: 0.2rem 0; }
+
+/* Evidence board (inline SVG) */
+.alibi-board { width: 100%; height: auto; display: block; }
+.alibi-board text { text-anchor: middle; font-family: var(--body); fill: var(--ink); }
+.alibi-board .name { font-family: var(--title); font-weight: 600; font-size: 15px; }
+.alibi-board .clue { font-size: 15px; font-weight: 600; }
+.alibi-board .string { fill: none; stroke: #b3261e; stroke-linecap: round; opacity: 0.9; }
+.alibi-board .string.source { stroke-width: 2; }
+.alibi-board .string.lie { stroke-width: 5; }
 
 /* Sidebar as a kraft folder */
 section[data-testid="stSidebar"] { background: var(--kraft); }

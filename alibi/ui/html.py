@@ -7,11 +7,13 @@ hair are derived from the character's id, so that each suspect keeps the same fa
 
 import base64
 import hashlib
+from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 
 from alibi.engine.api import Outcome
-from alibi.ui.view import LibraryCard
+from alibi.ui.casefile import Event, LieReport, MissedClue
+from alibi.ui.view import LibraryCard, Rank
 
 STAMPS: dict[Outcome, tuple[str, str]] = {
     "solved": ("CASE CLOSED", ""),
@@ -86,32 +88,87 @@ def silhouette_svg(key: str, hat: bool = False) -> str:
     )
 
 
-def portrait(key: str, image: Path | None = None, hat: bool = False) -> str:
-    """`<img>` of the character: `image` if it exists, else the drawn silhouette."""
+def portrait_uri(key: str, image: Path | None = None, hat: bool = False) -> str:
+    """Data URI of the character's picture: `image` if it exists, else the silhouette."""
     if image is not None and image.is_file() and image.suffix.lower() in IMAGE_TYPES:
         data = base64.b64encode(image.read_bytes()).decode("ascii")
-        source = f"data:{IMAGE_TYPES[image.suffix.lower()]};base64,{data}"
-    else:
-        svg = base64.b64encode(silhouette_svg(key, hat).encode("utf-8")).decode("ascii")
-        source = f"data:image/svg+xml;base64,{svg}"
-    return f'<img class="alibi-portrait" src="{source}" alt="">'
+        return f"data:{IMAGE_TYPES[image.suffix.lower()]};base64,{data}"
+    svg = base64.b64encode(silhouette_svg(key, hat).encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{svg}"
 
 
-def suspect_badge(name: str, role: str, picture: str) -> str:
-    """Portrait, name and role above the conversation."""
+def portrait(key: str, image: Path | None = None, hat: bool = False) -> str:
+    """`<img>` of the character, from `portrait_uri`."""
+    return f'<img class="alibi-portrait" src="{portrait_uri(key, image, hat)}" alt="">'
+
+
+def suspect_badge(name: str, role: str, picture: str, extra: str = "") -> str:
+    """Portrait, name and role above the conversation; `extra` is trusted markup (a gauge)."""
     return (
         f'<div class="alibi-badge">{picture}'
         f'<div><div class="name">{escape(name)}</div>'
-        f'<div class="role">{escape(role)}</div></div></div>'
+        f'<div class="role">{escape(role)}</div>{extra}</div></div>'
     )
 
 
-def bubble(text: str, speaker: str, picture: str, mine: bool) -> str:
-    """One chat message: the inspector's on the right, the suspect's on the left."""
-    side = "right" if mine else "left"
+def gauge(label: str, level: float, silent: bool = False) -> str:
+    """Temper bar shown under the suspect's name; flagged when the suspect refuses to talk."""
+    width = round(max(0.0, min(level, 1.0)) * 100)
+    kind = " silent" if silent else ""
     return (
-        f'<div class="alibi-row {side}">{picture}<div class="alibi-bubble">'
-        f'<div class="speaker">{escape(speaker)}</div>{escape(text)}</div></div>'
+        f'<div class="alibi-gauge{kind}"><div class="bar"><span style="width:{width}%"></span>'
+        f'</div><div class="label">Temper: {escape(label)}</div></div>'
+    )
+
+
+def bubble(
+    text: str,
+    speaker: str,
+    picture: str,
+    mine: bool,
+    caught: bool = False,
+    new_clues: Sequence[str] = (),
+    exhibit: str | None = None,
+) -> str:
+    """One chat message: the inspector's on the right, the suspect's on the left.
+
+    Args:
+        text: Message text.
+        speaker: Name shown above the text.
+        picture: Portrait fragment from `portrait`.
+        mine: True for the inspector's messages.
+        caught: The reply admits a lie: red bubble with a CONTRADICTION stamp.
+        new_clues: Names of the clues this reply revealed, shown as tags.
+        exhibit: Name of the clue the inspector shows with this message.
+    """
+    side = "right" if mine else "left"
+    kind = " caught" if caught else ""
+    stamp = '<span class="alibi-stamp">CONTRADICTION</span>' if caught else ""
+    tags = "".join(
+        f'<div class="alibi-tag">New evidence: {escape(name)}</div>' for name in new_clues
+    )
+    if exhibit:
+        tags += f'<div class="alibi-tag shown">Shows: {escape(exhibit)}</div>'
+    return (
+        f'<div class="alibi-row {side}">{picture}<div class="alibi-bubble{kind}">{stamp}'
+        f'<div class="speaker">{escape(speaker)}</div>{escape(text)}{tags}</div></div>'
+    )
+
+
+def exhibit(name: str, description: str) -> str:
+    """A clue as a labelled exhibit card, ready to be shown to a suspect."""
+    return (
+        f'<div class="alibi-exhibit"><div class="label">EXHIBIT</div>'
+        f'<div class="name">{escape(name)}</div><div class="text">{escape(description)}</div></div>'
+    )
+
+
+def thinking(name: str, picture: str) -> str:
+    """Placeholder bubble with animated dots while the suspect's reply is generated."""
+    return (
+        f'<div class="alibi-row left">{picture}<div class="alibi-bubble alibi-thinking">'
+        f'<div class="speaker">{escape(name)} is thinking</div>'
+        '<span class="dots"><i></i><i></i><i></i></span></div></div>'
     )
 
 
@@ -120,6 +177,82 @@ def note(label: str, text: str = "", contradiction: bool = False) -> str:
     kind = " contradiction" if contradiction else ""
     body = f" {escape(text)}" if text else ""
     return f'<div class="alibi-note{kind}"><span class="label">{escape(label)}</span>{body}</div>'
+
+
+def lineup_card(name: str, role: str, picture: str, chosen: bool) -> str:
+    """A suspect in the accusation line-up; the chosen one is stamped."""
+    kind = " chosen" if chosen else ""
+    stamp = '<span class="alibi-stamp">ACCUSED</span>' if chosen else ""
+    return (
+        f'<div class="alibi-lineup{kind}">{stamp}{picture}'
+        f'<div class="name">{escape(name)}</div><div class="role">{escape(role)}</div></div>'
+    )
+
+
+def reveal(text: str, pace: float = 0.07) -> str:
+    """Text that appears word by word, `pace` seconds apart."""
+    words = "".join(
+        f'<span style="animation-delay:{index * pace:.2f}s">{escape(word)} </span>'
+        for index, word in enumerate(text.split())
+    )
+    return f'<span class="alibi-reveal">{words}</span>'
+
+
+def confession(name: str, text: str, picture: str) -> str:
+    """The culprit's confession, revealed word by word."""
+    return (
+        f'<div class="alibi-confession">{picture}<div><div class="speaker">{escape(name)}</div>'
+        f"&ldquo;{reveal(text)}&rdquo;</div></div>"
+    )
+
+
+def truth(text: str) -> str:
+    """What really happened, typed on the case file."""
+    return f'<div class="alibi-truth"><div class="label">THE TRUTH</div>{reveal(text, 0.04)}</div>'
+
+
+def rank_badge(
+    name: str, rank: Rank, rating: float, closed: int | None = None, promoted: bool = False
+) -> str:
+    """Detective card: rank, rating and progress to the next rank."""
+    stamp = '<span class="alibi-stamp">PROMOTED</span>' if promoted else ""
+    cases = f" &middot; {closed} case(s) closed" if closed is not None else ""
+    if rank.next_title and rank.points_to_next is not None:
+        nxt = f"{rank.points_to_next:.0f} points to {escape(rank.next_title)}"
+    else:
+        nxt = "Highest rank reached"
+    return (
+        f'<div class="alibi-rank">{stamp}<div class="title">{escape(rank.title)} '
+        f'{escape(name)}</div><div class="meta">Rating {rating:.0f}{cases}</div>'
+        f'<div class="alibi-gauge"><div class="bar"><span style="width:{rank.progress:.0%}">'
+        f'</span></div><div class="label">{nxt}</div></div></div>'
+    )
+
+
+def timeline(events: Sequence[Event]) -> str:
+    """The night hour by hour, as a vertical line of times."""
+    items = "".join(
+        f'<li><span class="time">{escape(e.time)}</span>{escape(e.text)}</li>' for e in events
+    )
+    return f'<ul class="alibi-timeline">{items}</ul>'
+
+
+def lie_report(lie: LieReport) -> str:
+    """One lie: what the suspect claimed, the truth, the clue that broke it, caught or not."""
+    status = "caught" if lie.caught else "missed"
+    label = "You caught it" if lie.caught else "You missed it"
+    return (
+        f'<div class="alibi-lie {status}"><span class="alibi-tag">{label}</span>'
+        f"<div><b>{escape(lie.suspect)}</b> claimed: &ldquo;{escape(lie.claim)}&rdquo;</div>"
+        f"<div>In truth: &ldquo;{escape(lie.truth)}&rdquo;</div>"
+        f'<div class="hint">Broken by: {escape(", ".join(lie.broken_by))}</div></div>'
+    )
+
+
+def missed_clue(clue: MissedClue) -> str:
+    """A clue never found, and who could have given it away."""
+    who = ", ".join(clue.holders) if clue.holders else "nobody: it was in plain sight"
+    return note(f"{clue.name}:", f"{clue.description} (Who knew: {who}.)")
 
 
 def verdict_stamp(outcome: Outcome) -> str:

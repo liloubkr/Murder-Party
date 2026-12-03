@@ -34,6 +34,9 @@ suspects:
       - "I fire the prop pistol at Lionel every night in the Act 3 duel."
       - "Edith Crane loads the pistol and keeps the props log."
       - "I keep a tin of my late father's belongings in my costume trunk."
+      - "Tonight was our ninety-third performance, and the house was full."
+      - "Daniel Frost has wanted Lionel's part since the first rehearsal; everybody knows it."
+      - "Marcus Bell says the theatre is struggling, but he never shows anyone the accounts."
     secrets:
       - fact: "My real name is Rose Varga. I served two years for fraud before I ever set foot on a stage."
         reveal_if: [clue_old_photo]
@@ -56,6 +59,8 @@ suspects:
       - "I took my tea break from 21:18 to 21:26, and when I came back there was a new signature in the log."
       - "The new signature was Miss Vane's: she signed the pistol out at 21:20 and back in at 21:25."
       - "I checked the pistol's weight before Act 3 but I did not open it."
+      - "Daniel Frost was not in the green room when I passed it at the start of the interval."
+      - "Ivy Lark is in and out of Miss Vane's dressing room all evening with costumes."
     secrets:
       - fact: "I left the prop table unattended during my tea break, which is against every rule of the theatre."
         reveal_if: [clue_prop_log]
@@ -77,6 +82,9 @@ suspects:
       - "I will play Lionel's part now; I know how that looks."
       - "During the interval I slipped out of the stage door to meet a London agent."
       - "After the shooting, at ten past ten, I found a blank cartridge in the bin by the prop room and kept it."
+      - "Lionel liked to humiliate people in rehearsal, me most of all."
+      - "Marcus Bell has been shouting at the bank on the telephone all week."
+      - "Rosalind and Lionel smiled at each other on stage, but they never spoke offstage."
     secrets:
       - fact: "I auditioned for Lionel's role in London behind the company's back."
         reveal_if: [clue_stage_door]
@@ -102,6 +110,9 @@ suspects:
       - "The production is losing money; Lionel was the reason audiences came."
       - "The stage-door book shows who goes in and out during performances."
       - "Looking for Lionel's contract after the show, I found bank slips in his dressing-room drawer: a cash deposit every Monday."
+      - "I spent the interval in the box office counting the takings."
+      - "Lionel was demanding a higher salary for next season and threatened to leave."
+      - "Edith Crane is the most careful prop mistress I have ever employed."
     secrets:
       - fact: "The theatre is close to bankruptcy, and Lionel was insured for a large sum in the company's favour."
         reveal_if: [clue_bank_slips]
@@ -124,6 +135,8 @@ suspects:
       - "Miss Vane keeps a small tin of her father's in the trunk, with old cartridges in it."
       - "Last week Lionel showed me an old newspaper photo of a woman convicted of fraud, called Rose Varga, and laughed that she looked like Miss Vane."
       - "Lionel collected an envelope from someone every Monday; he called it his pension."
+      - "During the interval I was mending a torn hem in the wardrobe room upstairs."
+      - "Miss Vane was very quiet before Act 3 and asked me to leave her alone."
     secrets:
       - fact: "I sometimes borrow Miss Vane's jewellery from her trunk and put it back before she notices."
         reveal_if: [clue_cartridge_tin]
