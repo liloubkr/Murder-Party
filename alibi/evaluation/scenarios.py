@@ -3,19 +3,12 @@
 import logging
 from pathlib import Path
 
-import yaml
-
+from alibi.scenarios.loader import SCENARIOS_DIR, load_scenario
 from alibi.scenarios.schema import Scenario
 
 logger = logging.getLogger(__name__)
 
-SCENARIOS_DIR = Path("scenarios")
 FIXTURE_PATH = Path("tests/fixtures/scenario_minimal.yaml")
-
-
-def load_scenario(path: Path) -> Scenario:
-    """Read and validate one scenario YAML file."""
-    return Scenario.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
 
 
 def evaluation_scenarios(paths: list[Path] | None = None) -> list[Scenario]:
