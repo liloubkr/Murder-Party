@@ -9,10 +9,12 @@ from alibi.recsys.recommender import Recommendation
 from alibi.scenarios.schema import Scenario
 from alibi.storage.db import Database, ScenarioStats
 from alibi.ui.view import (
+    Nerves,
     difficulty_label,
     filter_cards,
     game_summary,
     library_cards,
+    nervousness,
     notebook_sections,
 )
 
@@ -74,6 +76,25 @@ def test_notebook_sections_and_summary(scenario: Scenario) -> None:
     assert summary.clues_found == 1 and summary.clues_total == 3 and summary.lies_broken == 1
 
 
+def test_nervousness_rises_with_broken_lies_and_shown_clues() -> None:
+    from alibi.engine.api import ClueCard, TurnResult
+
+    def turn(shown: bool = False, caught: bool = False) -> TurnResult:
+        entries = [NotebookEntry(kind="contradiction", text="lied")] if caught else []
+        card = ClueCard(id="clue_x", name="X", description="") if shown else None
+        return TurnResult(
+            suspect_id="anna", player_message="?", reply="!", source="llm",
+            shown=card, new_entries=entries,
+        )  # fmt: skip
+
+    assert nervousness([]) == Nerves(level=0.0, label="Calm")
+    assert nervousness([turn(), turn()]).label == "Calm"
+    assert nervousness([turn(shown=True)]).label == "Uneasy"
+    assert nervousness([turn(shown=True, caught=True)]).label == "Nervous"
+    cornered = nervousness([turn(shown=True, caught=True)] * 3)
+    assert cornered == Nerves(level=1.0, label="Cornered")
+
+
 @pytest.fixture
 def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db_path = tmp_path / "alibi.db"
@@ -124,6 +145,7 @@ def test_full_game_offline(offline: Path) -> None:
     bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
     assert "Shows: Locked music room" in bubbles[-2] and "Can you explain this?" in bubbles[-2]
     assert "CONTRADICTION" in bubbles[-1] and "I was not playing" in bubbles[-1]
+    assert any("Nerves: Nervous" in m.value for m in app.markdown)  # 1 lie broken + 1 shown
 
     next(b for b in app.sidebar.button if b.label.startswith("My notebook")).click().run()
     assert not app.exception

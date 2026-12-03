@@ -33,6 +33,7 @@ from alibi.ui.view import (  # noqa: E402
     filter_cards,
     game_summary,
     library_cards,
+    nervousness,
     notebook_sections,
 )
 
@@ -248,9 +249,11 @@ def play() -> None:
     suspect_id = _sidebar(scenario)
     suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
     face = _portrait(scenario, suspect_id)
-    _html(ui.suspect_badge(suspect.name, suspect.role, face))
+    turns = game.transcript(suspect_id)
+    nerves = nervousness(turns)
+    _html(ui.suspect_badge(suspect.name, suspect.role, face, ui.gauge(nerves.label, nerves.level)))
     inspector = _inspector_portrait()
-    for turn in game.transcript(suspect_id):
+    for turn in turns:
         exhibit = turn.shown.name if turn.shown else None
         _html(ui.bubble(turn.player_message, "You", inspector, mine=True, exhibit=exhibit))
         caught = any(e.kind == "contradiction" for e in turn.new_entries)

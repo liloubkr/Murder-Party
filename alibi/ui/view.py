@@ -8,13 +8,15 @@ from collections.abc import Sequence
 
 from pydantic import BaseModel
 
-from alibi.engine.api import Outcome
+from alibi.engine.api import Outcome, TurnResult
 from alibi.engine.state import Notebook, NotebookEntry
 from alibi.recsys.recommender import Recommendation
 from alibi.scenarios.schema import Scenario
 from alibi.storage.db import ScenarioStats
 
 DIFFICULTIES = ("Easy", "Medium", "Hard")
+NERVES = ("Calm", "Uneasy", "Nervous", "Cornered")
+NERVES_FULL = 6
 
 OUTCOME_HEADLINES: dict[Outcome, str] = {
     "solved": "Case closed. The culprit confesses.",
@@ -36,6 +38,13 @@ class LibraryCard(BaseModel):
     solve_rate: float | None
     recommended: bool
     reasons: list[str]
+
+
+class Nerves(BaseModel):
+    """Nervousness gauge of a suspect: `level` in [0, 1] and its label."""
+
+    level: float
+    label: str
 
 
 class GameSummary(BaseModel):
@@ -109,6 +118,20 @@ def notebook_sections(notebook: Notebook) -> dict[str, list[NotebookEntry]]:
     for entry in notebook.entries:
         sections[entry.kind].append(entry)
     return sections
+
+
+def nervousness(turns: Sequence[TurnResult]) -> Nerves:
+    """How rattled a suspect looks, from what the player has done to them.
+
+    A broken lie counts two points and each clue shown to the suspect one; the gauge is
+    full at six. Only public events are used, so the gauge never hints at how many lies
+    are left to find: an innocent shown evidence gets nervous too.
+    """
+    caught = sum(e.kind == "contradiction" for t in turns for e in t.new_entries)
+    shown = sum(t.shown is not None for t in turns)
+    points = min(2 * caught + shown, NERVES_FULL)
+    label = NERVES[0] if points == 0 else NERVES[min(3, 1 + (points - 1) // 2)]
+    return Nerves(level=points / NERVES_FULL, label=label)
 
 
 def game_summary(

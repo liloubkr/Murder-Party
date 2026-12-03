@@ -98,12 +98,21 @@ def portrait(key: str, image: Path | None = None, hat: bool = False) -> str:
     return f'<img class="alibi-portrait" src="{source}" alt="">'
 
 
-def suspect_badge(name: str, role: str, picture: str) -> str:
-    """Portrait, name and role above the conversation."""
+def suspect_badge(name: str, role: str, picture: str, extra: str = "") -> str:
+    """Portrait, name and role above the conversation; `extra` is trusted markup (a gauge)."""
     return (
         f'<div class="alibi-badge">{picture}'
         f'<div><div class="name">{escape(name)}</div>'
-        f'<div class="role">{escape(role)}</div></div></div>'
+        f'<div class="role">{escape(role)}</div>{extra}</div></div>'
+    )
+
+
+def gauge(label: str, level: float) -> str:
+    """Nervousness bar shown under the suspect's name."""
+    width = round(max(0.0, min(level, 1.0)) * 100)
+    return (
+        f'<div class="alibi-gauge"><div class="bar"><span style="width:{width}%"></span></div>'
+        f'<div class="label">Nerves: {escape(label)}</div></div>'
     )
 
 
