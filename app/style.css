@@ -137,6 +137,13 @@ div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(
   40%, 80% { transform: translateX(4px); }
 }
 
+/* Suggested questions as rounded chips */
+.st-key-suggestions button {
+  border: 1px solid var(--kraft-dark); border-radius: 1rem; padding: 0.15rem 0.8rem;
+  background: var(--paper-light); color: var(--ink);
+}
+.st-key-suggestions button:hover { background: var(--inspector); color: var(--ink); }
+
 /* Thinking indicator: three dots bouncing in turn */
 .alibi-thinking .dots i {
   display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.25rem;

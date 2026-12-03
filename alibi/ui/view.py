@@ -11,12 +11,20 @@ from pydantic import BaseModel
 from alibi.engine.api import Outcome, TurnResult
 from alibi.engine.state import Notebook, NotebookEntry
 from alibi.recsys.recommender import Recommendation
-from alibi.scenarios.schema import Scenario
+from alibi.scenarios.schema import CaseSummary, Scenario
 from alibi.storage.db import ScenarioStats
 
 DIFFICULTIES = ("Easy", "Medium", "Hard")
 NERVES = ("Calm", "Uneasy", "Nervous", "Cornered")
 NERVES_FULL = 6
+# One starter per investigative intent, so that each can trigger a canonical answer.
+STARTERS = {
+    "whereabouts": "Where were you this evening?",
+    "victim": "How well did you know {victim}?",
+    "motive": "Did anyone have a reason to want {victim} dead?",
+    "others": "Did you see anyone else this evening?",
+    "object": "Did you notice anything unusual?",
+}
 
 OUTCOME_HEADLINES: dict[Outcome, str] = {
     "solved": "Case closed. The culprit confesses.",
@@ -132,6 +140,17 @@ def nervousness(turns: Sequence[TurnResult]) -> Nerves:
     points = min(2 * caught + shown, NERVES_FULL)
     label = NERVES[0] if points == 0 else NERVES[min(3, 1 + (points - 1) // 2)]
     return Nerves(level=points / NERVES_FULL, label=label)
+
+
+def suggested_questions(case: CaseSummary, asked: Sequence[str], limit: int = 3) -> dict[str, str]:
+    """Starter questions not yet asked to this suspect, keyed by a stable slug."""
+    done = {question.strip().lower() for question in asked}
+    questions = {
+        slug: template.format(victim=case.victim, location=case.location)
+        for slug, template in STARTERS.items()
+    }
+    remaining = {slug: q for slug, q in questions.items() if q.lower() not in done}
+    return dict(list(remaining.items())[:limit])
 
 
 def game_summary(
