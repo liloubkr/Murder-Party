@@ -11,7 +11,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from alibi.agents.reply import SuspectReply
-from alibi.agents.suspect import FALLBACK_REPLY, Exchange, SuspectAgent, SuspectState
+from alibi.agents.suspect import Exchange, SuspectAgent, SuspectState
 from alibi.engine.api import (
     Accusation,
     CaseBriefing,
@@ -48,9 +48,17 @@ CORRECTIONS: dict[Rule, str] = {
     "clue": "you mentioned evidence the inspector has not found yet",
 }
 CONTRADICTION_CORRECTION = 'you contradicted something you already said or know: "{reference}"'
-# After a last contradiction, repeating the contradicted statement is consistent by
-# construction and stays in character, unlike a refusal to answer.
-REPEAT_STATEMENT_REPLY = "As I have already told you, Inspector: {reference}"
+# Shown when no reply passes the checks. They claim nothing, so they are consistent by
+# construction; several of them, so that the suspect does not sound like a machine.
+EVASIONS = (
+    "I'm sorry, Inspector, I don't know.",
+    "I couldn't say. I really couldn't.",
+    "I have no idea. You would have to ask someone else.",
+    "That, I cannot tell you, Inspector.",
+    "I... I don't remember. Tonight is all a blur.",
+    "I wish I could help you there, but I don't know.",
+    "I'm afraid I know nothing about that.",
+)
 # Shown when no provider answers: the game goes on, the player can simply ask again.
 UNAVAILABLE_REPLY = "I... I need a moment, Inspector. Ask me again in a little while."
 REPEAT_NOTE = (
@@ -106,6 +114,7 @@ class GameEngine:
         """Per-game counters: LLM calls, rejections by reason, fallbacks, guard blocks."""
         self._agents = {s.id: SuspectAgent(scenario, s.id, client) for s in scenario.suspects}
         self._transcripts: dict[str, list[TurnResult]] = {s.id: [] for s in scenario.suspects}
+        self._evasions: Counter[str] = Counter()
         for clue in scenario.clues:
             if clue.initial:
                 self.state.notebook.add_clue(clue.id, clue.name)
@@ -274,7 +283,6 @@ class GameEngine:
     def _agent_draft(self, suspect: Suspect, message: str, state: SuspectState) -> _Draft:
         """Ask the agent, regenerating with feedback when a reply is rejected."""
         correction: str | None = None
-        contradicted: str | None = None
         for attempt in range(self._max_regenerations + 1):
             try:
                 result = self._agents[suspect.id].respond(
@@ -292,11 +300,11 @@ class GameEngine:
             rejection = (
                 self._rejection(suspect, state, result.reply)
                 if result.parsed
-                else ("unparseable", UNPARSEABLE_CORRECTION, None)
+                else ("unparseable", UNPARSEABLE_CORRECTION)
             )
             if rejection is None:
                 return _Draft(result.reply.reply, result.reply.claims, "llm")
-            reason, correction, contradicted = rejection
+            reason, correction = rejection
             self.stats[f"rejected_{reason}"] += 1
             logger.warning(
                 "turn %d %s attempt %d rejected: %s",
@@ -306,16 +314,19 @@ class GameEngine:
                 correction,
             )
         self.stats["fallbacks"] += 1
-        if contradicted is not None:
-            self.stats["fallbacks_repeating"] += 1
-            reply = REPEAT_STATEMENT_REPLY.format(reference=contradicted)
-            return _Draft(reply, [contradicted], "fallback")
-        return _Draft(FALLBACK_REPLY, [], "fallback")
+        return _Draft(self._evasion(suspect), [], "fallback")
+
+    def _evasion(self, suspect: Suspect) -> str:
+        """Next evasive line for this suspect: never the same one twice in a row."""
+        count = self._evasions[suspect.id]
+        self._evasions[suspect.id] += 1
+        # The offset spreads suspects over the list so that they do not all start alike.
+        return EVASIONS[(sum(map(ord, suspect.id)) + count) % len(EVASIONS)]
 
     def _rejection(
         self, suspect: Suspect, state: SuspectState, reply: SuspectReply
-    ) -> tuple[str, str, str | None] | None:
-        """Return `(reason, correction, contradicted statement)`, or None if the reply passes."""
+    ) -> tuple[str, str] | None:
+        """Return `(reason, correction)`, or None if the reply passes."""
         violations = (
             check_output(
                 self.scenario,
@@ -329,13 +340,12 @@ class GameEngine:
             else []
         )
         if violations:
-            return "output_guard", _correction(violations), None
+            return "output_guard", _correction(violations)
         conflicts = self._consistency.check(
             suspect, state, self.state.ledger.claims_of(suspect.id), reply.claims
         )
         if conflicts:
-            reference = conflicts[0].reference
-            return "consistency", CONTRADICTION_CORRECTION.format(reference=reference), reference
+            return "consistency", CONTRADICTION_CORRECTION.format(reference=conflicts[0].reference)
         return None
 
     def _suspect_state(self, suspect: Suspect) -> SuspectState:
