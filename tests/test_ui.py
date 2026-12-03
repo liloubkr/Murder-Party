@@ -113,6 +113,7 @@ def test_full_game_offline(offline: Path) -> None:
     assert "clue_piano" in clue_ids and "clue_foxglove" in clue_ids
     bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
     assert "alibi-row left" in bubbles[-1] and "I was locking the greenhouse" in bubbles[-1]
+    assert "New evidence: Cut foxgloves" in bubbles[-1]
     assert "alibi-row right" in bubbles[-2]
     assert "Evidence collected: 4/6" in app.sidebar.get("progress")[0].proto.text
 
@@ -186,5 +187,10 @@ def test_portraits_and_bubbles(tmp_path: Path) -> None:
     left = ui.bubble("I <was> there", "Clara", drawn, mine=False)
     assert "alibi-row left" in left and "I &lt;was&gt; there" in left
     assert "alibi-row right" in ui.bubble("Where?", "You", drawn, mine=True)
+    plain = ui.bubble("No.", "Clara", drawn, mine=False)
+    assert "CONTRADICTION" not in plain and "alibi-tag" not in plain
+    caught = ui.bubble("I lied.", "Clara", drawn, False, caught=True, new_clues=["<Key>"])
+    assert "alibi-bubble caught" in caught and "CONTRADICTION" in caught
+    assert "New evidence: &lt;Key&gt;" in caught
     waiting = ui.thinking("<Clara>", drawn)
     assert "&lt;Clara&gt; is thinking" in waiting and 'class="dots"' in waiting

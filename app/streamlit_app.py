@@ -242,8 +242,8 @@ def play() -> None:
     """Interrogation: chat with the selected suspect, optionally showing a clue."""
     scenario = _scenario(st.session_state.scenario_id)
     game = _game()
-    for message in st.session_state.toasts:
-        st.toast(message)
+    for message, icon in st.session_state.toasts:
+        st.toast(message, icon=icon)
     st.session_state.toasts = []
     suspect_id = _sidebar(scenario)
     suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
@@ -252,7 +252,9 @@ def play() -> None:
     inspector = _inspector_portrait()
     for turn in game.transcript(suspect_id):
         _html(ui.bubble(turn.player_message, "You", inspector, mine=True))
-        _html(ui.bubble(turn.reply, suspect.name, face, mine=False))
+        caught = any(e.kind == "contradiction" for e in turn.new_entries)
+        found = [c.name for c in turn.new_clues]
+        _html(ui.bubble(turn.reply, suspect.name, face, False, caught, found))
     clues = {cid: scenario.clue(cid).name for cid in game.notebook().clue_ids}
     shown = st.selectbox(
         "Show a clue with your next question",
@@ -278,8 +280,11 @@ def _send(scenario: Scenario, suspect_id: str, question: str, evidence: str | No
         st.error(str(error))
         return
     _db().log_turn(st.session_state.game_id, result)
-    st.session_state.toasts = [f"New clue: {c.name}" for c in result.new_clues] + [
-        "Contradiction noted in your notebook."
+    st.session_state.toasts = [
+        (f"New evidence added to your notebook: {c.name}", ":material/search:")
+        for c in result.new_clues
+    ] + [
+        (f"{suspect.name} was caught lying. Noted in your notebook.", ":material/gavel:")
         for e in result.new_entries
         if e.kind == "contradiction"
     ]
