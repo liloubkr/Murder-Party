@@ -17,7 +17,11 @@
   --title: "Playfair Display", Georgia, serif;
 }
 
-html, body, [class*="st-"], p, li, label, input, textarea, button { font-family: var(--body); }
+html, body, p, li, label, input, textarea, button { font-family: var(--body); }
+/* Icons are ligatures of the Material Symbols font: any other font prints their names. */
+[data-testid="stIconMaterial"], span[translate="no"][class*="material"] {
+  font-family: "Material Symbols Rounded" !important;
+}
 h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); }
 
 /* Masthead */
@@ -150,10 +154,14 @@ div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(
 }
 
 /* Suggested questions as rounded chips */
+.st-key-suggestions { flex-wrap: wrap; gap: 0.4rem; }
+.st-key-suggestions > div { width: auto !important; max-width: 100%; flex: 0 1 auto; }
 .st-key-suggestions button {
+  max-width: 100%; white-space: normal; text-align: left; height: auto; min-height: 2rem;
   border: 1px solid var(--kraft-dark); border-radius: 1rem; padding: 0.15rem 0.8rem;
   background: var(--paper-light); color: var(--ink);
 }
+.st-key-suggestions button p { white-space: normal; overflow: visible; text-overflow: clip; }
 .st-key-suggestions button:hover { background: var(--inspector); color: var(--ink); }
 
 /* Thinking indicator: three dots bouncing in turn */
