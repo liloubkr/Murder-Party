@@ -26,6 +26,7 @@ from alibi.recsys.service import recommend_for, record_result  # noqa: E402
 from alibi.scenarios.loader import load_library  # noqa: E402
 from alibi.scenarios.schema import Scenario  # noqa: E402
 from alibi.storage.db import Database, Player, Rating  # noqa: E402
+from alibi.ui import html as ui  # noqa: E402
 from alibi.ui.view import (  # noqa: E402
     DIFFICULTIES,
     OUTCOME_HEADLINES,
@@ -36,6 +37,18 @@ from alibi.ui.view import (  # noqa: E402
 )
 
 NO_CLUE = "(no clue)"
+STYLE_PATH = Path(__file__).with_name("style.css")
+INSPECTOR_AVATAR = ":material/search:"
+SUSPECT_AVATAR = ":material/person:"
+
+
+def _html(fragment: str) -> None:
+    st.markdown(fragment, unsafe_allow_html=True)
+
+
+@st.cache_resource
+def _style() -> str:
+    return f"<style>{STYLE_PATH.read_text(encoding='utf-8')}</style>"
 
 
 @st.cache_resource
@@ -119,8 +132,7 @@ def _start_game(scenario_id: str) -> None:
 
 def home() -> None:
     """Player name, then the library with the recommended case first."""
-    st.title("Alibi")
-    st.caption("Interrogate the suspects, cross-check their stories, accuse with evidence.")
+    _html(ui.masthead("Interrogate the suspects, cross-check their stories, accuse with evidence."))
     # Not a widget key: Streamlit drops widget state on screens that do not render it.
     name = st.text_input("Your detective name", value=st.session_state.get("player", "")).strip()
     if not name:
@@ -144,16 +156,10 @@ def home() -> None:
     themes = themes_col.multiselect("Themes", sorted({t for s in library for t in s.themes}))
     levels = level_col.multiselect("Difficulty", DIFFICULTIES)
     hide_played = played_col.checkbox("Hide played cases")
-    for card in filter_cards(cards, themes, levels, hide_played):
-        with st.container(border=True):
-            st.subheader(("Recommended for you: " if card.recommended else "") + card.title)
-            solved = f", solved {card.solve_rate:.0%}" if card.solve_rate is not None else ""
-            st.caption(
-                f"{card.difficulty} | about {card.minutes} min | {', '.join(card.themes)} | "
-                f"{'played' if card.played else 'new'} | {card.plays} game(s){solved}"
-            )
-            if card.recommended:
-                st.markdown("\n".join(f"- {reason}" for reason in card.reasons))
+    columns = st.columns(3)
+    for index, card in enumerate(filter_cards(cards, themes, levels, hide_played)):
+        with columns[index % 3]:
+            _html(ui.case_folder(card))
             if st.button("Investigate", key=f"play-{card.scenario_id}"):
                 _start_game(card.scenario_id)
 
@@ -163,14 +169,18 @@ def briefing() -> None:
     case = _game().briefing()
     st.title(case.title)
     facts = case.case
-    st.markdown(
-        f"**Victim:** {facts.victim}  \n**Place:** {facts.location}  \n**Time:** {facts.time}"
-    )
-    st.markdown("\n".join(f"- {fact}" for fact in case.public_facts))
+    _html(ui.note("Victim:", facts.victim) + ui.note("Place:", facts.location))
+    _html(ui.note("Time:", facts.time))
+    for fact in case.public_facts:
+        _html(ui.typed(fact))
     st.subheader("Suspects")
-    st.markdown("\n".join(f"- **{s.name}**, {s.role}" for s in case.suspects))
+    columns = st.columns(len(case.suspects))
+    for column, suspect in zip(columns, case.suspects, strict=True):
+        with column:
+            _html(ui.suspect_badge(suspect.name, suspect.role))
     st.subheader("Evidence at the start")
-    st.markdown("\n".join(f"- **{c.name}**: {c.description}" for c in case.initial_clues))
+    for clue in case.initial_clues:
+        _html(ui.note(f"{clue.name}:", clue.description))
     if st.button("Start the interrogation", type="primary"):
         _go("play")
 
@@ -189,15 +199,19 @@ def _sidebar(scenario: Scenario) -> str:
             label_visibility="collapsed",
         )
         st.header("Notebook")
-        sections = notebook_sections(game.notebook())
+        notebook = game.notebook()
+        found, total = len(notebook.clue_ids), len(scenario.clues)
+        st.progress(found / total, text=f"Evidence collected: {found}/{total}")
+        sections = notebook_sections(notebook)
         for entry in sections["contradiction"]:
-            st.warning(entry.text)
+            _html(ui.note("Contradiction:", entry.text, contradiction=True))
         for entry in sections["clue"]:
             clue = scenario.clue(entry.clue_id or "")
-            st.markdown(f"**{clue.name}**: {clue.description}")
+            _html(ui.note(f"{clue.name}:", clue.description))
         if sections["statement"]:
             with st.expander(f"Statements ({len(sections['statement'])})"):
-                st.markdown("\n".join(f"- {e.text}" for e in sections["statement"]))
+                for entry in sections["statement"]:
+                    _html(ui.note(entry.text))
         if st.button("Make an accusation", type="primary"):
             _go("accuse")
     return str(suspect_id)
@@ -212,10 +226,10 @@ def play() -> None:
     st.session_state.toasts = []
     suspect_id = _sidebar(scenario)
     suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
-    st.title(f"{suspect.name}, {suspect.role}")
+    _html(ui.suspect_badge(suspect.name, suspect.role))
     for turn in game.transcript(suspect_id):
-        st.chat_message("user").write(turn.player_message)
-        st.chat_message("assistant").write(turn.reply)
+        st.chat_message("user", avatar=INSPECTOR_AVATAR).write(turn.player_message)
+        st.chat_message("assistant", avatar=SUSPECT_AVATAR).write(turn.reply)
     clues = {cid: scenario.clue(cid).name for cid in game.notebook().clue_ids}
     shown = st.selectbox(
         "Show a clue with your next question",
@@ -270,10 +284,8 @@ def debrief() -> None:
     verdict = st.session_state.verdict
     game = _game()
     scenario = _scenario(st.session_state.scenario_id)
-    headline = OUTCOME_HEADLINES[verdict.outcome]
-    {"solved": st.success, "insufficient_evidence": st.warning}.get(verdict.outcome, st.error)(
-        headline
-    )
+    _html(ui.verdict_stamp(verdict.outcome))
+    st.subheader(OUTCOME_HEADLINES[verdict.outcome])
     if verdict.confession:
         st.markdown(f"> {verdict.confession}")
     st.markdown(f"**The truth:** {verdict.truth_summary}")
@@ -326,6 +338,7 @@ SCREENS = {"home": home, "briefing": briefing, "play": play, "accuse": accuse, "
 def main() -> None:
     """Dispatch to the current screen."""
     st.set_page_config(page_title="Alibi", layout="wide")
+    _html(_style())
     st.session_state.setdefault("screen", "home")
     SCREENS[st.session_state.screen]()
 

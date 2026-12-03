@@ -97,9 +97,9 @@ def test_full_game_offline(offline: Path) -> None:
     assert app.info  # asks for a name first
 
     app.text_input[0].input("Alice").run()
-    titles = [s.value for s in app.subheader]
-    assert titles[0].startswith("Recommended for you: ")
-    assert len(titles) == 3
+    folders = [m.value for m in app.markdown if m.value.startswith('<div class="alibi-folder')]
+    assert len(folders) == 3
+    assert "RECOMMENDED" in folders[0] and "RECOMMENDED" not in folders[1]
 
     app.button(key="play-blackwood-inheritance").click().run()
     assert app.title[0].value == "The Blackwood Inheritance"
@@ -119,7 +119,8 @@ def test_full_game_offline(offline: Path) -> None:
     app.multiselect[0].set_value(["clue_piano", "clue_foxglove"])
     app.button[0].click().run()  # submit the form
     assert not app.exception
-    assert app.success[0].value.startswith("Case closed")
+    assert any("CASE CLOSED" in m.value for m in app.markdown)
+    assert app.subheader[0].value.startswith("Case closed")
 
     db = Database(offline)
     player = db.player("Alice")
@@ -131,3 +132,30 @@ def test_full_game_offline(offline: Path) -> None:
     next(b for b in app.button if b.label == "Save rating").click().run()
     assert db.game(game.id).stars == 5
     assert "Next case" in [s.value for s in app.subheader]
+
+
+def test_html_fragments_escape_text_and_pick_initials() -> None:
+    from alibi.ui import html as ui
+    from alibi.ui.view import LibraryCard
+
+    card = LibraryCard(
+        scenario_id="x",
+        title="<b>Bold</b> & Co",
+        themes=["manor"],
+        difficulty="Easy",
+        minutes=20,
+        played=False,
+        plays=0,
+        solve_rate=None,
+        recommended=True,
+        reasons=["Matches <your> level"],
+    )
+    folder = ui.case_folder(card)
+    assert "&lt;b&gt;Bold&lt;/b&gt; &amp; Co" in folder and "<b>" not in folder
+    assert "RECOMMENDED" in folder and "Matches &lt;your&gt; level" in folder
+    assert ui.initials("Agnes Hale") == "AH"
+    assert ui.initials("Sir Edmund Blackwood") == "EB"
+    assert ui.initials("Mr. Dahl") == "D"
+    assert "CASE CLOSED" in ui.verdict_stamp("solved")
+    assert "cold" in ui.verdict_stamp("wrong_suspect")
+    assert "contradiction" in ui.note("Lie:", "x", contradiction=True)

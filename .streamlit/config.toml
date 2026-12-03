@@ -1,0 +1,11 @@
+# Detective-dossier look: cream paper, kraft folders, ink, stamp red.
+[theme]
+base = "light"
+primaryColor = "#9b2c1f"
+backgroundColor = "#f4ecd8"
+secondaryBackgroundColor = "#e3cfa3"
+textColor = "#2b2118"
+font = "serif"
+
+[client]
+toolbarMode = "minimal"

@@ -1,0 +1,100 @@
+/* Detective-dossier style for the Streamlit app (colours also set in .streamlit/config.toml). */
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;800&family=Special+Elite&display=swap");
+
+:root {
+  --paper: #f4ecd8;
+  --paper-light: #fbf6ea;
+  --kraft: #e3cfa3;
+  --kraft-dark: #c9ad75;
+  --ink: #2b2118;
+  --ink-soft: #5c4a3a;
+  --stamp: #9b2c1f;
+  --type: "Special Elite", "Courier New", monospace;
+  --title: "Playfair Display", Georgia, serif;
+}
+
+h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); letter-spacing: 0.01em; }
+
+/* Masthead */
+.alibi-masthead { border-bottom: 3px double var(--ink); margin-bottom: 1.2rem; padding-bottom: 0.4rem; }
+.alibi-masthead .name { font-family: var(--title); font-weight: 800; font-size: 3rem; line-height: 1; }
+.alibi-masthead .tagline { font-family: var(--type); color: var(--ink-soft); }
+
+/* Case folders in the library */
+.alibi-folder {
+  position: relative;
+  background: var(--kraft);
+  border: 1px solid var(--kraft-dark);
+  border-radius: 0 6px 6px 6px;
+  padding: 1.1rem 1rem 0.8rem;
+  margin-top: 1.1rem;
+  box-shadow: 2px 3px 0 rgba(43, 33, 24, 0.15);
+  min-height: 11rem;
+}
+.alibi-folder::before {
+  content: "CASE FILE";
+  position: absolute;
+  top: -1.05rem;
+  left: -1px;
+  background: var(--kraft);
+  border: 1px solid var(--kraft-dark);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  padding: 0.05rem 0.8rem;
+  font-family: var(--type);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+.alibi-folder .title { font-family: var(--title); font-weight: 600; font-size: 1.35rem; color: var(--ink); }
+.alibi-folder .meta { font-family: var(--type); font-size: 0.85rem; color: var(--ink-soft); margin: 0.3rem 0; }
+.alibi-folder .reasons { font-size: 0.9rem; margin-top: 0.4rem; }
+.alibi-folder .reasons li { margin: 0; }
+
+/* Rubber stamps */
+.alibi-stamp {
+  display: inline-block;
+  font-family: var(--type);
+  color: var(--stamp);
+  border: 2px solid var(--stamp);
+  border-radius: 4px;
+  padding: 0.05rem 0.5rem;
+  transform: rotate(-4deg);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  opacity: 0.85;
+}
+.alibi-folder .alibi-stamp { position: absolute; top: 0.6rem; right: 0.8rem; }
+.alibi-stamp.big { font-size: 2.2rem; padding: 0.2rem 1rem; border-width: 4px; margin: 0.6rem 0 1rem; }
+.alibi-stamp.cold { color: var(--ink-soft); border-color: var(--ink-soft); }
+
+/* Suspect badge */
+.alibi-badge { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.6rem; }
+.alibi-badge .portrait {
+  width: 3.4rem; height: 3.4rem; border-radius: 50%;
+  background: var(--paper-light); border: 2px solid var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--title); font-weight: 800; font-size: 1.3rem; color: var(--ink);
+}
+.alibi-badge .name { font-family: var(--title); font-weight: 600; font-size: 1.6rem; line-height: 1.1; }
+.alibi-badge .role { font-family: var(--type); color: var(--ink-soft); }
+
+/* Notebook notes */
+.alibi-note {
+  background: var(--paper-light);
+  border-left: 4px solid var(--kraft-dark);
+  padding: 0.4rem 0.6rem;
+  margin: 0.4rem 0;
+  font-family: var(--type);
+  font-size: 0.85rem;
+  box-shadow: 1px 1px 0 rgba(43, 33, 24, 0.12);
+}
+.alibi-note .label { font-weight: bold; color: var(--ink); }
+.alibi-note.contradiction { border-left-color: var(--stamp); }
+.alibi-note.contradiction .label { color: var(--stamp); }
+
+/* Typewritten chat replies and briefing facts */
+[data-testid="stChatMessage"] { background: var(--paper-light); border: 1px solid var(--kraft); }
+.alibi-typed { font-family: var(--type); }
+
+/* Sidebar as a kraft folder */
+section[data-testid="stSidebar"] { background: var(--kraft); }
