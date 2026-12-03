@@ -53,7 +53,7 @@ decides the verdict from the cited clues, never the LLM.
 | `data/` | Labelled intents, NLI pairs, attacks, stability questions |
 | `eval/` | Training and evaluation scripts; results in `eval/results/` (not versioned) |
 | `models/` | Trained intent classifier (not versioned, rebuilt by `eval/train_intent.py`) |
-| `.github/workflows/` | CI (lint and tests) and deployment to Hugging Face Spaces |
+| `.github/workflows/` | CI: lint and tests on every pull request |
 
 ## Contracts between modules
 
@@ -107,5 +107,5 @@ claims with a time, another person's name or a clue already found.
 | `docs/intent.md` | Intent classifier: data, protocol, results |
 | `docs/recsys.md` | Recommender and its simulation |
 | `docs/evaluation.md` | Attack battery, stability test, detective agent |
-| `docs/deploy.md` | Hugging Face Spaces demo |
+| `docs/deploy.md` | Online demo on Streamlit Community Cloud |
 | `docs/discord.md` | Discord bot |

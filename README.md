@@ -65,8 +65,8 @@ To play on Discord instead, see `docs/discord.md` (`python app/discord_bot.py`).
 
 ## Online demo
 
-The app can be published on a free Hugging Face Space by a GitHub workflow; see
-`docs/deploy.md` for the one-time setup.
+The app is published on Streamlit Community Cloud, which redeploys it whenever `main`
+moves; see `docs/deploy.md` for the one-time setup.
 
 ## Before a demo
 
