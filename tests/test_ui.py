@@ -186,3 +186,5 @@ def test_portraits_and_bubbles(tmp_path: Path) -> None:
     left = ui.bubble("I <was> there", "Clara", drawn, mine=False)
     assert "alibi-row left" in left and "I &lt;was&gt; there" in left
     assert "alibi-row right" in ui.bubble("Where?", "You", drawn, mine=True)
+    waiting = ui.thinking("<Clara>", drawn)
+    assert "&lt;Clara&gt; is thinking" in waiting and 'class="dots"' in waiting

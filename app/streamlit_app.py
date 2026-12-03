@@ -260,11 +260,21 @@ def play() -> None:
         format_func=lambda cid: clues.get(cid, cid),
     )
     question = st.chat_input(f"Ask {suspect.name} a question")
-    if not question:
-        return
+    if question:
+        _send(scenario, suspect_id, question, None if shown == NO_CLUE else shown)
+
+
+def _send(scenario: Scenario, suspect_id: str, question: str, evidence: str | None) -> None:
+    """Show the question at once and a thinking indicator while the suspect answers."""
+    suspect = scenario.suspect(suspect_id)
+    _html(ui.bubble(question, "You", _inspector_portrait(), mine=True))
+    thinking = st.empty()
+    with thinking:
+        _html(ui.thinking(suspect.name, _portrait(scenario, suspect_id)))
     try:
-        result = game.ask(suspect_id, question, evidence=None if shown == NO_CLUE else shown)
+        result = _game().ask(suspect_id, question, evidence=evidence)
     except ValueError as error:
+        thinking.empty()
         st.error(str(error))
         return
     _db().log_turn(st.session_state.game_id, result)

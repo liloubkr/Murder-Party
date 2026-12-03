@@ -115,6 +115,15 @@ def bubble(text: str, speaker: str, picture: str, mine: bool) -> str:
     )
 
 
+def thinking(name: str, picture: str) -> str:
+    """Placeholder bubble with animated dots while the suspect's reply is generated."""
+    return (
+        f'<div class="alibi-row left">{picture}<div class="alibi-bubble alibi-thinking">'
+        f'<div class="speaker">{escape(name)} is thinking</div>'
+        '<span class="dots"><i></i><i></i><i></i></span></div></div>'
+    )
+
+
 def note(label: str, text: str = "", contradiction: bool = False) -> str:
     """A notebook line: clue, statement or contradiction."""
     kind = " contradiction" if contradiction else ""
