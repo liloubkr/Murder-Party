@@ -5,7 +5,9 @@ import logging
 from alibi.config import Settings, get_settings
 from alibi.engine.consistency import ConsistencyChecker
 from alibi.engine.game import GameEngine
+from alibi.llm.base import ChatClient
 from alibi.llm.client import build_client
+from alibi.llm.fake import FakeChatClient
 from alibi.nlu.base import ContradictionDetector, IntentClassifier
 from alibi.scenarios.schema import Scenario
 
@@ -28,7 +30,7 @@ def create_game(
         detector: Contradiction detector; the NLI model from the settings when omitted.
 
     Raises:
-        ValueError: If the provider's model or API key is not configured.
+        ValueError: If the provider's model or API key is not configured (unless offline).
     """
     settings = settings or get_settings()
     if classifier is None:
@@ -40,11 +42,19 @@ def create_game(
         detector = NLIContradictionDetector(settings.nli_model)
     return GameEngine(
         scenario,
-        build_client(settings),
+        _chat_client(settings),
         classifier=classifier,
         max_regenerations=settings.max_regenerations,
         consistency=ConsistencyChecker(detector, settings.nli_threshold),
     )
+
+
+def _chat_client(settings: Settings) -> ChatClient:
+    """The configured provider, or a fixed-reply client in offline mode (no LLM, no key)."""
+    if settings.offline:
+        logger.warning("offline mode: suspects give a fixed reply outside canonical answers")
+        return FakeChatClient()
+    return build_client(settings)
 
 
 def load_intent_classifier(settings: Settings) -> IntentClassifier | None:

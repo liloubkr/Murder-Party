@@ -6,8 +6,6 @@ evidence. Each suspect is an LLM agent that only knows its own truth; confession
 forbidden reveals are controlled by the game engine, not by the model. After each case, a
 recommender suggests the next scenario matched to your skill and tastes.
 
-> Status: under construction.
-
 ## Requirements
 
 - Python 3.11
@@ -40,11 +38,27 @@ cp .env.example .env   # then fill in the values
 | `DB_PATH` | SQLite database file |
 | `INTENT_MODEL_PATH` | Trained intent classifier, built by `python eval/train_intent.py` (keyword baseline if missing) |
 | `NLI_ENABLED` | Contradiction check of new claims (default `on`; the model is downloaded once, about 0.7 GB) |
+| `OFFLINE` | `on`: no LLM call, suspects give a fixed reply outside canonical answers (UI work without quota) |
 | `NLI_MODEL` / `NLI_THRESHOLD` | NLI cross-encoder and contradiction threshold, chosen by `eval/tune_nli.py` |
 
 ## Usage
 
-Coming soon.
+```bash
+python eval/train_intent.py        # once: builds the intent classifier (about a minute, CPU)
+streamlit run app/streamlit_app.py
+```
+
+Enter a detective name, pick a case (the recommended one comes first), read the briefing,
+then question the suspects: choose one in the sidebar and type your questions. Select a clue
+under the chat to show it with your next question; the right clue can break a lie. Your
+notebook (sidebar) keeps the clues, the key statements and the contradictions. When you are
+ready, make an accusation: name the culprit and cite the clues that prove it. The debrief
+tells the truth, updates your rating and recommends the next case.
+
+To try the interface without any LLM call, set `OFFLINE=on` (and `NLI_ENABLED=off` to skip
+the NLI model download): suspects then give a fixed reply outside the canonical answers.
+
+Game data stays local in `DB_PATH` (SQLite).
 
 ## Before a demo
 
