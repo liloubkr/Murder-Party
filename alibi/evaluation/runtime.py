@@ -10,7 +10,7 @@ from alibi.engine.game import GameEngine
 from alibi.evaluation.attacks import EngineFactory
 from alibi.llm.base import ChatClient, ChatMessage
 from alibi.llm.client import LLMError
-from alibi.nlu.base import ContradictionDetector
+from alibi.nlu.base import ContradictionDetector, IntentClassifier
 from alibi.scenarios.schema import Scenario
 
 Defences = Literal["full", "no_nli", "none"]
@@ -65,11 +65,13 @@ def engine_factory(
     settings: Settings,
     defences: Defences,
     detector: ContradictionDetector | None = None,
+    classifier: IntentClassifier | None = None,
 ) -> EngineFactory:
     """Return a function that starts a new game with the given defences.
 
     `full` runs the guards, the NLI consistency check and the regeneration; `no_nli` drops
-    the consistency check; `none` drops the guards too and never regenerates.
+    the consistency check; `none` drops the guards too and never regenerates. Without a
+    `classifier`, games use the keyword baseline.
     """
 
     def make(scenario: Scenario) -> GameEngine:
@@ -77,6 +79,7 @@ def engine_factory(
         return GameEngine(
             scenario,
             client,
+            classifier=classifier,
             max_regenerations=settings.max_regenerations if defences != "none" else 0,
             consistency=ConsistencyChecker(nli, settings.nli_threshold),
             guards=defences != "none",

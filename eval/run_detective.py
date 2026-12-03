@@ -16,6 +16,7 @@ import logging
 from pathlib import Path
 
 from alibi.config import get_settings
+from alibi.engine.factory import load_intent_classifier
 from alibi.evaluation.detective import (
     DEFAULT_MAX_QUESTIONS,
     DetectiveAgent,
@@ -51,7 +52,8 @@ def main() -> None:
 
     settings = get_settings().model_copy(update={"llm_cache": False})
     client = ThrottledClient(build_client(settings), args.min_interval)
-    make = engine_factory(client, settings, "full", NLIContradictionDetector(settings.nli_model))
+    nli = NLIContradictionDetector(settings.nli_model)
+    make = engine_factory(client, settings, "full", nli, load_intent_classifier(settings))
     agent = DetectiveAgent(client, args.max_questions)
     scenarios = evaluation_scenarios(args.scenarios)
     culprits = {s.id: s.truth.culprit for s in scenarios}

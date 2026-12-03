@@ -1,0 +1,62 @@
+# Hard test set: real questions asked by the detective agent in game transcripts
+# (eval/results/detective.json), labelled by hand. Never used for training.
+# They are longer than the training examples and often mix two topics; the label is the
+# question actually asked.
+
+whereabouts:
+  - "Hugo, where were you at 22:30 on the night Sir Edmund died?"
+  - "Clara, where were you at 22:30 on the night Sir Edmund died?"
+  - "Tom, what were you doing around 22:30 on the night Sir Edmund died?"
+  - "Clara, did you leave the music room before 22:45 to visit the study or the second floor?"
+  - "Daniel, where were you during the interval and Act 3?"
+  - "Ms. Weil, why are you refusing to answer? Where were you at midnight?"
+  - "Mr. Dahl, where were you on the train around 01:30?"
+  - "Daniel, what were you doing right before Act 3 started?"
+  - "Ms. Moreau, where were you on the night train around 01:30 and did you notice anything unusual in sleeping car 3?"
+  - "Mr. Pratt, where were you at 22:15 when Clara claims Sir Edmund wasn't in his study?"
+  - "Mr. Dahl, since you dined with Lang, did you visit his compartment after dinner?"
+
+alibi_other:
+  - "Did you hear or see anyone else on the second floor around 22:30?"
+  - "Clara, did anyone visit the second floor or your corridor around 22:30?"
+  - "Hugo, was Clara in her quarters or wandering the second floor at 22:30?"
+  - "Hugo, did you see Clara come up to the second floor after 22:45?"
+  - "Agnes, did you see anyone near the study or handling the brandy decanter around 22:30?"
+  - "Agnes, did you see Clara or Hugo near the study around 22:30?"
+  - "Ivy, did you see anyone near the prop table by the wings during the interval?"
+  - "Edith, who had access to the prop table by the wings where the pistol was kept during the interval?"
+  - "Mr. Brandt, did you see Ms. Weil step off the train at Linz during your watch?"
+  - "Mr. Brandt, did Ms. Weil leave the sleeping car at Linz to buy cigarettes?"
+  - "Ms. Moreau, did you see who made those quick light steps towards the washroom at a quarter to one?"
+  - "Marcus, did you see anyone else besides Daniel near the stage door or backstage during the interval?"
+  - "Daniel, did you see anyone else backstage or near the prop table when you returned at 21:28?"
+
+object_evidence:
+  - "Hugo, what do you know about the brandy decanter in the study?"
+  - "Edith, whose signature was the new one in the log when you returned from your tea break?"
+  - "Edith, please show me the props log entry for that night."
+  - "Marcus, please show me the stage-door book entry where Daniel went out."
+  - "Tom, did anyone else have access to your secateurs or the greenhouse tonight?"
+  - "Rosalind, you fired the pistol during the duel scene at 21:50. Where did you get the prop pistol?"
+  - "Mr. Dahl, how do you explain this bloodied letter opener found near the washroom?"
+  - "Clara, did you touch the brandy decanter or go into the study after playing the piano?"
+
+relationship_to_victim:
+  - "Ms. Weil, what was your relationship with Viktor Lang?"
+  - "Mr. Dahl, what is your relationship with Viktor Lang?"
+  - "Ivy, how did Lionel treat the people who worked with him?"
+
+motive:
+  - "Mr. Dahl, did you have any business disputes or arguments with Viktor Lang over any paintings?"
+  - "Hugo, since foxglove poison was cut from the greenhouse, did anyone have a reason to add it to Sir Edmund's brandy?"
+  - "Rosalind, Ivy says Lionel had something on you. Was he blackmailing you?"
+
+accusation:
+  - "Daniel, did you take the pistol from the prop table and tamper with it during the interval?"
+  - "Rosalind, if you only wanted to feel the pistol's weight, why did you swap the blank with a live round?"
+  - "Ms. Weil, you stabbed Lang during the Linz stop, didn't you?"
+
+other:
+  - "Hugo, why are you hesitant to say who was on the second floor at 22:30?"
+  - "Mr. Dahl, why are you persistently refusing to answer about your whereabouts?"
+  - "Daniel, why are you refusing to answer if you saw anyone near the prop table during the interval?"
