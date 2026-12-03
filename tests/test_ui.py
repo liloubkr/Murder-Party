@@ -9,6 +9,7 @@ from alibi.recsys.recommender import Recommendation
 from alibi.scenarios.schema import Scenario
 from alibi.storage.db import Database, ScenarioStats
 from alibi.ui.view import (
+    STARTERS,
     Nerves,
     difficulty_label,
     filter_cards,
@@ -16,6 +17,7 @@ from alibi.ui.view import (
     library_cards,
     nervousness,
     notebook_sections,
+    suggested_questions,
 )
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
@@ -95,6 +97,15 @@ def test_nervousness_rises_with_broken_lies_and_shown_clues() -> None:
     assert cornered == Nerves(level=1.0, label="Cornered")
 
 
+def test_suggested_questions_skip_those_already_asked(scenario: Scenario) -> None:
+    first = suggested_questions(scenario.case, [])
+    assert list(first) == ["whereabouts", "victim", "motive"]
+    assert scenario.case.victim in first["victim"]
+    later = suggested_questions(scenario.case, ["  where were you this evening? "])
+    assert list(later) == ["victim", "motive", "others"]
+    assert suggested_questions(scenario.case, [], limit=10).keys() == STARTERS.keys()
+
+
 @pytest.fixture
 def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db_path = tmp_path / "alibi.db"
@@ -127,7 +138,9 @@ def test_full_game_offline(offline: Path) -> None:
     app.button[0].click().run()  # start the interrogation
 
     # Keyword routing serves the canonical answers that reveal both required clues.
-    ask(app, "agnes", "Where were you this evening?")
+    app.sidebar.radio[0].set_value("agnes").run()
+    app.button(key="suggest-whereabouts").click().run()  # "Where were you this evening?"
+    assert "suggest-whereabouts" not in [b.key for b in app.button]
     ask(app, "tom", "Where were you at half past ten?")
     assert not app.exception
     clue_ids = app.session_state["game"].notebook().clue_ids

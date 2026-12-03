@@ -35,6 +35,7 @@ from alibi.ui.view import (  # noqa: E402
     library_cards,
     nervousness,
     notebook_sections,
+    suggested_questions,
 )
 
 DEFAULT_REMARK = "Can you explain this?"
@@ -259,12 +260,26 @@ def play() -> None:
         caught = any(e.kind == "contradiction" for e in turn.new_entries)
         found = [c.name for c in turn.new_clues]
         _html(ui.bubble(turn.reply, suspect.name, face, False, caught, found))
+    suggestion = _suggestions(scenario, [t.player_message for t in turns])
     shown = _evidence_picker(scenario, suspect.name)
     question = st.chat_input(f"Ask {suspect.name} a question")
     if shown:
         _send(scenario, suspect_id, *shown)
-    elif question:
-        _send(scenario, suspect_id, question)
+    elif suggestion or question:
+        _send(scenario, suspect_id, suggestion or question or "")
+
+
+def _suggestions(scenario: Scenario, asked: list[str]) -> str | None:
+    """Starter questions as buttons; return the one clicked."""
+    questions = suggested_questions(scenario.case, asked)
+    if not questions:
+        return None
+    clicked = None
+    with st.container(key="suggestions", horizontal=True):
+        for slug, text in questions.items():
+            if st.button(text, key=f"suggest-{slug}", type="tertiary"):
+                clicked = text
+    return clicked
 
 
 def _evidence_picker(scenario: Scenario, name: str) -> tuple[str, str] | None:
