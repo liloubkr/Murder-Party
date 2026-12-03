@@ -100,6 +100,18 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); }
 .alibi-bubble .speaker { font-size: 0.72rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 0.15rem; }
 .alibi-row.right .speaker { text-align: right; }
 
+/* Thinking indicator: three dots bouncing in turn */
+.alibi-thinking .dots i {
+  display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.25rem;
+  border-radius: 50%; background: var(--ink-soft); animation: alibi-bounce 1.2s infinite ease-in-out;
+}
+.alibi-thinking .dots i:nth-child(2) { animation-delay: 0.15s; }
+.alibi-thinking .dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes alibi-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-0.3rem); opacity: 1; }
+}
+
 /* Notebook cover in the sidebar: a leather book */
 .st-key-notebook-cover button {
   width: 100%;
