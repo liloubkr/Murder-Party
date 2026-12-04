@@ -264,6 +264,8 @@ def test_full_game_offline(offline: Path) -> None:
     player = db.player("Alice")
     [game] = db.history(player.id)
     assert game.outcome == "solved" and game.questions == 3 and game.clues_found == 4
+    assert game.score == 1000 + 4 * 30 + 100 - 100 and game.hints == 1  # one sergeant hint
+    assert any("alibi-leaderboard" in m.value and "Alice" in m.value for m in app.markdown)
     assert player.rating is not None and player.rating > 1000
 
     app.feedback[0].set_value(4).run()
@@ -336,3 +338,21 @@ def test_portraits_and_bubbles(tmp_path: Path) -> None:
         ui.chip_style("talk-x", "javascript:alert(1)", "#000")
     waiting = ui.thinking("<Clara>", drawn)
     assert "&lt;Clara&gt; is thinking" in waiting and 'class="dots"' in waiting
+
+
+def test_game_score_rewards_work_and_charges_help(scenario: Scenario) -> None:
+    from alibi.ui.view import GameSummary, game_score
+
+    def summary(questions: int, clues: int, lies: int) -> GameSummary:
+        return GameSummary(
+            questions=questions,
+            clues_found=clues,
+            clues_total=6,
+            lies_broken=lies,
+            suspects_questioned=3,
+        )
+
+    assert game_score("solved", summary(10, 4, 1), hints=0) == 1000 + 120 + 100
+    assert game_score("solved", summary(20, 4, 1), hints=2) == 1220 - 50 - 200
+    assert game_score("insufficient_evidence", summary(5, 2, 0), hints=0) == 460
+    assert game_score("wrong_suspect", summary(60, 0, 0), hints=5) == 0

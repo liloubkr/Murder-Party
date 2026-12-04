@@ -38,6 +38,7 @@ from alibi.ui.view import (  # noqa: E402
     chip_label,
     detective_rank,
     filter_cards,
+    game_score,
     game_summary,
     library_cards,
     notebook_sections,
@@ -192,6 +193,11 @@ def home() -> None:
             _html(ui.case_folder(card))
             if st.button("Investigate", key=f"play-{card.scenario_id}"):
                 _start_game(card.scenario_id)
+    st.subheader("Leaderboards")
+    tabs = st.tabs([s.title for s in library])
+    for tab, scenario in zip(tabs, library, strict=True):
+        with tab:
+            _html(ui.leaderboard(db.leaderboard(scenario.id), highlight=player.name))
 
 
 def briefing() -> None:
@@ -468,7 +474,14 @@ def accuse() -> None:
     with st.spinner("The room falls silent..."):
         verdict = game.accuse(Accusation(suspect_id=str(accused), evidence=evidence))
     db = _db()
-    db.finish_game(st.session_state.game_id, verdict, len(game.notebook().clue_ids))
+    notebook = game.notebook()
+    summary = game_summary(
+        notebook, scenario, {s.id: len(game.transcript(s.id)) for s in scenario.suspects}
+    )
+    hints = len(st.session_state.hints)
+    score = game_score(verdict.outcome, summary, hints)
+    db.finish_game(st.session_state.game_id, verdict, len(notebook.clue_ids), score, hints)
+    st.session_state.score = score
     player = _player()
     before = player.rating or PLAYER_START
     after, _ = record_result(db, player, scenario, verdict.outcome)
@@ -491,17 +504,20 @@ def debrief() -> None:
     summary = game_summary(
         game.notebook(), scenario, {s.id: len(game.transcript(s.id)) for s in scenario.suspects}
     )
-    cols = st.columns(4)
-    cols[0].metric("Questions", summary.questions)
-    cols[1].metric("Clues found", f"{summary.clues_found}/{summary.clues_total}")
-    cols[2].metric("Lies broken", summary.lies_broken)
+    cols = st.columns(5)
+    cols[0].metric("Score", st.session_state.score)
+    cols[1].metric("Questions", summary.questions)
+    cols[2].metric("Clues found", f"{summary.clues_found}/{summary.clues_total}")
+    cols[3].metric("Lies broken", summary.lies_broken)
     player = _player()
     rating = player.rating or PLAYER_START
     change = st.session_state.rating_change
-    cols[3].metric("Rating", f"{rating:.0f}", f"{change:+.0f}")
+    cols[4].metric("Rating", f"{rating:.0f}", f"{change:+.0f}")
     rank = detective_rank(rating)
     promoted = rank.title != detective_rank(rating - change).title
     _html(ui.rank_badge(player.name, rank, rating, promoted=promoted))
+    st.subheader("Leaderboard")
+    _html(ui.leaderboard(_db().leaderboard(scenario.id), highlight=player.name))
     _rating_form()
     _next_case()
 
