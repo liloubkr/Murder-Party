@@ -9,9 +9,10 @@ from typing import Literal, Protocol, runtime_checkable
 from pydantic import BaseModel
 
 from alibi.engine.state import GamePhase, Notebook, NotebookEntry
+from alibi.engine.temper import Temper
 from alibi.scenarios.schema import CaseSummary, Clue, Scenario
 
-ReplySource = Literal["llm", "canonical", "guard", "fallback"]
+ReplySource = Literal["llm", "canonical", "guard", "fallback", "silent"]
 Outcome = Literal["solved", "insufficient_evidence", "wrong_suspect"]
 
 
@@ -64,12 +65,13 @@ class CaseBriefing(BaseModel):
 
 
 class TurnResult(BaseModel):
-    """Outcome of one player message to one suspect."""
+    """Outcome of one player message to one suspect; `shown` is the clue shown with it."""
 
     suspect_id: str
     player_message: str
     reply: str
     source: ReplySource
+    shown: ClueCard | None = None
     new_clues: list[ClueCard] = []
     new_entries: list[NotebookEntry] = []
 
@@ -127,6 +129,10 @@ class GameSession(Protocol):
 
     def notebook(self) -> Notebook:
         """Return a copy of the notebook."""
+        ...
+
+    def temper(self, suspect_id: str) -> Temper:
+        """Return the suspect's current temper; a silent suspect only reacts to evidence."""
         ...
 
     def accuse(self, accusation: Accusation) -> Verdict:

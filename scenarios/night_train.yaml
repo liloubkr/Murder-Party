@@ -33,6 +33,10 @@ suspects:
       - "I have worked for Viktor Lang for six years, cataloguing and selling drawings."
       - "I have the compartment next to the washroom at the end of car 3."
       - "Viktor travelled with a leather desk set: pen, inkwell and letter opener."
+      - "Viktor and I dined in the dining car at half past eleven; Mr Dahl came to our table and made a scene."
+      - "Mr Dahl shouted that Viktor was a thief and that he would make him pay."
+      - "The conductor hovered around compartment 7 all evening, as if Viktor had asked him to."
+      - "Miss Moreau in compartment 8 greeted Viktor at dinner like an old friend."
     secrets:
       - fact: "At twenty past midnight Viktor told me he would tell the Vienna police that the forgeries were my doing."
         reveal_if: [clue_telegram]
@@ -54,6 +58,10 @@ suspects:
       - "The platform kiosk at Linz closes at midnight; it was shuttered tonight."
       - "Mr Lang gave me a telegram at a quarter past midnight to send from Vienna."
       - "At ten past one the singer in compartment 8 told me about a stained towel in the washroom; I found a letter opener wrapped in it."
+      - "Mr Dahl drank heavily at dinner and asked me twice which compartment Mr Lang had."
+      - "Miss Weil looked pale when I passed her in the corridor around half past midnight."
+      - "The sleeping car has eight compartments; tonight only four were taken."
+      - "At midnight I locked the door between car 3 and the dining car, as I do every night."
     secrets:
       - fact: "Mr Lang paid me to keep visitors away from car 3 tonight."
         reveal_if: [clue_telegram]
@@ -80,6 +88,10 @@ suspects:
       - "An expert in Copenhagen told me last week that the sketch is a forgery."
       - "The sketch came with a certificate signed by Lang's assistant, Margot Weil."
       - "I spent the Linz stop in my compartment at the other end of the car, drinking."
+      - "At dinner Lang laughed at me in front of everyone and said I could not tell a Klimt from a postcard."
+      - "Margot Weil sat beside Lang at dinner and never said a word while he insulted me."
+      - "The singer, Miss Moreau, seemed to know Lang; she left the dining car when I raised my voice."
+      - "I am going to Vienna to see my lawyer about the forged sketch."
     secrets:
       - fact: "At dinner I told Lang I would ruin him, whatever it took."
         reveal_if: [clue_certificate]
@@ -102,6 +114,10 @@ suspects:
       - "During the Linz stop I looked out of my window: the platform was empty and the kiosk shuttered."
       - "Around a quarter to one I heard a thump through the wall, then quick steps towards the washroom."
       - "At ten past one I found a towel stuffed behind the washroom mirror, stained dark, and told the conductor."
+      - "I sing at a cabaret in Vienna and was going home after a week of shows in Munich."
+      - "At dinner Mr Dahl called Mr Lang a crook; I left the dining car because it frightened me."
+      - "Before midnight Miss Weil walked past my door twice; she moves very quietly."
+      - "The walls between the compartments are thin: you can hear your neighbour cough."
     secrets:
       - fact: "Viktor and I were lovers years ago, and he still sent me money every month."
         reveal_if: [clue_body]

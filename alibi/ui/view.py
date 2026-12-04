@@ -11,10 +11,34 @@ from pydantic import BaseModel
 from alibi.engine.api import Outcome
 from alibi.engine.state import Notebook, NotebookEntry
 from alibi.recsys.recommender import Recommendation
-from alibi.scenarios.schema import Scenario
+from alibi.scenarios.schema import CaseSummary, Scenario
 from alibi.storage.db import ScenarioStats
 
 DIFFICULTIES = ("Easy", "Medium", "Hard")
+MARKS = ("Suspicious", "Unsure", "Cleared")
+SCORE_BASE: dict[Outcome, int] = {
+    "solved": 1000,
+    "insufficient_evidence": 400,
+    "wrong_suspect": 100,
+}
+FREE_QUESTIONS = 15
+# Rating floors of each rank: one rank every 100 Elo points around the 1000 start.
+RANK_STEP = 100
+RANKS = (
+    (0, "Rookie"),
+    (950, "Constable"),
+    (1050, "Detective"),
+    (1150, "Inspector"),
+    (1250, "Chief Inspector"),
+)
+# One starter per investigative intent, so that each can trigger a canonical answer.
+STARTERS = {
+    "whereabouts": "Where were you this evening?",
+    "victim": "How well did you know {victim}?",
+    "motive": "Did anyone have a reason to want {victim} dead?",
+    "others": "Did you see anyone else this evening?",
+    "object": "Did you notice anything unusual?",
+}
 
 OUTCOME_HEADLINES: dict[Outcome, str] = {
     "solved": "Case closed. The culprit confesses.",
@@ -38,6 +62,16 @@ class LibraryCard(BaseModel):
     reasons: list[str]
 
 
+class SuspectNotes(BaseModel):
+    """Notebook entries of one suspect, for the notes tab."""
+
+    suspect_id: str
+    name: str
+    role: str
+    statements: list[str]
+    contradictions: list[str]
+
+
 class GameSummary(BaseModel):
     """Figures shown on the debrief screen."""
 
@@ -46,6 +80,51 @@ class GameSummary(BaseModel):
     clues_total: int
     lies_broken: int
     suspects_questioned: int
+
+
+class Rank(BaseModel):
+    """Detective rank for a rating, with the progress towards the next one."""
+
+    title: str
+    next_title: str | None
+    points_to_next: float | None
+    progress: float
+
+
+def detective_rank(rating: float) -> Rank:
+    """Rank title from the player's Elo rating (start 1000 = Constable)."""
+    index = max(i for i, (floor, _) in enumerate(RANKS) if rating >= floor or i == 0)
+    floor, title = RANKS[index]
+    if index + 1 == len(RANKS):
+        return Rank(title=title, next_title=None, points_to_next=None, progress=1.0)
+    ceiling, next_title = RANKS[index + 1]
+    start = floor if index else ceiling - RANK_STEP
+    progress = max(0.0, min(1.0, (rating - start) / (ceiling - start)))
+    return Rank(
+        title=title, next_title=next_title, points_to_next=ceiling - rating, progress=progress
+    )
+
+
+def game_score(outcome: Outcome, summary: GameSummary, hints: int) -> int:
+    """Points for one game: the verdict first, then good detective work, minus help.
+
+    Solved 1000, right suspect without enough evidence 400, wrong suspect 100; +30 per
+    clue found, +100 per lie broken; -10 per question beyond 15, -100 per hint. Never
+    below zero.
+    """
+    score = (
+        SCORE_BASE[outcome]
+        + 30 * summary.clues_found
+        + 100 * summary.lies_broken
+        - 10 * max(0, summary.questions - FREE_QUESTIONS)
+        - 100 * hints
+    )
+    return max(0, score)
+
+
+def chip_label(name: str, mark: str | None) -> str:
+    """Label of a suspect's portrait chip, with the player's verdict when there is one."""
+    return f"{name} · {mark.lower()}" if mark in MARKS else name
 
 
 def difficulty_label(prior: float) -> str:
@@ -99,6 +178,31 @@ def filter_cards(
     ]
 
 
+def statements_by_suspect(notebook: Notebook, scenario: Scenario) -> list[SuspectNotes]:
+    """What each suspect said and where they were caught lying, in scenario order.
+
+    Statement entries are stored as "Name: claim"; the name is dropped since the group
+    already shows it. Suspects with nothing noted are left out.
+    """
+    groups = []
+    for suspect in scenario.suspects:
+        mine = [e for e in notebook.entries if e.suspect_id == suspect.id]
+        prefix = f"{suspect.name}: "
+        statements = [e.text.removeprefix(prefix) for e in mine if e.kind == "statement"]
+        caught = [e.text for e in mine if e.kind == "contradiction"]
+        if statements or caught:
+            groups.append(
+                SuspectNotes(
+                    suspect_id=suspect.id,
+                    name=suspect.name,
+                    role=suspect.role,
+                    statements=statements,
+                    contradictions=caught,
+                )
+            )
+    return groups
+
+
 def notebook_sections(notebook: Notebook) -> dict[str, list[NotebookEntry]]:
     """Group notebook entries for display: contradictions first, then clues, then statements."""
     sections: dict[str, list[NotebookEntry]] = {
@@ -109,6 +213,17 @@ def notebook_sections(notebook: Notebook) -> dict[str, list[NotebookEntry]]:
     for entry in notebook.entries:
         sections[entry.kind].append(entry)
     return sections
+
+
+def suggested_questions(case: CaseSummary, asked: Sequence[str], limit: int = 3) -> dict[str, str]:
+    """Starter questions not yet asked to this suspect, keyed by a stable slug."""
+    done = {question.strip().lower() for question in asked}
+    questions = {
+        slug: template.format(victim=case.victim, location=case.location)
+        for slug, template in STARTERS.items()
+    }
+    remaining = {slug: q for slug, q in questions.items() if q.lower() not in done}
+    return dict(list(remaining.items())[:limit])
 
 
 def game_summary(

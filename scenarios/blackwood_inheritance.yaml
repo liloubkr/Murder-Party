@@ -33,6 +33,10 @@ suspects:
       - "I live at the manor; Uncle Edmund paid for everything since my parents died."
       - "Uncle Edmund was strict about money and disapproved of my friends in town."
       - "I spent most of the evening alone."
+      - "Uncle Edmund had supper with me and Mr Pratt at eight; he barely spoke and left early for his study."
+      - "Mrs Hale has never liked me; she reports everything I do to my uncle."
+      - "Hugo Pratt follows Uncle Edmund around like a shadow and knows all his papers."
+      - "This morning I heard Tom Reed and Uncle Edmund shouting at each other in the garden, under my window."
     secrets:
       - fact: "I have known about the new will since Wednesday, when I read the draft on his desk."
         reveal_if: [clue_will]
@@ -53,6 +57,10 @@ suspects:
       - "I carry every key of the house on my ring, including the music room key."
       - "The music room stayed locked all evening; nobody asked me for the key."
       - "Sir Edmund had paid Miss Clara's debts twice already and was tired of it."
+      - "Supper was served at eight to Sir Edmund, Miss Clara and Mr Pratt; Sir Edmund hardly touched his food."
+      - "Tom Reed came to the kitchen door at seven for his wages and left in a black mood."
+      - "Mr Pratt has been nervous all week; he jumps whenever Sir Edmund calls for him."
+      - "When I found Sir Edmund, the window was shut, the fire was low and nothing had been disturbed."
     secrets:
       - fact: "Every evening I pour myself a small glass from the decanter before taking it to the study."
         reveal_if: [clue_decanter]
@@ -77,6 +85,10 @@ suspects:
       - "I took dictation from Sir Edmund in the study until ten o'clock."
       - "I typed a new will for Sir Edmund on Tuesday; he meant to sign it tomorrow."
       - "Sir Edmund was alive and in good spirits when I left him."
+      - "Tonight Sir Edmund dictated three letters: to his bank, to his solicitor Mr Gale and to a wine merchant."
+      - "Sir Edmund was to see his solicitor at nine tomorrow morning."
+      - "At supper Sir Edmund said Miss Clara's friends in town were a disgrace to the family."
+      - "After leaving the study at ten I went to my room and worked on the household accounts until eleven."
     secrets:
       - fact: "I have been padding my expense claims for a year, and Sir Edmund found out on Monday."
         reveal_if: [clue_ious]
@@ -102,6 +114,10 @@ suspects:
       - "I grow foxgloves in the greenhouse; every part of the plant is poisonous."
       - "I locked the greenhouse at half past ten and found six foxglove stems cut clean with secateurs."
       - "I did not cut them and I did not see who did."
+      - "I live in the cottage by the kitchen garden; after locking up I went home and ate my supper there."
+      - "Miss Clara sometimes comes into the greenhouse to cut flowers for her room."
+      - "Mrs Hale is the only one in that house who treats me decently."
+      - "The secateurs hang on a hook inside the greenhouse door; anyone could take them."
     secrets:
       - fact: "Sir Edmund dismissed me this morning after an argument; I have to leave by Sunday."
         reveal_if: [clue_will]

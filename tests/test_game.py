@@ -4,7 +4,7 @@ import pytest
 
 from alibi.engine.api import Accusation, GameOverError, GameSession
 from alibi.engine.consistency import ConsistencyChecker
-from alibi.engine.game import UNAVAILABLE_REPLY, GameEngine
+from alibi.engine.game import EVASIONS, UNAVAILABLE_REPLY, GameEngine
 from alibi.engine.state import GameState
 from alibi.llm.errors import LLMError
 from alibi.llm.fake import FakeChatClient
@@ -129,6 +129,7 @@ def test_showing_breaking_clue_serves_admission_without_llm(scenario: Scenario) 
     _find_receipt(engine)
     result = engine.ask("anna", "Explain this receipt.", evidence="clue_receipt")
     assert result.source == "canonical"
+    assert result.shown is not None and result.shown.id == "clue_receipt"
     assert result.reply == "Very well. I was in the library, but only for a minute."
     kinds = [e.kind for e in result.new_entries]
     assert kinds == ["contradiction"]
@@ -305,7 +306,7 @@ def test_small_talk_claims_stay_out_of_the_notebook(scenario: Scenario) -> None:
     assert engine.state.ledger.claims_of("anna") == ["I like the rain", "I went upstairs at 21:00"]
 
 
-def test_contradiction_rejected_twice_repeats_the_statement(scenario: Scenario) -> None:
+def test_contradiction_rejected_twice_gives_a_varied_evasion(scenario: Scenario) -> None:
     class TeaDetector:
         def contradiction_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
             return [1.0 if set(p) == {"I drank tea", "I drank nothing"} else 0.0 for p in pairs]
@@ -315,15 +316,18 @@ def test_contradiction_rejected_twice_repeats_the_statement(scenario: Scenario) 
             _llm("Tea.", "I drank tea"),
             _llm("Nothing.", "I drank nothing"),
             _llm("Nothing, really.", "I drank nothing"),
+            _llm("Nothing.", "I drank nothing"),
+            _llm("Nothing, really.", "I drank nothing"),
         ]
     )
     engine = GameEngine(scenario, client, consistency=ConsistencyChecker(TeaDetector()))
     engine.ask("anna", "What did you drink?")
-    result = engine.ask("anna", "Did you drink anything at all tonight?")
-    assert result.source == "fallback"
-    assert result.reply == "As I have already told you, Inspector: I drank tea"
-    assert engine.state.ledger.claims_of("anna") == ["I drank tea"]
-    assert engine.stats["fallbacks_repeating"] == 1
+    first = engine.ask("anna", "Did you drink anything at all tonight?")
+    second = engine.ask("anna", "Really nothing to drink?")
+    assert first.source == second.source == "fallback"
+    assert first.reply in EVASIONS and second.reply in EVASIONS
+    assert first.reply != second.reply
+    assert engine.state.ledger.claims_of("anna") == ["I drank tea"]  # evasions claim nothing
 
 
 def test_canonical_answer_is_not_repeated_once_its_clue_is_held(scenario: Scenario) -> None:
