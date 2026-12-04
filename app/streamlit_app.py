@@ -139,7 +139,7 @@ def _start_game(scenario_id: str) -> None:
     st.session_state.update(
         game=game,
         scenario_id=scenario_id,
-        game_id=_db().start_game(_player().id, scenario_id),
+        game_id=None,  # recorded when the interrogation starts, not for a glance at the case
         verdict=None,
         accused=None,
         rated=False,
@@ -199,7 +199,11 @@ def briefing() -> None:
     st.subheader("Evidence at the start")
     for clue in case.initial_clues:
         _html(ui.note(f"{clue.name}:", clue.description))
-    if st.button("Start the interrogation", type="primary"):
+    back, start = st.columns(2)
+    if back.button("Back to the library", icon=":material/arrow_back:"):
+        _go("home")
+    if start.button("Start the interrogation", type="primary"):
+        st.session_state.game_id = _db().start_game(_player().id, scenario.id)
         _go("play")
 
 

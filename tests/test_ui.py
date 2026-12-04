@@ -190,9 +190,16 @@ def test_full_game_offline(offline: Path) -> None:
     assert len(folders) == 3
     assert "RECOMMENDED" in folders[0] and "RECOMMENDED" not in folders[1]
 
+    # A case opened by mistake can be left without leaving a game behind.
+    app.button(key="play-night-train").click().run()
+    assert app.title[0].value == "Night Train to Vienna"
+    next(b for b in app.button if b.label == "Back to the library").click().run()
+    assert any(m.value.startswith('<div class="alibi-folder') for m in app.markdown)
+    assert Database(offline).history(Database(offline).player("Alice").id) == []
+
     app.button(key="play-blackwood-inheritance").click().run()
     assert app.title[0].value == "The Blackwood Inheritance"
-    app.button[0].click().run()  # start the interrogation
+    next(b for b in app.button if b.label == "Start the interrogation").click().run()
 
     # Keyword routing serves the canonical answers that reveal both required clues.
     app.sidebar.radio[0].set_value("agnes").run()
