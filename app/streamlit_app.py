@@ -32,7 +32,9 @@ from alibi.ui.board import Pin, board_links, board_svg  # noqa: E402
 from alibi.ui.casefile import case_file  # noqa: E402
 from alibi.ui.view import (  # noqa: E402
     DIFFICULTIES,
+    MARKS,
     OUTCOME_HEADLINES,
+    chip_label,
     detective_rank,
     filter_cards,
     game_summary,
@@ -149,6 +151,8 @@ def _start_game(scenario_id: str) -> None:
         verdict=None,
         accused=None,
         suspect=None,
+        player_notes="",
+        marks={},
         rated=False,
         toasts=[],
     )
@@ -225,8 +229,9 @@ def _suspect_picker(scenario: Scenario) -> str:
             mood = TEMPER_COLOURS[game.temper(suspect.id).label]
             styles.append(ui.chip_style(f"talk-{suspect.id}", image, mood))
             chosen = suspect.id == selected
+            label = chip_label(suspect.name, st.session_state.marks.get(suspect.id))
             if st.button(
-                suspect.name, key=f"talk-{suspect.id}", type="primary" if chosen else "secondary"
+                label, key=f"talk-{suspect.id}", type="primary" if chosen else "secondary"
             ):
                 st.session_state.suspect = suspect.id
                 st.rerun()
@@ -248,11 +253,11 @@ def _sidebar(scenario: Scenario) -> None:
             _go("accuse")
 
 
-@st.dialog("Notebook", width="large")
+@st.dialog("Notebook", width="large", on_dismiss="rerun")  # chips show new marks
 def _notebook_dialog(scenario: Scenario) -> None:
     """The open notebook: the evidence board, then the written notes."""
     notebook = _game().notebook()
-    board_tab, notes_tab = st.tabs(["Evidence board", "Notes"])
+    board_tab, notes_tab, mine_tab = st.tabs(["Evidence board", "Notes", "My notes"])
     with board_tab:
         suspects = [
             Pin(
@@ -267,6 +272,42 @@ def _notebook_dialog(scenario: Scenario) -> None:
         st.caption("Thin string: the suspect gave this clue away. Thick string: caught lying.")
     with notes_tab:
         _notes(scenario, notebook)
+    with mine_tab:
+        _my_notes(scenario)
+
+
+def _my_notes(scenario: Scenario) -> None:
+    """The player's own notes and a verdict per suspect, kept for the whole game.
+
+    Widgets inside a dialog lose their state when it closes, so every change is copied
+    into plain session keys that the widgets start from.
+    """
+    st.text_area(
+        "Your notes",
+        value=st.session_state.player_notes,
+        key="notes-input",
+        height=160,
+        placeholder="Timeline, hunches, questions to ask...",
+        on_change=lambda: st.session_state.update(player_notes=st.session_state["notes-input"]),
+    )
+    st.caption("Your verdict on each suspect (shown on their portrait):")
+    for suspect in scenario.suspects:
+        st.segmented_control(
+            suspect.name,
+            MARKS,
+            default=st.session_state.marks.get(suspect.id),
+            key=f"mark-{suspect.id}",
+            on_change=_save_mark,
+            args=(suspect.id,),
+        )
+
+
+def _save_mark(suspect_id: str) -> None:
+    mark = st.session_state[f"mark-{suspect_id}"]
+    if mark:
+        st.session_state.marks[suspect_id] = mark
+    else:
+        st.session_state.marks.pop(suspect_id, None)
 
 
 def _notes(scenario: Scenario, notebook: Notebook) -> None:

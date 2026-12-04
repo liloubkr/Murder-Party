@@ -10,6 +10,7 @@ from alibi.scenarios.schema import Scenario
 from alibi.storage.db import Database, ScenarioStats
 from alibi.ui.view import (
     STARTERS,
+    chip_label,
     detective_rank,
     difficulty_label,
     filter_cards,
@@ -31,6 +32,12 @@ def rec(sid: str, played: bool = False) -> Recommendation:
         criteria={},
         reasons=[f"why {sid}"],
     )
+
+
+def test_chip_label_shows_the_players_mark() -> None:
+    assert chip_label("Clara", None) == "Clara"
+    assert chip_label("Clara", "Suspicious") == "Clara · suspicious"
+    assert chip_label("Clara", "nonsense") == "Clara"
 
 
 def test_difficulty_labels() -> None:
@@ -230,6 +237,8 @@ def test_full_game_offline(offline: Path) -> None:
     assert "Locked music room:" in opened and "Cut foxgloves:" in opened
     board = next(m.value for m in app.markdown if 'class="alibi-board"' in m.value)
     assert 'class="string lie"' in board and "Clara Blackwood" in board
+    app.text_area(key="notes-input").input("Clara lied about the piano.").run()
+    assert app.session_state["player_notes"] == "Clara lied about the piano."
 
     next(b for b in app.sidebar.button if b.label == "Make an accusation").click().run()
     assert app.title[0].value == "Accusation"
