@@ -240,6 +240,10 @@ def test_full_game_offline(offline: Path) -> None:
     app.text_area(key="notes-input").input("Clara lied about the piano.").run()
     assert app.session_state["player_notes"] == "Clara lied about the piano."
 
+    next(b for b in app.sidebar.button if b.label == "Ask your sergeant").click().run()
+    assert len(app.session_state["hints"]) == 1
+    assert any("Sergeant:" in m.value for m in app.sidebar.markdown)
+
     next(b for b in app.sidebar.button if b.label == "Make an accusation").click().run()
     assert app.title[0].value == "Accusation"
     assert app.button(key="accuse").disabled  # nobody pointed at yet
