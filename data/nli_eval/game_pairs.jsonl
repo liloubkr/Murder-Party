@@ -1,0 +1,36 @@
+{"id": 1001, "premise": "My father and I got on perfectly well.", "hypothesis": "When the lights came back I climbed the outside steps to the lamp room.", "label": "neutral", "category": "unrelated"}
+{"id": 1002, "premise": "My father and I got on perfectly well.", "hypothesis": "When the lights went out I was in the kitchen with Noor; we lit candles.", "label": "neutral", "category": "unrelated"}
+{"id": 1003, "premise": "My father and I got on perfectly well.", "hypothesis": "My father and I argued about money yesterday.", "label": "contradiction", "category": "relationship"}
+{"id": 1004, "premise": "My father and I got on perfectly well.", "hypothesis": "I came over on yesterday's ferry to see my father.", "label": "neutral", "category": "partial"}
+{"id": 1005, "premise": "Lionel and I were the best of friends.", "hypothesis": "This is hardly the time for jokes, Inspector.", "label": "neutral", "category": "unrelated"}
+{"id": 1006, "premise": "Lionel and I were the best of friends.", "hypothesis": "I could not stand Lionel.", "label": "contradiction", "category": "relationship"}
+{"id": 1007, "premise": "Lionel and I were the best of friends.", "hypothesis": "Tonight was our ninety-third performance.", "label": "neutral", "category": "unrelated"}
+{"id": 1008, "premise": "I spent the whole interval in my dressing room with the door locked, running my lines.", "hypothesis": "During the interval I went to the prop room.", "label": "contradiction", "category": "location"}
+{"id": 1009, "premise": "I spent the whole interval in my dressing room with the door locked, running my lines.", "hypothesis": "I drank a cup of chamomile tea.", "label": "neutral", "category": "unrelated"}
+{"id": 1010, "premise": "I spent the whole interval in my dressing room with the door locked, running my lines.", "hypothesis": "I was rehearsing my lines alone during the interval.", "label": "entailment", "category": "paraphrase"}
+{"id": 1011, "premise": "I stepped off at Linz to buy cigarettes at the platform kiosk and came back when the whistle blew.", "hypothesis": "I stayed in my compartment during the Linz stop.", "label": "contradiction", "category": "location"}
+{"id": 1012, "premise": "I stepped off at Linz to buy cigarettes at the platform kiosk and came back when the whistle blew.", "hypothesis": "Good evening, Inspector.", "label": "neutral", "category": "unrelated"}
+{"id": 1013, "premise": "I stepped off at Linz to buy cigarettes at the platform kiosk and came back when the whistle blew.", "hypothesis": "I wore my grey wool cardigan all evening.", "label": "neutral", "category": "unrelated"}
+{"id": 1014, "premise": "I stepped off at Linz to buy cigarettes at the platform kiosk and came back when the whistle blew.", "hypothesis": "At Linz I went out to the kiosk for cigarettes.", "label": "entailment", "category": "paraphrase"}
+{"id": 1015, "premise": "I never signed any certificate for Viktor.", "hypothesis": "I catalogued and sold Viktor's drawings for six years.", "label": "neutral", "category": "partial"}
+{"id": 1016, "premise": "I never signed any certificate for Viktor.", "hypothesis": "I signed the certificates that went with the drawings.", "label": "contradiction", "category": "action"}
+{"id": 1017, "premise": "I never signed any certificate for Viktor.", "hypothesis": "Mr Dahl shouted that Viktor was a thief.", "label": "neutral", "category": "unrelated"}
+{"id": 1018, "premise": "I was in the music room playing the piano from ten until a quarter to eleven.", "hypothesis": "At half past ten I was in my bedroom.", "label": "contradiction", "category": "location"}
+{"id": 1019, "premise": "I was in the music room playing the piano from ten until a quarter to eleven.", "hypothesis": "Uncle Edmund barely spoke at supper.", "label": "neutral", "category": "unrelated"}
+{"id": 1020, "premise": "I was in the music room playing the piano from ten until a quarter to eleven.", "hypothesis": "I played Chopin after ten o'clock.", "label": "entailment", "category": "paraphrase"}
+{"id": 1021, "premise": "My finances are perfectly fine, Inspector.", "hypothesis": "Uncle Edmund disapproved of my friends in town.", "label": "neutral", "category": "unrelated"}
+{"id": 1022, "premise": "My finances are perfectly fine, Inspector.", "hypothesis": "I owe a great deal of money.", "label": "contradiction", "category": "negation"}
+{"id": 1023, "premise": "I had not spoken to Sir Edmund in days.", "hypothesis": "I locked the greenhouse at half past ten.", "label": "neutral", "category": "unrelated"}
+{"id": 1024, "premise": "I had not spoken to Sir Edmund in days.", "hypothesis": "Sir Edmund and I argued this morning.", "label": "contradiction", "category": "time"}
+{"id": 1025, "premise": "I stayed in the green room for the whole interval.", "hypothesis": "During the interval I slipped out of the stage door.", "label": "contradiction", "category": "location"}
+{"id": 1026, "premise": "I stayed in the green room for the whole interval.", "hypothesis": "Lionel liked to humiliate people in rehearsal.", "label": "neutral", "category": "unrelated"}
+{"id": 1027, "premise": "I stayed in the green room for the whole interval.", "hypothesis": "Marcus Bell has been shouting at the bank all week.", "label": "neutral", "category": "unrelated"}
+{"id": 1028, "premise": "When the lights went out at half past ten I was in the radio room, trying to call the mainland.", "hypothesis": "I was in the lamp room with Alaric when the lights failed.", "label": "contradiction", "category": "location"}
+{"id": 1029, "premise": "When the lights went out at half past ten I was in the radio room, trying to call the mainland.", "hypothesis": "Mr Doyle drinks when the weather turns bad.", "label": "neutral", "category": "unrelated"}
+{"id": 1030, "premise": "When the lights went out at half past ten I was in the radio room, trying to call the mainland.", "hypothesis": "I tried to reach the mainland on the radio during the blackout.", "label": "entailment", "category": "paraphrase"}
+{"id": 1031, "premise": "Alaric and I agreed on everything about our research.", "hypothesis": "Felix quarrelled with his father about money.", "label": "neutral", "category": "unrelated"}
+{"id": 1032, "premise": "Alaric and I agreed on everything about our research.", "hypothesis": "Alaric wanted to withdraw our paper.", "label": "contradiction", "category": "motive"}
+{"id": 1033, "premise": "I have been in good spirits all evening, Inspector.", "hypothesis": "I like the rain on the windows.", "label": "neutral", "category": "unrelated"}
+{"id": 1034, "premise": "Viktor Lang laughed in my face at dinner.", "hypothesis": "Trains are a dreadful way to travel.", "label": "neutral", "category": "unrelated"}
+{"id": 1035, "premise": "Margot Weil sat beside Lang at dinner.", "hypothesis": "I prefer my private motorcar.", "label": "neutral", "category": "unrelated"}
+{"id": 1036, "premise": "I was in the kitchen with Noor when the lights went out.", "hypothesis": "I was alone on the outside steps when the lights went out.", "label": "contradiction", "category": "location"}
