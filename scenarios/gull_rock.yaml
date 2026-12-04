@@ -1,0 +1,132 @@
+id: gull-rock
+title: "Storm at Gull Rock"
+themes: [island, lighthouse, science]
+difficulty_prior: 0.65
+estimated_minutes: 35
+source: "Original scenario written for Alibi"
+case:
+  victim: "Professor Alaric Penn"
+  location: "The lighthouse on Gull Rock, a bird island off the Cornish coast"
+  time: "23:10"
+public_facts:
+  - "A storm has cut Gull Rock off from the mainland since four o'clock; the ferry only returns at dawn."
+  - "At 22:30 the generator failed and the whole island stayed dark for twelve minutes."
+  - "The keeper found the ornithologist Alaric Penn dead at the foot of the lighthouse staircase at 23:10."
+  - "Five people were on the island tonight: the professor and the four people you will question."
+truth:
+  culprit: celia
+  method: "followed him up to the lamp room during the power cut and pushed him down the spiral staircase in the dark"
+  motive: "he had discovered that she invented the colony counts of their prize-winning study and was going to withdraw the paper and expose her"
+timeline:
+  - {time: "18:00", event: "Bram logs the last radio call of the day", known_by: [bram]}
+  - {time: "21:00", event: "Penn gives Noor a sealed letter for the journal", known_by: [noor]}
+  - {time: "22:25", event: "Celia climbs the outside steps to the lamp room in her oilskin", known_by: [celia]}
+  - {time: "22:30", event: "The generator fails; Bram goes down to the shed to restart it", known_by: [bram]}
+  - {time: "22:32", event: "Celia argues with Penn in the dark lamp room and pushes him down the spiral staircase", known_by: [celia]}
+  - {time: "22:42", event: "The lights return; Felix climbs the outside steps looking for his father and finds a brass button", known_by: [felix]}
+  - {time: "22:42", event: "Felix sees Dr Marsh hurrying down the outside steps, soaked", known_by: [felix]}
+  - {time: "23:10", event: "Bram finds the professor at the foot of the staircase", known_by: [bram]}
+suspects:
+  - id: celia
+    name: "Dr Celia Marsh"
+    role: "Research partner"
+    persona: "Brilliant, cool and cutting; hides behind scientific vocabulary and corrects the inspector's words."
+    knows:
+      - "I have worked with Alaric for eight years on the Gull Rock puffin colony."
+      - "Our work won the Royal Society medal last spring."
+      - "Felix Penn arrived on yesterday's ferry and quarrelled with his father about money."
+      - "The keeper, Mr Doyle, drinks when the weather turns bad."
+      - "Noor Haddad is ambitious; she has been writing to other universities."
+    secrets:
+      - fact: "The colony counts in our paper were never made in the field; I wrote the figures myself."
+        reveal_if: [clue_letter]
+    lies:
+      - about: whereabouts_2230
+        claim: "When the lights went out at half past ten I was in the radio room, trying to call the mainland."
+        breaks_on: [clue_radio_log]
+        admission: "I was not in the radio room. I went up to the lamp room to talk to Alaric. We argued in the dark, then I came down by the outside steps. He was standing when I left."
+      - about: research
+        claim: "Alaric and I agreed on everything about our research."
+        breaks_on: [clue_letter]
+        admission: "He doubted my figures. He wanted to withdraw the paper. I would have made him see sense."
+  - id: bram
+    name: "Bram Doyle"
+    role: "Lighthouse keeper"
+    persona: "Weathered, slow and stubborn; answers in short sentences and trusts the sea more than people."
+    knows:
+      - "I keep the radio log; every call to or from the mainland is written down with its time."
+      - "The last call tonight was at six o'clock, the weather report; nobody used the radio after that."
+      - "At half past ten the generator failed and I went down to the shed to restart it; I was back at twenty to eleven."
+      - "At ten past eleven I found the professor at the foot of the spiral staircase."
+      - "Yesterday on the jetty Felix Penn shouted at his father for refusing him two thousand pounds."
+      - "Everyone on the island borrows the yellow oilskins from the hooks by the door, except Dr Marsh, who has her own with brass buttons."
+    secrets:
+      - fact: "I keep crates of untaxed whisky in the boathouse for a man from Newlyn."
+        reveal_if: [clue_radio_log]
+    canonical_answers:
+      - intent: whereabouts
+        text: "Generator died at half past ten. I went down to the shed and had the lights back at twenty to eleven. Before that I wrote up the radio log, same as every night: no call since six o'clock. Here, read it."
+        reveals: [clue_radio_log]
+      - intent: alibi_other
+        text: "Nobody touched that radio tonight, Inspector. Every call goes in my log, and the last one is the six o'clock weather. See for yourself."
+        reveals: [clue_radio_log]
+      - intent: motive
+        text: "Reasons? Yesterday on the jetty the son begged the professor for two thousand pounds. The professor tore up his letter and threw it in my bin. I kept the pieces."
+        reveals: [clue_begging_letter]
+  - id: noor
+    name: "Noor Haddad"
+    role: "Doctoral student"
+    persona: "Earnest, quick and shaken; speaks fast, apologises often and notices small details."
+    knows:
+      - "I am the professor's doctoral student; I count the puffins with him every morning."
+      - "When the lights went out I was in the kitchen with Felix; we lit candles together."
+      - "Dr Marsh has looked strained all week and stopped eating with the rest of us."
+      - "The professor spent the whole afternoon going through the field notebooks and looked ill afterwards."
+      - "Dr Marsh's oilskin is the only one with brass buttons; she is very proud of it."
+    secrets:
+      - fact: "I applied for a post with a rival team in Aberdeen without telling the professor."
+        reveal_if: [clue_letter]
+    canonical_answers:
+      - intent: relationship_to_victim
+        text: "He was demanding but fair. Tonight at nine he gave me a sealed letter for the journal, to post as soon as the ferry runs. He looked so tired. Here it is; I have not sent it."
+        reveals: [clue_letter]
+      - intent: object_evidence
+        text: "The professor gave me a sealed letter for the journal this evening. After what happened, I think you should read it."
+        reveals: [clue_letter]
+      - intent: motive
+        text: "Money was Felix's worry, not the professor's. What upset him was the research. He wrote to the journal tonight; here is the letter he gave me."
+        reveals: [clue_letter]
+  - id: felix
+    name: "Felix Penn"
+    role: "The professor's son"
+    persona: "Charming, restless and defensive; makes jokes when nervous and hates being treated as a suspect."
+    knows:
+      - "I came over on yesterday's ferry to ask my father for help."
+      - "When the lights went out I was in the kitchen with Noor; we lit candles."
+      - "When the lights came back I climbed the outside steps to the lamp room to find my father; it was empty, and a brass button lay on the steps."
+      - "Just as the lights came back I saw Dr Marsh hurrying down the outside steps, soaked to the skin."
+    secrets:
+      - fact: "I owe a bookmaker in Plymouth more money than I can ever repay."
+        reveal_if: [clue_begging_letter]
+    lies:
+      - about: father
+        claim: "My father and I got on perfectly well."
+        breaks_on: [clue_begging_letter]
+        admission: "We fought about money. He refused to help me, again. But I would never have hurt him."
+    canonical_answers:
+      - intent: whereabouts
+        text: "In the kitchen with Noor when the lights died; we lit candles. When they came back I went up the outside steps to find my father. The lamp room was empty, but this was on the steps: a brass button, torn off a coat."
+        reveals: [clue_button]
+      - intent: object_evidence
+        text: "Something odd, yes. When the lights came back I climbed to the lamp room and found this brass button on the outside steps. It was not there in the afternoon."
+        reveals: [clue_button]
+clues:
+  - {id: clue_body, name: "Professor Penn's body", description: "Found at 23:10 at the foot of the lighthouse spiral staircase, his neck broken.", initial: true}
+  - {id: clue_door, name: "Open lamp-room door", description: "The door from the lamp room to the outside steps was found open, banging in the wind.", initial: true}
+  - {id: clue_radio_log, name: "Radio log", description: "The keeper's radio log: no call to or from the mainland after 18:00."}
+  - {id: clue_button, name: "Brass button", description: "A brass button torn from an oilskin coat, found on the outside steps to the lamp room."}
+  - {id: clue_letter, name: "Letter to the journal", description: "Penn's sealed letter: he withdraws his medal-winning paper because its colony counts were never made in the field."}
+  - {id: clue_begging_letter, name: "Torn begging letter", description: "Felix's letter asking his father for two thousand pounds, torn to pieces."}
+confession:
+  culprit_requires: [clue_radio_log, clue_button, clue_letter]
+  confession_text: "He was going to destroy everything we had built, and me with it. I followed him up in the dark and we argued at the top of the stairs. I pushed him. I told myself it was the storm."

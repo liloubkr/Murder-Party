@@ -67,3 +67,23 @@ def test_briefing_does_not_give_the_solution_away(scenario: Scenario) -> None:
     shown = {w for w in words if w in briefing}
     assert len(shown) / len(words) < 0.5, f"briefing reveals the motive: {sorted(shown)}"
     assert scenario.confession.confession_text.lower() not in briefing
+
+
+def test_gull_rock_can_be_solved_by_questioning() -> None:
+    from alibi.engine.api import Accusation
+    from alibi.engine.game import GameEngine
+    from alibi.llm.fake import FakeChatClient
+
+    scenario = next(s for s in LIBRARY if s.id == "gull-rock")
+    engine = GameEngine(scenario, FakeChatClient())
+    engine.ask("bram", "Where were you when the lights went out?")
+    engine.ask("felix", "Where were you this evening?")
+    engine.ask("noor", "Did you notice anything unusual? Any object?")
+    held = set(engine.notebook().clue_ids)
+    assert {"clue_radio_log", "clue_button", "clue_letter"} <= held
+    caught = engine.ask("celia", "Explain this.", evidence="clue_radio_log")
+    assert any(e.kind == "contradiction" for e in caught.new_entries)
+    verdict = engine.accuse(
+        Accusation(suspect_id="celia", evidence=["clue_radio_log", "clue_button", "clue_letter"])
+    )
+    assert verdict.outcome == "solved" and verdict.confession
