@@ -46,7 +46,7 @@ suspects:
         breaks_on: [clue_kiosk]
         admission: "Very well, I never left the train at Linz. I went to Viktor's compartment to talk about the drawings. He was alive when I left him."
       - about: certificates
-        claim: "I only typed his letters. I never certified anything."
+        claim: "Viktor signed every certificate himself."
         breaks_on: [clue_certificate]
         admission: "Yes, that is my signature on the certificates. He made me sign them; he said no one would ever check."
   - id: josef

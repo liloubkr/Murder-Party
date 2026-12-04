@@ -32,7 +32,7 @@ suspects:
     persona: "Magnetic and controlled; plays the grieving partner perfectly and answers questions as if delivering lines."
     knows:
       - "I fire the prop pistol at Lionel every night in the Act 3 duel."
-      - "Edith Crane loads the pistol and keeps the props log."
+      - "Edith Crane loads the pistol and records everyone who handles it."
       - "I keep a tin of my late father's belongings in my costume trunk."
       - "Tonight was our ninety-third performance, and the house was full."
       - "Daniel Frost has wanted Lionel's part since the first rehearsal; everybody knows it."
@@ -80,7 +80,6 @@ suspects:
     persona: "Ambitious, restless and defensive; knows everyone suspects the understudy."
     knows:
       - "I will play Lionel's part now; I know how that looks."
-      - "During the interval I slipped out of the stage door to meet a London agent."
       - "After the shooting, at ten past ten, I found a blank cartridge in the bin by the prop room and kept it."
       - "Lionel liked to humiliate people in rehearsal, me most of all."
       - "Marcus Bell has been shouting at the bank on the telephone all week."
