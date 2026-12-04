@@ -194,7 +194,7 @@ def test_full_game_offline(offline: Path) -> None:
 
     app.text_input[0].input("Alice").run()
     folders = [m.value for m in app.markdown if m.value.startswith('<div class="alibi-folder')]
-    assert len(folders) == 3
+    assert len(folders) == 4
     assert "RECOMMENDED" in folders[0] and "RECOMMENDED" not in folders[1]
 
     # A case opened by mistake can be left without leaving a game behind.
