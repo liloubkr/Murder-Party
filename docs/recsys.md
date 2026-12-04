@@ -35,7 +35,7 @@ solve it.", "Themes you enjoyed: poison.", "You have not played it yet.").
 
 ## Evaluation by simulation (`eval/simulate_recsys.py`)
 
-Three scenarios are too few to measure a recommender on real play, so it is evaluated on
+Four scenarios are too few to measure a recommender on real play, so it is evaluated on
 simulated players (`alibi/evaluation/recsys_sim.py`):
 
 - a library of 12 scenarios with a hidden true difficulty, two themes each, and an author
@@ -64,5 +64,5 @@ does not depend on which scenario was picked.
 - The simulation encodes the same assumptions as the recommender (enjoyment peaks near a
   60 % chance, themes matter); it shows that the recommender exploits them, not that real
   players behave this way. Real ratings from the debrief screen will tell.
-- With three scenarios, the ranking mostly orders the unplayed ones; the skill match
+- With four scenarios, the ranking mostly orders the unplayed ones; the skill match
   matters more as the library grows.

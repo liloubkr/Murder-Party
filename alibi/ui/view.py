@@ -15,6 +15,13 @@ from alibi.scenarios.schema import CaseSummary, Scenario
 from alibi.storage.db import ScenarioStats
 
 DIFFICULTIES = ("Easy", "Medium", "Hard")
+MARKS = ("Suspicious", "Unsure", "Cleared")
+SCORE_BASE: dict[Outcome, int] = {
+    "solved": 1000,
+    "insufficient_evidence": 400,
+    "wrong_suspect": 100,
+}
+FREE_QUESTIONS = 15
 # Rating floors of each rank: one rank every 100 Elo points around the 1000 start.
 RANK_STEP = 100
 RANKS = (
@@ -86,6 +93,28 @@ def detective_rank(rating: float) -> Rank:
     return Rank(
         title=title, next_title=next_title, points_to_next=ceiling - rating, progress=progress
     )
+
+
+def game_score(outcome: Outcome, summary: GameSummary, hints: int) -> int:
+    """Points for one game: the verdict first, then good detective work, minus help.
+
+    Solved 1000, right suspect without enough evidence 400, wrong suspect 100; +30 per
+    clue found, +100 per lie broken; -10 per question beyond 15, -100 per hint. Never
+    below zero.
+    """
+    score = (
+        SCORE_BASE[outcome]
+        + 30 * summary.clues_found
+        + 100 * summary.lies_broken
+        - 10 * max(0, summary.questions - FREE_QUESTIONS)
+        - 100 * hints
+    )
+    return max(0, score)
+
+
+def chip_label(name: str, mark: str | None) -> str:
+    """Label of a suspect's portrait chip, with the player's verdict when there is one."""
+    return f"{name} · {mark.lower()}" if mark in MARKS else name
 
 
 def difficulty_label(prior: float) -> str:

@@ -10,6 +10,7 @@ from alibi.scenarios.schema import Scenario
 from alibi.storage.db import Database, ScenarioStats
 from alibi.ui.view import (
     STARTERS,
+    chip_label,
     detective_rank,
     difficulty_label,
     filter_cards,
@@ -31,6 +32,12 @@ def rec(sid: str, played: bool = False) -> Recommendation:
         criteria={},
         reasons=[f"why {sid}"],
     )
+
+
+def test_chip_label_shows_the_players_mark() -> None:
+    assert chip_label("Clara", None) == "Clara"
+    assert chip_label("Clara", "Suspicious") == "Clara · suspicious"
+    assert chip_label("Clara", "nonsense") == "Clara"
 
 
 def test_difficulty_labels() -> None:
@@ -176,7 +183,7 @@ def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def ask(app: AppTest, suspect: str, question: str) -> None:
-    app.sidebar.radio[0].set_value(suspect).run()
+    app.button(key=f"talk-{suspect}").click().run()
     app.chat_input[0].set_value(question).run()
 
 
@@ -187,15 +194,22 @@ def test_full_game_offline(offline: Path) -> None:
 
     app.text_input[0].input("Alice").run()
     folders = [m.value for m in app.markdown if m.value.startswith('<div class="alibi-folder')]
-    assert len(folders) == 3
+    assert len(folders) == 4
     assert "RECOMMENDED" in folders[0] and "RECOMMENDED" not in folders[1]
+
+    # A case opened by mistake can be left without leaving a game behind.
+    app.button(key="play-night-train").click().run()
+    assert app.title[0].value == "Night Train to Vienna"
+    next(b for b in app.button if b.label == "Back to the library").click().run()
+    assert any(m.value.startswith('<div class="alibi-folder') for m in app.markdown)
+    assert Database(offline).history(Database(offline).player("Alice").id) == []
 
     app.button(key="play-blackwood-inheritance").click().run()
     assert app.title[0].value == "The Blackwood Inheritance"
-    app.button[0].click().run()  # start the interrogation
+    next(b for b in app.button if b.label == "Start the interrogation").click().run()
 
     # Keyword routing serves the canonical answers that reveal both required clues.
-    app.sidebar.radio[0].set_value("agnes").run()
+    app.button(key="talk-agnes").click().run()
     app.button(key="suggest-whereabouts").click().run()  # "Where were you this evening?"
     assert "suggest-whereabouts" not in [b.key for b in app.button]
     ask(app, "tom", "Where were you at half past ten?")
@@ -209,7 +223,7 @@ def test_full_game_offline(offline: Path) -> None:
     assert "Evidence collected: 4/6" in app.sidebar.get("progress")[0].proto.text
 
     # Showing the music-room clue breaks Clara's piano alibi.
-    app.sidebar.radio[0].set_value("clara").run()
+    app.button(key="talk-clara").click().run()
     app.button(key="show-clue_piano").click().run()
     assert not app.exception
     bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
@@ -223,6 +237,12 @@ def test_full_game_offline(offline: Path) -> None:
     assert "Locked music room:" in opened and "Cut foxgloves:" in opened
     board = next(m.value for m in app.markdown if 'class="alibi-board"' in m.value)
     assert 'class="string lie"' in board and "Clara Blackwood" in board
+    app.text_area(key="notes-input").input("Clara lied about the piano.").run()
+    assert app.session_state["player_notes"] == "Clara lied about the piano."
+
+    next(b for b in app.sidebar.button if b.label == "Ask your sergeant").click().run()
+    assert len(app.session_state["hints"]) == 1
+    assert any("Sergeant:" in m.value for m in app.sidebar.markdown)
 
     next(b for b in app.sidebar.button if b.label == "Make an accusation").click().run()
     assert app.title[0].value == "Accusation"
@@ -244,6 +264,8 @@ def test_full_game_offline(offline: Path) -> None:
     player = db.player("Alice")
     [game] = db.history(player.id)
     assert game.outcome == "solved" and game.questions == 3 and game.clues_found == 4
+    assert game.score == 1000 + 4 * 30 + 100 - 100 and game.hints == 1  # one sergeant hint
+    assert any("alibi-leaderboard" in m.value and "Alice" in m.value for m in app.markdown)
     assert player.rating is not None and player.rating > 1000
 
     app.feedback[0].set_value(4).run()
@@ -310,5 +332,27 @@ def test_portraits_and_bubbles(tmp_path: Path) -> None:
     assert "&lt;did&gt;" in revealed
     assert "ACCUSED" in ui.lineup_card("Clara", "Niece", drawn, chosen=True)
     assert "ACCUSED" not in ui.lineup_card("Clara", "Niece", drawn, chosen=False)
+    style = ui.chip_style("talk-clara", "data:image/svg+xml;base64,AA==", "#9b2c1f")
+    assert ".st-key-talk-clara button" in style and "#9b2c1f" in style
+    with pytest.raises(ValueError):
+        ui.chip_style("talk-x", "javascript:alert(1)", "#000")
     waiting = ui.thinking("<Clara>", drawn)
     assert "&lt;Clara&gt; is thinking" in waiting and 'class="dots"' in waiting
+
+
+def test_game_score_rewards_work_and_charges_help(scenario: Scenario) -> None:
+    from alibi.ui.view import GameSummary, game_score
+
+    def summary(questions: int, clues: int, lies: int) -> GameSummary:
+        return GameSummary(
+            questions=questions,
+            clues_found=clues,
+            clues_total=6,
+            lies_broken=lies,
+            suspects_questioned=3,
+        )
+
+    assert game_score("solved", summary(10, 4, 1), hints=0) == 1000 + 120 + 100
+    assert game_score("solved", summary(20, 4, 1), hints=2) == 1220 - 50 - 200
+    assert game_score("insufficient_evidence", summary(5, 2, 0), hints=0) == 460
+    assert game_score("wrong_suspect", summary(60, 0, 0), hints=5) == 0

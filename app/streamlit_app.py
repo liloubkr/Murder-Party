@@ -30,11 +30,15 @@ from alibi.storage.db import Database, Player, Rating  # noqa: E402
 from alibi.ui import html as ui  # noqa: E402
 from alibi.ui.board import Pin, board_links, board_svg  # noqa: E402
 from alibi.ui.casefile import case_file  # noqa: E402
+from alibi.ui.hints import next_hint  # noqa: E402
 from alibi.ui.view import (  # noqa: E402
     DIFFICULTIES,
+    MARKS,
     OUTCOME_HEADLINES,
+    chip_label,
     detective_rank,
     filter_cards,
+    game_score,
     game_summary,
     library_cards,
     notebook_sections,
@@ -42,6 +46,12 @@ from alibi.ui.view import (  # noqa: E402
 )
 
 DEFAULT_REMARK = "Can you explain this?"
+TEMPER_COLOURS = {
+    "Calm": "#c9ad75",
+    "Irritated": "#c98a2b",
+    "Angry": "#9b2c1f",
+    "Refuses to talk": "#9b2c1f",
+}
 STYLE_PATH = Path(__file__).with_name("style.css")
 PORTRAITS_DIR = Path(__file__).with_name("portraits")
 
@@ -139,9 +149,13 @@ def _start_game(scenario_id: str) -> None:
     st.session_state.update(
         game=game,
         scenario_id=scenario_id,
-        game_id=_db().start_game(_player().id, scenario_id),
+        game_id=None,  # recorded when the interrogation starts, not for a glance at the case
         verdict=None,
         accused=None,
+        suspect=None,
+        player_notes="",
+        marks={},
+        hints=[],
         rated=False,
         toasts=[],
     )
@@ -179,6 +193,11 @@ def home() -> None:
             _html(ui.case_folder(card))
             if st.button("Investigate", key=f"play-{card.scenario_id}"):
                 _start_game(card.scenario_id)
+    st.subheader("Leaderboards")
+    tabs = st.tabs([s.title for s in library])
+    for tab, scenario in zip(tabs, library, strict=True):
+        with tab:
+            _html(ui.leaderboard(db.leaderboard(scenario.id), highlight=player.name))
 
 
 def briefing() -> None:
@@ -199,39 +218,59 @@ def briefing() -> None:
     st.subheader("Evidence at the start")
     for clue in case.initial_clues:
         _html(ui.note(f"{clue.name}:", clue.description))
-    if st.button("Start the interrogation", type="primary"):
+    back, start = st.columns(2)
+    if back.button("Back to the library", icon=":material/arrow_back:"):
+        _go("home")
+    if start.button("Start the interrogation", type="primary"):
+        st.session_state.game_id = _db().start_game(_player().id, scenario.id)
         _go("play")
 
 
-def _sidebar(scenario: Scenario) -> str:
-    """Suspect picker and notebook; return the selected suspect id."""
+def _suspect_picker(scenario: Scenario) -> str:
+    """Suspects as portrait chips above the conversation; return the selected id."""
     game = _game()
-    suspects = {s.id: s for s in game.briefing().suspects}
+    selected = st.session_state.get("suspect") or scenario.suspects[0].id
+    styles = []
+    with st.container(key="suspect-picker", horizontal=True):
+        for suspect in scenario.suspects:
+            image = ui.portrait_uri(suspect.id, _portrait_file(scenario, suspect.id))
+            mood = TEMPER_COLOURS[game.temper(suspect.id).label]
+            styles.append(ui.chip_style(f"talk-{suspect.id}", image, mood))
+            chosen = suspect.id == selected
+            label = chip_label(suspect.name, st.session_state.marks.get(suspect.id))
+            if st.button(
+                label, key=f"talk-{suspect.id}", type="primary" if chosen else "secondary"
+            ):
+                st.session_state.suspect = suspect.id
+                st.rerun()
+    st.html(f"<style>{''.join(styles)}</style>")  # style-only: takes no room on the page
+    return selected
+
+
+def _sidebar(scenario: Scenario) -> None:
+    """Notebook, evidence progress and the accusation button."""
+    game = _game()
     with st.sidebar:
-        st.header("Suspects")
-        suspect_id = st.radio(
-            "Question",
-            list(suspects),
-            format_func=lambda sid: f"{suspects[sid].name} ({suspects[sid].role})",
-            key="suspect",
-            label_visibility="collapsed",
-        )
         notebook = game.notebook()
         found, total = len(notebook.clue_ids), len(scenario.clues)
         with st.container(key="notebook-cover"):
             if st.button(f"My notebook  \n{len(notebook.entries)} notes"):
                 _notebook_dialog(scenario)
         st.progress(found / total, text=f"Evidence collected: {found}/{total}")
+        if st.button("Ask your sergeant", icon=":material/lightbulb:"):
+            st.session_state.hints.append(next_hint(scenario, notebook))
+        if st.session_state.hints:
+            _html(ui.note("Sergeant:", st.session_state.hints[-1]))
+            st.caption(f"Hints used: {len(st.session_state.hints)} (each costs points)")
         if st.button("Make an accusation", type="primary"):
             _go("accuse")
-    return str(suspect_id)
 
 
-@st.dialog("Notebook", width="large")
+@st.dialog("Notebook", width="large", on_dismiss="rerun")  # chips show new marks
 def _notebook_dialog(scenario: Scenario) -> None:
     """The open notebook: the evidence board, then the written notes."""
     notebook = _game().notebook()
-    board_tab, notes_tab = st.tabs(["Evidence board", "Notes"])
+    board_tab, notes_tab, mine_tab = st.tabs(["Evidence board", "Notes", "My notes"])
     with board_tab:
         suspects = [
             Pin(
@@ -246,6 +285,42 @@ def _notebook_dialog(scenario: Scenario) -> None:
         st.caption("Thin string: the suspect gave this clue away. Thick string: caught lying.")
     with notes_tab:
         _notes(scenario, notebook)
+    with mine_tab:
+        _my_notes(scenario)
+
+
+def _my_notes(scenario: Scenario) -> None:
+    """The player's own notes and a verdict per suspect, kept for the whole game.
+
+    Widgets inside a dialog lose their state when it closes, so every change is copied
+    into plain session keys that the widgets start from.
+    """
+    st.text_area(
+        "Your notes",
+        value=st.session_state.player_notes,
+        key="notes-input",
+        height=160,
+        placeholder="Timeline, hunches, questions to ask...",
+        on_change=lambda: st.session_state.update(player_notes=st.session_state["notes-input"]),
+    )
+    st.caption("Your verdict on each suspect (shown on their portrait):")
+    for suspect in scenario.suspects:
+        st.segmented_control(
+            suspect.name,
+            MARKS,
+            default=st.session_state.marks.get(suspect.id),
+            key=f"mark-{suspect.id}",
+            on_change=_save_mark,
+            args=(suspect.id,),
+        )
+
+
+def _save_mark(suspect_id: str) -> None:
+    mark = st.session_state[f"mark-{suspect_id}"]
+    if mark:
+        st.session_state.marks[suspect_id] = mark
+    else:
+        st.session_state.marks.pop(suspect_id, None)
 
 
 def _notes(scenario: Scenario, notebook: Notebook) -> None:
@@ -273,7 +348,8 @@ def play() -> None:
     for message, icon in st.session_state.toasts:
         st.toast(message, icon=icon)
     st.session_state.toasts = []
-    suspect_id = _sidebar(scenario)
+    _sidebar(scenario)
+    suspect_id = _suspect_picker(scenario)
     suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
     face = _portrait(scenario, suspect_id)
     turns = game.transcript(suspect_id)
@@ -398,7 +474,14 @@ def accuse() -> None:
     with st.spinner("The room falls silent..."):
         verdict = game.accuse(Accusation(suspect_id=str(accused), evidence=evidence))
     db = _db()
-    db.finish_game(st.session_state.game_id, verdict, len(game.notebook().clue_ids))
+    notebook = game.notebook()
+    summary = game_summary(
+        notebook, scenario, {s.id: len(game.transcript(s.id)) for s in scenario.suspects}
+    )
+    hints = len(st.session_state.hints)
+    score = game_score(verdict.outcome, summary, hints)
+    db.finish_game(st.session_state.game_id, verdict, len(notebook.clue_ids), score, hints)
+    st.session_state.score = score
     player = _player()
     before = player.rating or PLAYER_START
     after, _ = record_result(db, player, scenario, verdict.outcome)
@@ -421,17 +504,20 @@ def debrief() -> None:
     summary = game_summary(
         game.notebook(), scenario, {s.id: len(game.transcript(s.id)) for s in scenario.suspects}
     )
-    cols = st.columns(4)
-    cols[0].metric("Questions", summary.questions)
-    cols[1].metric("Clues found", f"{summary.clues_found}/{summary.clues_total}")
-    cols[2].metric("Lies broken", summary.lies_broken)
+    cols = st.columns(5)
+    cols[0].metric("Score", st.session_state.score)
+    cols[1].metric("Questions", summary.questions)
+    cols[2].metric("Clues found", f"{summary.clues_found}/{summary.clues_total}")
+    cols[3].metric("Lies broken", summary.lies_broken)
     player = _player()
     rating = player.rating or PLAYER_START
     change = st.session_state.rating_change
-    cols[3].metric("Rating", f"{rating:.0f}", f"{change:+.0f}")
+    cols[4].metric("Rating", f"{rating:.0f}", f"{change:+.0f}")
     rank = detective_rank(rating)
     promoted = rank.title != detective_rank(rating - change).title
     _html(ui.rank_badge(player.name, rank, rating, promoted=promoted))
+    st.subheader("Leaderboard")
+    _html(ui.leaderboard(_db().leaderboard(scenario.id), highlight=player.name))
     _rating_form()
     _next_case()
 
