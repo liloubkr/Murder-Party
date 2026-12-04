@@ -14,7 +14,7 @@ from pathlib import Path
 from alibi.engine.api import Outcome
 from alibi.storage.db import LeaderboardRow
 from alibi.ui.casefile import Event, LieReport, MissedClue
-from alibi.ui.view import LibraryCard, Rank
+from alibi.ui.view import LibraryCard, Rank, SuspectNotes
 
 STAMPS: dict[Outcome, tuple[str, str]] = {
     "solved": ("CASE CLOSED", ""),
@@ -189,6 +189,20 @@ def thinking(name: str, picture: str) -> str:
         f'<div class="alibi-row left">{picture}<div class="alibi-bubble alibi-thinking">'
         f'<div class="speaker">{escape(name)} is thinking</div>'
         '<span class="dots"><i></i><i></i><i></i></span></div></div>'
+    )
+
+
+def suspect_notes(group: SuspectNotes, picture: str) -> str:
+    """One suspect's card in the notebook: portrait, contradictions first, then statements."""
+    caught = "".join(
+        f'<li class="caught"><span class="alibi-tag">Caught lying</span> {escape(text)}</li>'
+        for text in group.contradictions
+    )
+    said = "".join(f"<li>{escape(text)}</li>" for text in group.statements)
+    return (
+        f'<div class="alibi-suspect-notes"><div class="head">{picture}<div>'
+        f'<div class="name">{escape(group.name)}</div><div class="role">{escape(group.role)}</div>'
+        f"</div></div><ul>{caught}{said}</ul></div>"
     )
 
 

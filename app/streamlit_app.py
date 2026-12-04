@@ -41,7 +41,7 @@ from alibi.ui.view import (  # noqa: E402
     game_score,
     game_summary,
     library_cards,
-    notebook_sections,
+    statements_by_suspect,
     suggested_questions,
 )
 
@@ -324,21 +324,19 @@ def _save_mark(suspect_id: str) -> None:
 
 
 def _notes(scenario: Scenario, notebook: Notebook) -> None:
-    """Evidence, contradictions and key statements as written lines."""
-    sections = notebook_sections(notebook)
+    """Evidence as exhibit cards, then what each suspect said, grouped by suspect."""
     st.subheader("Evidence")
-    for entry in sections["clue"]:
-        clue = scenario.clue(entry.clue_id or "")
-        _html(ui.note(f"{clue.name}:", clue.description))
-    if sections["contradiction"]:
-        st.subheader("Contradictions")
-        for entry in sections["contradiction"]:
-            _html(ui.note("Caught lying:", entry.text, contradiction=True))
-    st.subheader("Statements")
-    if not sections["statement"]:
+    columns = st.columns(2)
+    for index, clue_id in enumerate(notebook.clue_ids):
+        clue = scenario.clue(clue_id)
+        with columns[index % 2]:
+            _html(ui.exhibit(clue.name, clue.description))
+    st.subheader("What they told you")
+    groups = statements_by_suspect(notebook, scenario)
+    if not groups:
         st.caption("Nothing noted yet. Question the suspects.")
-    for entry in sections["statement"]:
-        _html(ui.note(entry.text))
+    for group in groups:
+        _html(ui.suspect_notes(group, _portrait(scenario, group.suspect_id)))
 
 
 def play() -> None:

@@ -234,7 +234,8 @@ def test_full_game_offline(offline: Path) -> None:
     next(b for b in app.sidebar.button if b.label.startswith("My notebook")).click().run()
     assert not app.exception
     opened = " ".join(m.value for m in app.markdown)
-    assert "Locked music room:" in opened and "Cut foxgloves:" in opened
+    assert "Locked music room" in opened and "Cut foxgloves" in opened
+    assert "alibi-suspect-notes" in opened and "Caught lying" in opened
     board = next(m.value for m in app.markdown if 'class="alibi-board"' in m.value)
     assert 'class="string lie"' in board and "Clara Blackwood" in board
     app.text_area(key="notes-input").input("Clara lied about the piano.").run()
@@ -356,3 +357,28 @@ def test_game_score_rewards_work_and_charges_help(scenario: Scenario) -> None:
     assert game_score("solved", summary(20, 4, 1), hints=2) == 1220 - 50 - 200
     assert game_score("insufficient_evidence", summary(5, 2, 0), hints=0) == 460
     assert game_score("wrong_suspect", summary(60, 0, 0), hints=5) == 0
+
+
+def test_statements_are_grouped_by_suspect(scenario: Scenario) -> None:
+    from alibi.ui import html as ui
+    from alibi.ui.view import statements_by_suspect
+
+    notebook = Notebook()
+    notebook.add_clue("clue_body", "The body")
+    notebook.add_entry(
+        NotebookEntry(kind="statement", text="Ben Test: I cleared the glasses.", suspect_id="ben")
+    )
+    notebook.add_entry(
+        NotebookEntry(kind="contradiction", text="Anna Test lied <a lot>.", suspect_id="anna")
+    )
+    notebook.add_entry(
+        NotebookEntry(kind="statement", text="Anna Test: I was upstairs.", suspect_id="anna")
+    )
+    groups = statements_by_suspect(notebook, scenario)
+    assert [g.suspect_id for g in groups] == ["anna", "ben"]
+    assert groups[0].statements == ["I was upstairs."]
+    assert groups[0].contradictions == ["Anna Test lied <a lot>."]
+    assert groups[1].statements == ["I cleared the glasses."]
+    card = ui.suspect_notes(groups[0], "<img>")
+    assert card.index("Caught lying") < card.index("I was upstairs.")
+    assert "&lt;a lot&gt;" in card
