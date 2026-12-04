@@ -396,7 +396,17 @@ class GameEngine:
             suspect, state, self.state.ledger.claims_of(suspect.id), reply.claims
         )
         if conflicts:
-            return "consistency", CONTRADICTION_CORRECTION.format(reference=conflicts[0].reference)
+            top = conflicts[0]
+            # The claim itself is what one needs to tell a real clash from an NLI error.
+            logger.warning(
+                "%s: claim %r contradicts %s %r (%.2f)",
+                suspect.id,
+                top.claim,
+                top.source,
+                top.reference,
+                top.score,
+            )
+            return "consistency", CONTRADICTION_CORRECTION.format(reference=top.reference)
         return None
 
     def _suspect_state(self, suspect: Suspect) -> SuspectState:
