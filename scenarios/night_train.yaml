@@ -42,7 +42,7 @@ suspects:
         reveal_if: [clue_telegram]
     lies:
       - about: whereabouts_linz
-        claim: "I stepped off at Linz to buy cigarettes at the platform kiosk and came back when the whistle blew."
+        claim: "At Linz I got off the train and went to the platform kiosk until the whistle blew."
         breaks_on: [clue_kiosk]
         admission: "Very well, I never left the train at Linz. I went to Viktor's compartment to talk about the drawings. He was alive when I left him."
       - about: certificates
