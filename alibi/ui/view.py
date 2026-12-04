@@ -15,6 +15,7 @@ from alibi.scenarios.schema import CaseSummary, Scenario
 from alibi.storage.db import ScenarioStats
 
 DIFFICULTIES = ("Easy", "Medium", "Hard")
+MARKS = ("Suspicious", "Unsure", "Cleared")
 # Rating floors of each rank: one rank every 100 Elo points around the 1000 start.
 RANK_STEP = 100
 RANKS = (
@@ -86,6 +87,11 @@ def detective_rank(rating: float) -> Rank:
     return Rank(
         title=title, next_title=next_title, points_to_next=ceiling - rating, progress=progress
     )
+
+
+def chip_label(name: str, mark: str | None) -> str:
+    """Label of a suspect's portrait chip, with the player's verdict when there is one."""
+    return f"{name} · {mark.lower()}" if mark in MARKS else name
 
 
 def difficulty_label(prior: float) -> str:
