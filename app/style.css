@@ -275,7 +275,22 @@ div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(
 div[role="dialog"] {
   background: repeating-linear-gradient(var(--paper-light), var(--paper-light) 1.75rem, #dccfb4 1.8rem);
 }
-.alibi-note { padding: 0.25rem 0; line-height: 1.8rem; }
+.alibi-note { padding: 0.25rem 0; line-height: 1.8rem; white-space: normal; overflow-wrap: anywhere; }
+
+/* Notes tab: one card per suspect */
+.alibi-suspect-notes {
+  background: var(--paper-light); border: 1px solid var(--kraft-dark); border-radius: 6px;
+  padding: 0.7rem 0.9rem; margin: 0.6rem 0; box-shadow: 2px 2px 0 rgba(43, 33, 24, 0.1);
+}
+.alibi-suspect-notes .head { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.4rem; }
+.alibi-suspect-notes .name { font-family: var(--title); font-weight: 600; font-size: 1.1rem; }
+.alibi-suspect-notes .role { font-size: 0.8rem; color: var(--ink-soft); }
+.alibi-suspect-notes ul { margin: 0; padding-left: 1.2rem; }
+.alibi-suspect-notes li {
+  font-weight: 400; line-height: 1.5; margin: 0.25rem 0; white-space: normal; overflow-wrap: anywhere;
+}
+.alibi-suspect-notes li.caught { list-style: none; margin-left: -1.2rem; color: var(--stamp); }
+.alibi-suspect-notes li.caught .alibi-tag { margin: 0 0.3rem 0 0; color: var(--stamp); border-color: var(--stamp); }
 .alibi-note .label { font-weight: 600; color: var(--ink); }
 .alibi-note.contradiction .label { color: var(--stamp); }
 .alibi-fact { margin: 0.2rem 0; }
