@@ -41,6 +41,15 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--ink); }
 .alibi-rank .alibi-gauge .bar span { background: var(--stamp); }
 .alibi-rank .alibi-stamp { position: absolute; top: -0.7rem; right: 0.8rem; background: var(--paper-light); }
 
+/* Leaderboards */
+.alibi-leaderboard { width: 100%; max-width: 36rem; border-collapse: collapse; margin: 0.4rem 0 1rem; }
+.alibi-leaderboard th, .alibi-leaderboard td {
+  text-align: left; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--kraft);
+}
+.alibi-leaderboard th { font-size: 0.75rem; letter-spacing: 0.08em; color: var(--ink-soft); text-transform: uppercase; }
+.alibi-leaderboard td:nth-child(3) { font-weight: 600; font-variant-numeric: tabular-nums; }
+.alibi-leaderboard tr.me td { background: var(--inspector); }
+
 /* Case folders in the library */
 .alibi-folder {
   position: relative;

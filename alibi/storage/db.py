@@ -31,7 +31,9 @@ CREATE TABLE IF NOT EXISTS games (
     outcome TEXT,
     accused_id TEXT,
     questions INTEGER NOT NULL DEFAULT 0,
-    clues_found INTEGER NOT NULL DEFAULT 0
+    clues_found INTEGER NOT NULL DEFAULT 0,
+    hints INTEGER NOT NULL DEFAULT 0,
+    score INTEGER
 );
 CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY,
@@ -54,6 +56,8 @@ CREATE TABLE IF NOT EXISTS scenario_ratings (
 CREATE INDEX IF NOT EXISTS games_by_player ON games(player_id);
 CREATE INDEX IF NOT EXISTS messages_by_game ON messages(game_id);
 """
+# Columns added after the first release: (name, definition) appended to older files.
+GAME_COLUMNS = (("hints", "INTEGER NOT NULL DEFAULT 0"), ("score", "INTEGER"))
 
 
 class Player(BaseModel):
@@ -76,6 +80,8 @@ class GameRecord(BaseModel):
     accused_id: str | None
     questions: int
     clues_found: int
+    hints: int
+    score: int | None
     stars: int | None
 
 
@@ -87,6 +93,15 @@ class ScenarioStats(BaseModel):
     solve_rate: float | None
     mean_stars: float | None
     mean_questions: float | None
+
+
+class LeaderboardRow(BaseModel):
+    """A player's best score on one scenario."""
+
+    player: str
+    score: int
+    outcome: str
+    questions: int
 
 
 class Rating(BaseModel):
@@ -105,6 +120,10 @@ class Database:
         self._path = path
         with self._connect() as db:
             db.executescript(SCHEMA)
+            existing = {row["name"] for row in db.execute("PRAGMA table_info(games)")}
+            for name, definition in GAME_COLUMNS:
+                if name not in existing:
+                    db.execute(f"ALTER TABLE games ADD COLUMN {name} {definition}")
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -174,17 +193,24 @@ class Database:
             )
             db.execute("UPDATE games SET questions = questions + 1 WHERE id = ?", (game_id,))
 
-    def finish_game(self, game_id: int, verdict: Verdict, clues_found: int) -> None:
-        """Record the engine's verdict.
+    def finish_game(
+        self,
+        game_id: int,
+        verdict: Verdict,
+        clues_found: int,
+        score: int | None = None,
+        hints: int = 0,
+    ) -> None:
+        """Record the engine's verdict, and the score when the front-end computes one.
 
         Raises:
             ValueError: If the game does not exist or is already finished.
         """
         with self._connect() as db:
             cursor = db.execute(
-                "UPDATE games SET ended_at = ?, outcome = ?, accused_id = ?, clues_found = ? "
-                "WHERE id = ? AND ended_at IS NULL",
-                (_now(), verdict.outcome, verdict.accused_id, clues_found, game_id),
+                "UPDATE games SET ended_at = ?, outcome = ?, accused_id = ?, clues_found = ?, "
+                "score = ?, hints = ? WHERE id = ? AND ended_at IS NULL",
+                (_now(), verdict.outcome, verdict.accused_id, clues_found, score, hints, game_id),
             )
         if cursor.rowcount != 1:
             raise ValueError(f"game {game_id} does not exist or is already finished")
@@ -241,10 +267,24 @@ class Database:
             ).fetchone()
         return ScenarioStats(scenario_id=scenario_id, **dict(row))
 
+    def leaderboard(self, scenario_id: str, limit: int = 5) -> list[LeaderboardRow]:
+        """Best score of each player on a scenario, highest first."""
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT p.name AS player, g.score, g.outcome, g.questions FROM games g "
+                "JOIN players p ON p.id = g.player_id "
+                "WHERE g.scenario_id = ? AND g.score IS NOT NULL AND g.score = ("
+                "  SELECT MAX(g2.score) FROM games g2 "
+                "  WHERE g2.player_id = g.player_id AND g2.scenario_id = g.scenario_id) "
+                "GROUP BY p.id ORDER BY g.score DESC, g.questions ASC LIMIT ?",
+                (scenario_id, limit),
+            ).fetchall()
+        return [LeaderboardRow(**dict(row)) for row in rows]
+
 
 _GAMES_QUERY = (
     "SELECT g.id, g.player_id, g.scenario_id, g.started_at, g.ended_at, g.outcome, "
-    "g.accused_id, g.questions, g.clues_found, r.stars "
+    "g.accused_id, g.questions, g.clues_found, g.hints, g.score, r.stars "
     "FROM games g LEFT JOIN ratings r ON r.game_id = g.id"
 )
 

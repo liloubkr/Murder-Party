@@ -95,3 +95,33 @@ def test_data_survives_reopening(tmp_path: Path) -> None:
     path = tmp_path / "alibi.db"
     player = Database(path).player("Alice")
     assert Database(path).player("Alice").id == player.id
+
+
+def test_leaderboard_keeps_each_players_best_score(db: Database) -> None:
+    alice, bob = db.player("Alice"), db.player("Bob")
+    for player, score in ((alice, 900), (alice, 1200), (bob, 1100), (bob, None)):
+        game = db.start_game(player.id, "case")
+        db.finish_game(game, verdict("solved"), clues_found=3, score=score, hints=1)
+    other = db.start_game(bob.id, "other")
+    db.finish_game(other, verdict("solved"), clues_found=3, score=5000)
+    rows = db.leaderboard("case")
+    assert [(r.player, r.score) for r in rows] == [("Alice", 1200), ("Bob", 1100)]
+    assert db.history(alice.id)[0].hints == 1 and db.history(alice.id)[0].score == 900
+    assert db.leaderboard("nobody") == []
+
+
+def test_older_database_files_gain_the_new_columns(tmp_path: Path) -> None:
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as old:
+        old.execute(
+            "CREATE TABLE games (id INTEGER PRIMARY KEY, player_id INTEGER NOT NULL, "
+            "scenario_id TEXT NOT NULL, started_at TEXT NOT NULL, ended_at TEXT, outcome TEXT, "
+            "accused_id TEXT, questions INTEGER NOT NULL DEFAULT 0, "
+            "clues_found INTEGER NOT NULL DEFAULT 0)"
+        )
+    db = Database(path)
+    game = db.start_game(db.player("Alice").id, "case")
+    db.finish_game(game, verdict("solved"), clues_found=2, score=700, hints=2)
+    assert db.game(game).score == 700 and db.game(game).hints == 2

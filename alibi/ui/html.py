@@ -12,6 +12,7 @@ from html import escape
 from pathlib import Path
 
 from alibi.engine.api import Outcome
+from alibi.storage.db import LeaderboardRow
 from alibi.ui.casefile import Event, LieReport, MissedClue
 from alibi.ui.view import LibraryCard, Rank
 
@@ -19,6 +20,11 @@ STAMPS: dict[Outcome, tuple[str, str]] = {
     "solved": ("CASE CLOSED", ""),
     "insufficient_evidence": ("NOT ENOUGH EVIDENCE", " cold"),
     "wrong_suspect": ("WRONG SUSPECT", " cold"),
+}
+OUTCOME_SHORT = {
+    "solved": "solved",
+    "insufficient_evidence": "weak evidence",
+    "wrong_suspect": "wrong suspect",
 }
 PALETTE = ("#b5838d", "#6d597a", "#457b9d", "#a8763e", "#588157", "#bc6c25", "#7f5539", "#5e548e")
 INK = "#2b2118"
@@ -267,6 +273,23 @@ def missed_clue(clue: MissedClue) -> str:
     """A clue never found, and who could have given it away."""
     who = ", ".join(clue.holders) if clue.holders else "nobody: it was in plain sight"
     return note(f"{clue.name}:", f"{clue.description} (Who knew: {who}.)")
+
+
+def leaderboard(rows: Sequence[LeaderboardRow], highlight: str = "") -> str:
+    """Top scores of a case as a small table; the current player's line stands out."""
+    if not rows:
+        return '<p class="alibi-fact">No case closed yet. Be the first.</p>'
+    lines = "".join(
+        f'<tr class="{"me" if row.player == highlight else ""}"><td>{rank}</td>'
+        f"<td>{escape(row.player)}</td><td>{row.score}</td>"
+        f"<td>{escape(OUTCOME_SHORT.get(row.outcome, row.outcome))}</td>"
+        f"<td>{row.questions}</td></tr>"
+        for rank, row in enumerate(rows, start=1)
+    )
+    return (
+        '<table class="alibi-leaderboard"><tr><th>#</th><th>Detective</th><th>Score</th>'
+        f"<th>Verdict</th><th>Questions</th></tr>{lines}</table>"
+    )
 
 
 def verdict_stamp(outcome: Outcome) -> str:
