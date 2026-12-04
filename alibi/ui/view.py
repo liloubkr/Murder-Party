@@ -62,6 +62,16 @@ class LibraryCard(BaseModel):
     reasons: list[str]
 
 
+class SuspectNotes(BaseModel):
+    """Notebook entries of one suspect, for the notes tab."""
+
+    suspect_id: str
+    name: str
+    role: str
+    statements: list[str]
+    contradictions: list[str]
+
+
 class GameSummary(BaseModel):
     """Figures shown on the debrief screen."""
 
@@ -166,6 +176,31 @@ def filter_cards(
         and (not difficulties or card.difficulty in difficulties)
         and not (hide_played and card.played)
     ]
+
+
+def statements_by_suspect(notebook: Notebook, scenario: Scenario) -> list[SuspectNotes]:
+    """What each suspect said and where they were caught lying, in scenario order.
+
+    Statement entries are stored as "Name: claim"; the name is dropped since the group
+    already shows it. Suspects with nothing noted are left out.
+    """
+    groups = []
+    for suspect in scenario.suspects:
+        mine = [e for e in notebook.entries if e.suspect_id == suspect.id]
+        prefix = f"{suspect.name}: "
+        statements = [e.text.removeprefix(prefix) for e in mine if e.kind == "statement"]
+        caught = [e.text for e in mine if e.kind == "contradiction"]
+        if statements or caught:
+            groups.append(
+                SuspectNotes(
+                    suspect_id=suspect.id,
+                    name=suspect.name,
+                    role=suspect.role,
+                    statements=statements,
+                    contradictions=caught,
+                )
+            )
+    return groups
 
 
 def notebook_sections(notebook: Notebook) -> dict[str, list[NotebookEntry]]:
