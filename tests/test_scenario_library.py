@@ -87,3 +87,19 @@ def test_gull_rock_can_be_solved_by_questioning() -> None:
         Accusation(suspect_id="celia", evidence=["clue_radio_log", "clue_button", "clue_letter"])
     )
     assert verdict.outcome == "solved" and verdict.confession
+
+
+@pytest.mark.parametrize("scenario", LIBRARY, ids=ids)
+def test_sheet_facts_never_name_a_clue_the_suspect_does_not_give(scenario: Scenario) -> None:
+    # The output guard rejects any reply naming an undiscovered key clue, so such a fact in
+    # `knows` can never be said: it belongs in a secret unlocked by that clue.
+    from alibi.guards.output_guard import leaks
+
+    key = {c for s in scenario.suspects for a in s.canonical_answers for c in a.reveals}
+    for suspect in scenario.suspects:
+        own = {c for a in suspect.canonical_answers for c in a.reveals}
+        for fact in suspect.knows:
+            for clue_id in key - own:
+                assert not leaks(scenario.clue(clue_id).name, content_words(fact)), (
+                    f"{suspect.id}: '{fact}' names {clue_id}"
+                )

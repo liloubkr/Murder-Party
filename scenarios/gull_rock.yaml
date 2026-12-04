@@ -59,10 +59,12 @@ suspects:
       - "At half past ten the generator failed and I went down to the shed to restart it; I was back at twenty to eleven."
       - "At ten past eleven I found the professor at the foot of the spiral staircase."
       - "Yesterday on the jetty Felix Penn shouted at his father for refusing him two thousand pounds."
-      - "Everyone on the island borrows the yellow oilskins from the hooks by the door, except Dr Marsh, who has her own with brass buttons."
     secrets:
       - fact: "I keep crates of untaxed whisky in the boathouse for a man from Newlyn."
         reveal_if: [clue_radio_log]
+      # Names the brass button: said only once the inspector has found it.
+      - fact: "Everyone borrows the yellow oilskins from the hooks by the door, except Dr Marsh, who has her own with brass buttons."
+        reveal_if: [clue_button]
     canonical_answers:
       - intent: whereabouts
         text: "Generator died at half past ten. I went down to the shed and had the lights back at twenty to eleven. Before that I wrote up the radio log, same as every night: no call since six o'clock. Here, read it."
@@ -82,10 +84,11 @@ suspects:
       - "When the lights went out I was in the kitchen with Felix; we lit candles together."
       - "Dr Marsh has looked strained all week and stopped eating with the rest of us."
       - "The professor spent the whole afternoon going through the field notebooks and looked ill afterwards."
-      - "Dr Marsh's oilskin is the only one with brass buttons; she is very proud of it."
     secrets:
       - fact: "I applied for a post with a rival team in Aberdeen without telling the professor."
         reveal_if: [clue_letter]
+      - fact: "Dr Marsh's oilskin is the only one with brass buttons; she is very proud of it."
+        reveal_if: [clue_button]
     canonical_answers:
       - intent: relationship_to_victim
         text: "He was demanding but fair. Tonight at nine he gave me a sealed letter for the journal, to post as soon as the ferry runs. He looked so tired. Here it is; I have not sent it."
