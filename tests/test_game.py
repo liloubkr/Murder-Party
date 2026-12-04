@@ -337,3 +337,20 @@ def test_canonical_answer_is_not_repeated_once_its_clue_is_held(scenario: Scenar
     follow_up = engine.ask("ben", "What else about that receipt?")
     assert follow_up.source == "llm"
     assert len(client.calls) == 1
+
+
+def test_consistency_rejection_logs_the_claim(
+    scenario: Scenario, caplog: pytest.LogCaptureFixture
+) -> None:
+    class TeaDetector:
+        def contradiction_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
+            return [1.0 if set(p) == {"I drank tea", "I drank nothing"} else 0.0 for p in pairs]
+
+    client = FakeChatClient(
+        script=[_llm("Tea.", "I drank tea"), _llm("Nothing.", "I drank nothing"), _llm("Tea.")]
+    )
+    engine = GameEngine(scenario, client, consistency=ConsistencyChecker(TeaDetector()))
+    engine.ask("anna", "What did you drink?")
+    with caplog.at_level("WARNING", logger="alibi.engine.game"):
+        engine.ask("anna", "Anything else to drink?")
+    assert "claim 'I drank nothing' contradicts ledger 'I drank tea' (1.00)" in caplog.text
