@@ -30,6 +30,7 @@ from alibi.storage.db import Database, Player, Rating  # noqa: E402
 from alibi.ui import html as ui  # noqa: E402
 from alibi.ui.board import Pin, board_links, board_svg  # noqa: E402
 from alibi.ui.casefile import case_file  # noqa: E402
+from alibi.ui.hints import next_hint  # noqa: E402
 from alibi.ui.view import (  # noqa: E402
     DIFFICULTIES,
     MARKS,
@@ -153,6 +154,7 @@ def _start_game(scenario_id: str) -> None:
         suspect=None,
         player_notes="",
         marks={},
+        hints=[],
         rated=False,
         toasts=[],
     )
@@ -249,6 +251,11 @@ def _sidebar(scenario: Scenario) -> None:
             if st.button(f"My notebook  \n{len(notebook.entries)} notes"):
                 _notebook_dialog(scenario)
         st.progress(found / total, text=f"Evidence collected: {found}/{total}")
+        if st.button("Ask your sergeant", icon=":material/lightbulb:"):
+            st.session_state.hints.append(next_hint(scenario, notebook))
+        if st.session_state.hints:
+            _html(ui.note("Sergeant:", st.session_state.hints[-1]))
+            st.caption(f"Hints used: {len(st.session_state.hints)} (each costs points)")
         if st.button("Make an accusation", type="primary"):
             _go("accuse")
 
