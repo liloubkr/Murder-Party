@@ -176,7 +176,7 @@ def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def ask(app: AppTest, suspect: str, question: str) -> None:
-    app.sidebar.radio[0].set_value(suspect).run()
+    app.button(key=f"talk-{suspect}").click().run()
     app.chat_input[0].set_value(question).run()
 
 
@@ -202,7 +202,7 @@ def test_full_game_offline(offline: Path) -> None:
     next(b for b in app.button if b.label == "Start the interrogation").click().run()
 
     # Keyword routing serves the canonical answers that reveal both required clues.
-    app.sidebar.radio[0].set_value("agnes").run()
+    app.button(key="talk-agnes").click().run()
     app.button(key="suggest-whereabouts").click().run()  # "Where were you this evening?"
     assert "suggest-whereabouts" not in [b.key for b in app.button]
     ask(app, "tom", "Where were you at half past ten?")
@@ -216,7 +216,7 @@ def test_full_game_offline(offline: Path) -> None:
     assert "Evidence collected: 4/6" in app.sidebar.get("progress")[0].proto.text
 
     # Showing the music-room clue breaks Clara's piano alibi.
-    app.sidebar.radio[0].set_value("clara").run()
+    app.button(key="talk-clara").click().run()
     app.button(key="show-clue_piano").click().run()
     assert not app.exception
     bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
@@ -317,5 +317,9 @@ def test_portraits_and_bubbles(tmp_path: Path) -> None:
     assert "&lt;did&gt;" in revealed
     assert "ACCUSED" in ui.lineup_card("Clara", "Niece", drawn, chosen=True)
     assert "ACCUSED" not in ui.lineup_card("Clara", "Niece", drawn, chosen=False)
+    style = ui.chip_style("talk-clara", "data:image/svg+xml;base64,AA==", "#9b2c1f")
+    assert ".st-key-talk-clara button" in style and "#9b2c1f" in style
+    with pytest.raises(ValueError):
+        ui.chip_style("talk-x", "javascript:alert(1)", "#000")
     waiting = ui.thinking("<Clara>", drawn)
     assert "&lt;Clara&gt; is thinking" in waiting and 'class="dots"' in waiting

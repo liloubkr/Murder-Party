@@ -102,6 +102,20 @@ def portrait(key: str, image: Path | None = None, hat: bool = False) -> str:
     return f'<img class="alibi-portrait" src="{portrait_uri(key, image, hat)}" alt="">'
 
 
+def chip_style(key: str, image_uri: str, border: str) -> str:
+    """CSS putting a portrait inside the button whose Streamlit key is `key`.
+
+    Streamlit buttons only take text and icons; the portrait is drawn as a background
+    image of the button found through its key class.
+    """
+    if not image_uri.startswith("data:image/") or not border.startswith("#"):
+        raise ValueError("chip styles take a data URI and a hex colour")
+    return (
+        f".st-key-{key} button {{ background-image: url('{image_uri}'); "
+        f"border-color: {border} !important; }}"
+    )
+
+
 def suspect_badge(name: str, role: str, picture: str, extra: str = "") -> str:
     """Portrait, name and role above the conversation; `extra` is trusted markup (a gauge)."""
     return (

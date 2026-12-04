@@ -42,6 +42,12 @@ from alibi.ui.view import (  # noqa: E402
 )
 
 DEFAULT_REMARK = "Can you explain this?"
+TEMPER_COLOURS = {
+    "Calm": "#c9ad75",
+    "Irritated": "#c98a2b",
+    "Angry": "#9b2c1f",
+    "Refuses to talk": "#9b2c1f",
+}
 STYLE_PATH = Path(__file__).with_name("style.css")
 PORTRAITS_DIR = Path(__file__).with_name("portraits")
 
@@ -142,6 +148,7 @@ def _start_game(scenario_id: str) -> None:
         game_id=None,  # recorded when the interrogation starts, not for a glance at the case
         verdict=None,
         accused=None,
+        suspect=None,
         rated=False,
         toasts=[],
     )
@@ -207,19 +214,30 @@ def briefing() -> None:
         _go("play")
 
 
-def _sidebar(scenario: Scenario) -> str:
-    """Suspect picker and notebook; return the selected suspect id."""
+def _suspect_picker(scenario: Scenario) -> str:
+    """Suspects as portrait chips above the conversation; return the selected id."""
     game = _game()
-    suspects = {s.id: s for s in game.briefing().suspects}
+    selected = st.session_state.get("suspect") or scenario.suspects[0].id
+    styles = []
+    with st.container(key="suspect-picker", horizontal=True):
+        for suspect in scenario.suspects:
+            image = ui.portrait_uri(suspect.id, _portrait_file(scenario, suspect.id))
+            mood = TEMPER_COLOURS[game.temper(suspect.id).label]
+            styles.append(ui.chip_style(f"talk-{suspect.id}", image, mood))
+            chosen = suspect.id == selected
+            if st.button(
+                suspect.name, key=f"talk-{suspect.id}", type="primary" if chosen else "secondary"
+            ):
+                st.session_state.suspect = suspect.id
+                st.rerun()
+    st.html(f"<style>{''.join(styles)}</style>")  # style-only: takes no room on the page
+    return selected
+
+
+def _sidebar(scenario: Scenario) -> None:
+    """Notebook, evidence progress and the accusation button."""
+    game = _game()
     with st.sidebar:
-        st.header("Suspects")
-        suspect_id = st.radio(
-            "Question",
-            list(suspects),
-            format_func=lambda sid: f"{suspects[sid].name} ({suspects[sid].role})",
-            key="suspect",
-            label_visibility="collapsed",
-        )
         notebook = game.notebook()
         found, total = len(notebook.clue_ids), len(scenario.clues)
         with st.container(key="notebook-cover"):
@@ -228,7 +246,6 @@ def _sidebar(scenario: Scenario) -> str:
         st.progress(found / total, text=f"Evidence collected: {found}/{total}")
         if st.button("Make an accusation", type="primary"):
             _go("accuse")
-    return str(suspect_id)
 
 
 @st.dialog("Notebook", width="large")
@@ -277,7 +294,8 @@ def play() -> None:
     for message, icon in st.session_state.toasts:
         st.toast(message, icon=icon)
     st.session_state.toasts = []
-    suspect_id = _sidebar(scenario)
+    _sidebar(scenario)
+    suspect_id = _suspect_picker(scenario)
     suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
     face = _portrait(scenario, suspect_id)
     turns = game.transcript(suspect_id)
