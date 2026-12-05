@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 from alibi.agents.suspect import SuspectState
 from alibi.nlu.base import ContradictionDetector, NullContradictionDetector
-from alibi.nlu.text import content_words, jaccard
+from alibi.nlu.text import content_words, is_restatement, jaccard
 from alibi.scenarios.schema import Suspect
 
 # Chosen by eval/tune_nli.py on the dev half of data/nli_eval/pairs.jsonl.
@@ -65,8 +65,16 @@ class ConsistencyChecker:
         ledger_claims: list[str],
         new_claims: list[str],
     ) -> list[Conflict]:
-        """Return the accidental contradictions in `new_claims`, strongest first."""
+        """Return the accidental contradictions in `new_claims`, strongest first.
+
+        A claim that restates something already said is skipped: it was accepted before, so
+        it cannot be a new contradiction, while NLI often scores two true facts about
+        different moments as contradictory ("Supper was served at eight to Sir Edmund"
+        against "At 23:00 I found Sir Edmund dead").
+        """
         references = self.references(suspect, state, ledger_claims)
+        said = [ref for ref, _ in references]
+        new_claims = [c for c in new_claims if not any(is_restatement(c, ref) for ref in said)]
         pairs = [(ref, claim) for claim in new_claims for ref, _ in references]
         if not pairs:
             return []
