@@ -46,7 +46,9 @@ def create_game(
         _chat_client(settings),
         classifier=classifier,
         max_regenerations=settings.max_regenerations,
-        consistency=ConsistencyChecker(detector, settings.nli_threshold),
+        consistency=ConsistencyChecker(
+            detector, settings.nli_threshold, check_ledger=settings.nli_check_ledger
+        ),
         temper=TemperTracker(),
     )
 
