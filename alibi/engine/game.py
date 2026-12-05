@@ -365,7 +365,9 @@ class GameEngine:
                 correction,
             )
         self.stats["fallbacks"] += 1
-        return _Draft(self._evasion(suspect), [], "fallback")
+        # Kept out of the agent's memory: a model that sees its own past evasions learns
+        # that it knows nothing and starts evading by itself.
+        return _Draft(self._evasion(suspect), [], "fallback", remember=False)
 
     def _evasion(self, suspect: Suspect) -> str:
         """Next evasive line for this suspect: never the same one twice in a row."""
