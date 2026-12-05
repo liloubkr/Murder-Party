@@ -123,3 +123,29 @@ def test_a_time_does_not_split_a_sentence() -> None:
     from alibi.nlu.text import is_restatement
 
     assert is_restatement("At 23:00 I found him dead.", "At 23:00 I found him dead at his desk.")
+
+
+def test_ledger_is_checked_only_on_request(scenario: Scenario) -> None:
+    class Paranoid:
+        def contradiction_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
+            return [1.0] * len(pairs)
+
+    anna = scenario.suspect("anna")
+    ledger = ["I had dinner at eight."]
+    story_only = ConsistencyChecker(Paranoid(), check_ledger=False)
+    assert [r for r, _ in story_only.references(anna, SuspectState(), ledger)] == [
+        "I was in the garden"
+    ]
+    conflicts = story_only.check(anna, SuspectState(), ledger, ["I slept at eleven."])
+    assert [c.source for c in conflicts] == ["statement"]
+    full = ConsistencyChecker(Paranoid(), check_ledger=True)
+    assert {c.source for c in full.check(anna, SuspectState(), ledger, ["I slept."])} == {
+        "statement",
+        "ledger",
+    }
+
+
+def test_games_check_the_story_only_by_default() -> None:
+    from alibi.config import Settings
+
+    assert Settings(_env_file=None).nli_check_ledger is False

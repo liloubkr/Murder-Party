@@ -328,6 +328,9 @@ def test_contradiction_rejected_twice_gives_a_varied_evasion(scenario: Scenario)
     assert first.reply in EVASIONS and second.reply in EVASIONS
     assert first.reply != second.reply
     assert engine.state.ledger.claims_of("anna") == ["I drank tea"]  # evasions claim nothing
+    # Evasions stay in the transcript but never in the memory the model is shown.
+    assert [e.reply for e in engine.state.histories["anna"]] == ["Tea."]
+    assert len(engine.transcript("anna")) == 3
 
 
 def test_canonical_answer_is_not_repeated_once_its_clue_is_held(scenario: Scenario) -> None:

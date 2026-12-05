@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     nli_enabled: bool = True
     nli_model: str = "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
     nli_threshold: float = Field(default=0.95, gt=0.0, lt=1.0)
+    # NLI against the suspect's earlier claims too, not only its story (engine/consistency.py).
+    nli_check_ledger: bool = False
     offline: bool = False
     discord_token: SecretStr | None = None
 
