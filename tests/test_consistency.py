@@ -74,3 +74,52 @@ def test_repeated_question_detection() -> None:
     assert is_repeated_question("where WERE you at 21:40", previous)
     assert not is_repeated_question("Where was Ben at 21:40?", previous)
     assert not is_repeated_question("Why?", ["Why?"])
+
+
+def test_restatements_are_not_checked_again() -> None:
+    from alibi.nlu.text import is_restatement
+
+    said = "Doing my rounds; the music room was locked and the key never left my ring."
+    assert is_restatement("The key never left my ring.", said)
+    assert not is_restatement("The key left my ring.", "I never let the key leave my ring.")
+    assert not is_restatement("I saw Ben.", "I never saw Ben.")
+    assert not is_restatement("I left after Ben.", "I left before Ben.")
+    assert not is_restatement("Ben.", "Ben left.")  # too short to tell
+
+
+def test_checker_skips_a_repeated_claim_but_checks_new_ones(scenario: Scenario) -> None:
+    class Paranoid:
+        def __init__(self) -> None:
+            self.pairs: list[tuple[str, str]] = []
+
+        def contradiction_scores(self, pairs: list[tuple[str, str]]) -> list[float]:
+            self.pairs += pairs
+            return [1.0] * len(pairs)
+
+    detector = Paranoid()
+    checker = ConsistencyChecker(detector)
+    anna = scenario.suspect("anna")
+    ledger = ["Supper was served at eight.", "At 23:00 I found him dead."]
+    assert checker.check(anna, SuspectState(), ledger, ["Supper was served at eight."]) == []
+    assert detector.pairs == []
+    conflicts = checker.check(anna, SuspectState(), ledger, ["I was asleep at eleven."])
+    assert conflicts and all(c.claim == "I was asleep at eleven." for c in conflicts)
+
+
+def test_no_labelled_contradiction_counts_as_a_restatement() -> None:
+    from pathlib import Path
+
+    from alibi.nlu.nli_eval import load_pairs
+    from alibi.nlu.text import is_restatement
+
+    for path in ("data/nli_eval/pairs.jsonl", "data/nli_eval/game_pairs.jsonl"):
+        for pair in load_pairs(Path(path)):
+            if pair.is_contradiction:
+                assert not is_restatement(pair.hypothesis, pair.premise), pair.id
+                assert not is_restatement(pair.premise, pair.hypothesis), pair.id
+
+
+def test_a_time_does_not_split_a_sentence() -> None:
+    from alibi.nlu.text import is_restatement
+
+    assert is_restatement("At 23:00 I found him dead.", "At 23:00 I found him dead at his desk.")
