@@ -21,7 +21,8 @@ player message (+ optional clue shown)
                           -> suspect agent: own sheet + statement ledger + rolling memory
                              ONE LLM call, JSON {"reply": str, "claims": [str]}
  -> output guard        meta, confession, secret, truth, clue not found yet
- -> consistency         NLI: new claims vs what this suspect already said
+ -> consistency         NLI: new claims vs the suspect's story (active lies, admissions);
+                        repeats of accepted claims skipped; ledger only if NLI_CHECK_LEDGER
                         rejected -> one regeneration with feedback -> fallback
                         (one of several evasive lines, never twice in a row)
  -> statement ledger    every accepted claim, re-injected in later prompts

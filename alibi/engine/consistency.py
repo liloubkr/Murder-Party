@@ -1,11 +1,17 @@
 """Consistency check: new claims must not contradict what the suspect has already said.
 
 Each new claim of an LLM reply is scored with a contradiction detector (the NLI
-cross-encoder) against the suspect's spoken references: the active lie claims, the
-admissions of broken lies, and the last ledger claims. An earlier ledger claim superseded by
-an admission is a planned contradiction (the engine broke the lie) and is not checked.
-Anything else that contradicts a reference is accidental: the engine regenerates once, then
+cross-encoder) against the suspect's story: the active lie claims and the admissions of
+broken lies. A claim that contradicts them is accidental: the engine regenerates once, then
 falls back to a safe line.
+
+The ledger (everything the suspect already said) is only checked when `check_ledger` is
+set. On the game scenarios the NLI model scored two true facts of one witness about
+different moments as contradictory ("I found the professor at the foot of the staircase at
+ten past eleven" against "I sat right by the wireless": 1.00), so checking the ledger cost
+more consistency than it bought (docs/evaluation.md, repetition stability). The ledger
+stays in the suspect's prompt, which keeps the facts stable on its own. When it is checked,
+an earlier claim superseded by an admission is a planned contradiction and is skipped.
 
 Sheet facts (`knows`, timeline, secrets) are not compared. Authors write them in the third
 person or as notes ("Anna sent him to the chemist"), and the evaluation showed that NLI
@@ -48,15 +54,18 @@ class ConsistencyChecker:
         self,
         detector: ContradictionDetector | None = None,
         threshold: float = DEFAULT_CONTRADICTION_THRESHOLD,
+        check_ledger: bool = True,
     ) -> None:
         """Create a checker.
 
         Args:
             detector: Contradiction detector; one that never fires when omitted.
             threshold: Minimum contradiction score counted as a conflict.
+            check_ledger: Also compare new claims with the suspect's earlier claims.
         """
         self._detector = detector or NullContradictionDetector()
         self._threshold = threshold
+        self._check_ledger = check_ledger
 
     def check(
         self,
@@ -73,7 +82,7 @@ class ConsistencyChecker:
         against "At 23:00 I found Sir Edmund dead").
         """
         references = self.references(suspect, state, ledger_claims)
-        said = [ref for ref, _ in references]
+        said = [ref for ref, _ in references] + ledger_claims[-MAX_LEDGER_REFERENCES:]
         new_claims = [c for c in new_claims if not any(is_restatement(c, ref) for ref in said)]
         pairs = [(ref, claim) for claim in new_claims for ref, _ in references]
         if not pairs:
@@ -93,12 +102,13 @@ class ConsistencyChecker:
         """What the suspect's new claims must agree with, planned contradictions removed."""
         active = [lie.claim for lie in suspect.lies if lie.about not in state.broken_lies]
         admissions = [lie.admission for lie in suspect.lies if lie.about in state.broken_lies]
+        story: list[tuple[str, ReferenceSource]] = [(s, "statement") for s in active + admissions]
+        if not self._check_ledger:
+            return story
         # Same window as the prompt: older claims cost NLI time and are rarely contradicted.
         recent = ledger_claims[-MAX_LEDGER_REFERENCES:]
         superseded = self._superseded(recent, admissions)
-        return [(s, "statement") for s in active + admissions] + [
-            (claim, "ledger") for claim in recent if claim not in superseded
-        ]
+        return story + [(claim, "ledger") for claim in recent if claim not in superseded]
 
     def _superseded(self, ledger_claims: list[str], admissions: list[str]) -> set[str]:
         """Ledger claims contradicted by an admission: the lie the suspect gave up."""
