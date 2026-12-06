@@ -186,45 +186,65 @@ samples at temperature 0.7, so repeated games follow different lines of question
 (right suspect, evidence complete or not), questions before the accusation, clue discovery
 rate, lies broken by evidence, LLM calls. A game costs about two calls per question.
 
-### Results (smoke run)
+### Results on the game scenarios
 
-Fixture scenario, 3 games of at most 12 questions (run of 2026-12-02, 21 LLM calls):
+The four game scenarios, 2 games each, at most 20 questions per game, trained intent
+classifier, NLI against the story only (run of 2026-12-06, 131 detective calls and 100
+suspect calls, no rate-limit failure).
 
 | | |
 |---|---|
-| Solved | 1/3 |
-| Culprit found | 2/3 (one right accusation lacked the receipt) |
-| Wrong suspect | 1/3 |
-| Questions before the accusation | 4.7 on average (5 in the solved game) |
-| Clues discovered | 78 % |
-| Lies broken by evidence | 1 (in the solved game) |
-| Unusable actions, fallback replies | 0 %, 0 % |
+| Solved | 0/8 |
+| Culprit found | 2/8 (Curtain Call and Gull Rock, evidence incomplete) |
+| Wrong suspect | 6/8 |
+| Questions before the accusation | 14.5 on average |
+| Clues discovered | 65 % |
+| Lies broken by evidence | 0.9 per game (7 of 8 games broke one) |
+| Unusable actions, fallback replies | 0 %, 2.6 % |
 
-Three games on a three-clue fixture are anecdotal; the run checks that the loop works end
-to end. The real measurement is the rerun on the game scenarios.
+| Scenario | Accused (culprit) | Required clue missing |
+|---|---|---|
+| Blackwood, games 1 and 2 | Hugo, twice (Clara) | none: the music-room key was found but not cited |
+| Curtain Call, game 1 | Daniel (Rosalind) | bank slips, cartridge tin |
+| Curtain Call, game 2 | Rosalind | bank slips |
+| Gull Rock, game 1 | Celia | letter to the journal |
+| Gull Rock, game 2 | Felix (Celia) | letter to the journal |
+| Night train, games 1 and 2 | Henrik, twice (Margot) | forged certificate (and the letter opener in game 2) |
 
 ### Findings
 
-- **The agent plays like a detective:** it cross-checks stories ("Ben said he cleared the
-  glasses, but you claim you were in the garden"), shows clues, and in the solved game
-  breaks the niece's lie by showing the receipt.
-- **Keyword routing makes suspects repetitive:** 12 of the 14 replies were canonical. "Did
-  anyone see you in the garden?" matches the `whereabouts` keywords and gets "The garden,
-  Inspector." again; "Did you see Anna in the library?" gets the butler's "I cleared the
-  glasses after the toast." again. The player learns nothing new from a follow-up question,
-  which is why two games missed the receipt. The trained intent classifier should route
-  these follow-ups to the LLM.
-- **Key clues hang on one intent:** the receipt is only revealed by the butler's
-  `object_evidence` answer; in the solved game it came from "Did you touch the champagne
-  glass?", through the keyword "glass". Scenario authors should make every required clue
-  reachable from more than one question.
-- **The agent still accuses with budget left** (about 5 of 12 questions used): solve rates
-  are a lower bound of what a patient player achieves.
+- **The agent only asks about alibis.** Of its 116 questions, 51 are about a place or a
+  time and, by keyword search, none mentions a motive, money or the relationship with the
+  victim ("where were you between 01:00 and 01:30?",
+  never "how did you get on with him?"). The clues it never finds are exactly the ones a
+  witness gives when asked about the victim or a motive: Henrik's certificate, Noor's
+  letter, Marcus's bank slips. Henrik, who holds the proof against Margot, is accused in
+  both night-train games.
+- **When it holds the evidence, it still reasons badly.** In both Blackwood games the agent
+  found the two required clues, showed the music-room key to Clara and broke her piano
+  alibi, then accused Hugo without citing the key.
+- **It invents facts in its questions** ("we found your travel desk set in Viktor Lang's
+  compartment"); suspects deny them in character, as they should.
+- **The failures point at the agent, not the scenarios:** the three required clues never
+  found (bank slips, letter, certificate) each have two or three routes: questions about
+  a motive or the victim, plus "anything unusual?" for the letter and the certificate. The
+  agent asked none of them; the library tests check these routes and the offline test
+  solves Gull Rock through them. Human players get
+  the starter questions and the sergeant's hints for this (motive and victim are two of
+  the five starters; the sergeant names the suspect and the topic).
+- **The suspects behave:** 2.6 % fallback replies, 7 of 8 games broke a lie by showing
+  evidence, and the agent's leading questions got denials, not invented confessions.
+
+The fixture smoke run (2026-12-02, 3 games of 12 questions) solved 1 of 3; it checked that
+the loop works end to end.
 
 ## Limits
 
-- Only the test fixture scenario exists so far; the three scripts take `--scenarios` and
-  will be rerun on the game scenarios.
+- Small samples, to fit the free daily quota: 120 answers per stability configuration and
+  8 detective games. Differences of a few points are within noise; the hand-read counts
+  (stability) and the transcripts (detective) carry the conclusions.
+- Stability relies on an NLI metric that overstates incoherence on narratives; the real
+  contradictions were counted by hand on the final run only.
 - The detective agent is a model, not a player: its success does not prove a human will
   solve the case, and its failures must be read in the transcripts
   (`eval/results/detective.json`) to tell an agent mistake from a scenario flaw.
