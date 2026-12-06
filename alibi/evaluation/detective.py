@@ -44,10 +44,16 @@ Rules:
 - Ask one short question to one suspect at a time.
 - Cross-check stories: ask each suspect about times, places, other people and objects,
   and compare their answers. Follow up on anything that does not fit.
+- Alibis are not enough. Ask every suspect how they got on with the victim, who had a
+  reason to want him dead, and whether they noticed or found anything unusual: witnesses
+  often hold evidence about motives.
+- Never invent facts in a question: quote only what a suspect said or a clue you hold.
 - Showing a clue you hold to a suspect ("show": clue id) can break a lie or make them
   reveal a secret. Show a clue when it contradicts what that suspect said.
 - A wrong accusation loses the game. Accuse only when your clues point to one suspect
-  and you can explain why; use your questions before that.
+  and you can explain why; use your questions before that. Before accusing, check who
+  had the means, the opportunity and a motive according to your notebook, and whose lie
+  your evidence broke.
 - To win, accuse the culprit AND cite every clue that proves it. You can only cite clues
   listed in your notebook.
 - Questions are limited. Do not repeat a question that already got an answer.
