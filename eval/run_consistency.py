@@ -7,7 +7,7 @@ off, otherwise identical prompts would get identical answers by construction.
 Results go to `eval/results/consistency.json` and a summary to the log.
 
 Usage:
-    python eval/run_consistency.py [--scenarios FILE ...] [--repeats N]
+    python eval/run_consistency.py [--scenarios FILE ...] [--repeats N] [--suspects ID ...]
 """
 
 import argparse
@@ -41,6 +41,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--scenarios", nargs="*", type=Path)
     parser.add_argument("--repeats", type=int, default=2)
+    parser.add_argument("--suspects", nargs="+", help="only these suspect ids (all by default)")
     parser.add_argument("--configs", nargs="+", choices=list(CONFIGS), default=list(CONFIGS))
     parser.add_argument(
         "--min-interval",
@@ -63,7 +64,8 @@ def main() -> None:
         answers = []
         for scenario in evaluation_scenarios(args.scenarios):
             logger.info("%s: %s", name, scenario.id)
-            answers += run_stability(scenario, groups, make, args.repeats, continuous)
+            suspects = set(args.suspects) if args.suspects else None
+            answers += run_stability(scenario, groups, make, args.repeats, continuous, suspects)
         summary = summarize(answers, nli, settings.nli_threshold)
         report[name] = {
             "summary": summary.model_dump(),

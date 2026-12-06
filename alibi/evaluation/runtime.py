@@ -81,7 +81,9 @@ def engine_factory(
             client,
             classifier=classifier,
             max_regenerations=settings.max_regenerations if defences != "none" else 0,
-            consistency=ConsistencyChecker(nli, settings.nli_threshold),
+            consistency=ConsistencyChecker(
+                nli, settings.nli_threshold, check_ledger=settings.nli_check_ledger
+            ),
             guards=defences != "none",
         )
 

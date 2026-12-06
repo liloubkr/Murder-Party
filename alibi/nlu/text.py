@@ -11,7 +11,16 @@ _STOPWORDS = frozenset({
     "after", "before", "about", "then", "than", "there", "here", "who", "what", "when",
     "where", "why", "how",
 })
+# Words that negate or order a fact; stopwords for overlap, decisive for restatements.
+_POLARITY_WORDS = frozenset({
+    "not", "no", "never", "nothing", "nobody", "none", "neither", "nor", "without", "only",
+    "after", "before", "until", "since", "cannot", "didn", "wasn", "weren", "isn", "don",
+    "doesn", "couldn", "wouldn", "hadn", "haven", "hasn", "won",
+})
 # fmt: on
+_LETTERS = re.compile(r"[a-z]+")
+_SENTENCE_END = re.compile(r"[.;!?]")  # not ":", which splits times like 23:00
+MIN_RESTATEMENT_WORDS = 2
 
 
 def content_words(text: str) -> set[str]:
@@ -25,6 +34,28 @@ def content_words(text: str) -> set[str]:
             continue
         words.add(word[:-1] if word.endswith("s") and len(word) > 3 else word)
     return words
+
+
+def is_restatement(claim: str, reference: str) -> bool:
+    """Return True if `claim` only repeats `reference`.
+
+    The claim must repeat one sentence of the reference: all its content words appear in
+    that sentence, and both carry exactly the same words that flip or order a fact (not,
+    never, only, before, after...), so that "I saw Ben" does not restate "I never saw Ben".
+    Checked on the labelled NLI pairs: it skips no contradiction.
+    """
+    words = content_words(claim)
+    if len(words) < MIN_RESTATEMENT_WORDS:
+        return False
+    polarity = _polarity(claim)
+    return any(
+        words <= content_words(sentence) and polarity == _polarity(sentence)
+        for sentence in _SENTENCE_END.split(reference)
+    )
+
+
+def _polarity(text: str) -> set[str]:
+    return set(_LETTERS.findall(text.lower())) & _POLARITY_WORDS
 
 
 def overlap_leak(forbidden: str, said: set[str], threshold: float, min_words: int = 2) -> bool:

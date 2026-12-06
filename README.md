@@ -43,6 +43,7 @@ cp .env.example .env   # then fill in the values
 | `DISCORD_TOKEN` | Discord bot token, only for `app/discord_bot.py` (secret) |
 | `OFFLINE` | `on`: no LLM call, suspects give a fixed reply outside canonical answers (UI work without quota) |
 | `NLI_MODEL` / `NLI_THRESHOLD` | NLI cross-encoder and contradiction threshold, chosen by `eval/tune_nli.py` |
+| `NLI_CHECK_LEDGER` | Also check new claims against everything the suspect already said, not only its story (default `off`, see `docs/evaluation.md`) |
 
 ## Usage
 
