@@ -29,6 +29,7 @@ suspects:
     name: "Margot Weil"
     role: "Lang's assistant"
     persona: "Composed, elegant and exact; speaks softly and chooses every word, but grows sharp when her work is questioned."
+    voice: "Cool and measured; corrects vague words and uses art-trade terms (provenance, attribution)."
     knows:
       - "I have worked for Viktor Lang for six years, cataloguing and selling drawings."
       - "I have the compartment next to the washroom at the end of car 3."
@@ -53,6 +54,7 @@ suspects:
     name: "Josef Brandt"
     role: "Sleeping-car conductor"
     persona: "Methodical railwayman with twenty years on the line; proud of his punctuality, nervous about his job."
+    voice: "Polite railwayman; counts in minutes and timetables ('at 00:52 exactly') and says 'Herr Inspektor'."
     knows:
       - "During the Linz stop I was on the platform helping a passenger with her trunk."
       - "The platform kiosk at Linz closes at midnight; it was shuttered tonight."
@@ -83,6 +85,7 @@ suspects:
     name: "Henrik Dahl"
     role: "Art collector"
     persona: "Loud, wealthy and wounded in his pride; blusters, then sulks."
+    voice: "Loud and pompous; exclamations, his money, his lawyer, and insults for Lang."
     knows:
       - "I bought a Klimt sketch from Lang last spring for a fortune."
       - "An expert in Copenhagen told me last week that the sketch is a forgery."
@@ -109,6 +112,7 @@ suspects:
     name: "Ilse Moreau"
     role: "Cabaret singer"
     persona: "Warm, theatrical and a little frightened; tells everything with dramatic pauses."
+    voice: "Theatrical; dramatic pauses written as '...', sighs, and the odd 'mon Dieu'."
     knows:
       - "I have compartment 8, next to Mr Lang's."
       - "During the Linz stop I looked out of my window: the platform was empty and the kiosk shuttered."
