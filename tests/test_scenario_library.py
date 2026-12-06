@@ -103,3 +103,9 @@ def test_sheet_facts_never_name_a_clue_the_suspect_does_not_give(scenario: Scena
                 assert not leaks(scenario.clue(clue_id).name, content_words(fact)), (
                     f"{suspect.id}: '{fact}' names {clue_id}"
                 )
+
+
+@pytest.mark.parametrize("scenario", LIBRARY, ids=ids)
+def test_every_suspect_has_a_voice(scenario: Scenario) -> None:
+    voices = [s.voice for s in scenario.suspects]
+    assert all(voices) and len(set(voices)) == len(voices)

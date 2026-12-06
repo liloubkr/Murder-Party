@@ -87,6 +87,8 @@ class Suspect(_Strict):
     name: str
     role: str
     persona: str
+    # How the suspect talks (tics, vocabulary, sentence length), so suspects do not sound alike.
+    voice: str | None = None
     knows: list[str] = Field(default_factory=list)
     secrets: list[Secret] = Field(default_factory=list)
     lies: list[Lie] = Field(default_factory=list)
