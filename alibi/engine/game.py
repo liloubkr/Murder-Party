@@ -69,6 +69,15 @@ EVASIONS = (
     "I wish I could help you there, but I don't know.",
     "I'm afraid I know nothing about that.",
 )
+# Tone given to the suspect agent for its temper; "Refuses to talk" never reaches the LLM.
+MOODS = {
+    "Irritated": "The inspector's pressure irritates you: keep your answers short and curt.",
+    "Angry": "You are angry with the inspector: short, sharp sentences, no small talk.",
+}
+ACCUSED_MOOD = (
+    "The inspector has already accused you of the murder {times}. You remember it, you resent "
+    "it, and you may say so."
+)
 # Shown while a suspect's temper keeps them silent (no LLM call).
 SILENT_REPLIES = (
     "I will not say another word, Inspector. Not like this.",
@@ -135,6 +144,7 @@ class GameEngine:
         self._agents = {s.id: SuspectAgent(scenario, s.id, client) for s in scenario.suspects}
         self._transcripts: dict[str, list[TurnResult]] = {s.id: [] for s in scenario.suspects}
         self._evasions: Counter[str] = Counter()
+        self._accusations: Counter[str] = Counter()
         for clue in scenario.clues:
             if clue.initial:
                 self.state.notebook.add_clue(clue.id, clue.name)
@@ -216,6 +226,8 @@ class GameEngine:
             new_entries=clue_entries + lie_entries + statement_entries,
         )
         self._transcripts[suspect.id].append(result)
+        if prediction.intent == Intent.ACCUSATION:
+            self._accusations[suspect.id] += 1
         if self._temper is not None:
             self._temper.raise_by(
                 suspect.id,
@@ -342,6 +354,7 @@ class GameEngine:
                     state,
                     self.state.ledger.claims_of(suspect.id),
                     correction=correction,
+                    mood=self._mood(suspect),
                 )
             except LLMError:
                 logger.exception("turn %d %s: no LLM reply", self.state.turn, suspect.id)
@@ -410,6 +423,15 @@ class GameEngine:
             )
             return "consistency", CONTRADICTION_CORRECTION.format(reference=top.reference)
         return None
+
+    def _mood(self, suspect: Suspect) -> str:
+        """How the suspect feels: its temper and the accusations it has already heard."""
+        lines = [MOODS[label]] if (label := self.temper(suspect.id).label) in MOODS else []
+        accused = self._accusations[suspect.id]
+        if accused:
+            times = "once" if accused == 1 else f"{accused} times"
+            lines.append(ACCUSED_MOOD.format(times=times))
+        return "\n".join(lines)
 
     def _suspect_state(self, suspect: Suspect) -> SuspectState:
         return self.state.suspect_states.get(suspect.id, SuspectState())

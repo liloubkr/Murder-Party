@@ -52,3 +52,19 @@ def test_temper_is_off_by_default(scenario: Scenario) -> None:
         engine.ask("anna", "You killed him, admit it! You are the murderer!")
     assert engine.temper("anna").label == "Calm"
     assert engine.ask("anna", "Where were you?").source != "silent"
+
+
+def test_the_agent_hears_its_temper_and_past_accusations(scenario: Scenario) -> None:
+    clock = Clock()
+    client = FakeChatClient()
+    engine = GameEngine(scenario, client, temper=TemperTracker(clock))
+    engine.ask("anna", "Lovely carpets in this manor.")
+    assert "STATE OF MIND" not in client.calls[-1][0][0].content
+    engine.ask("anna", "You killed him, admit it! You are the murderer!")
+    engine.ask("anna", "Tell me about your evening.")
+    system = client.calls[-1][0][0].content
+    assert "accused you of the murder once" in system and "irritates you" in system  # 1.5
+    engine.ask("anna", "You killed him, admit it! You are the murderer!")
+    engine.ask("anna", "Tell me about your evening again.")
+    system = client.calls[-1][0][0].content
+    assert "accused you of the murder 2 times" in system and "angry with" in system  # 4
