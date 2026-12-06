@@ -231,6 +231,13 @@ def test_full_game_offline(offline: Path) -> None:
     assert "CONTRADICTION" in bubbles[-1] and "I was not playing" in bubbles[-1]
     assert any("Temper: Irritated" in m.value for m in app.markdown)  # 1 lie broken + 1 shown
 
+    # Confronting Clara with what Agnes said: the bubble quotes the testimony.
+    quote = next(b for b in app.button if b.key == "confront-0")
+    quote.click().run()
+    assert not app.exception
+    bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
+    assert "Quotes: Agnes Hale:" in bubbles[-2]
+
     next(b for b in app.sidebar.button if b.label.startswith("My notebook")).click().run()
     assert not app.exception
     opened = " ".join(m.value for m in app.markdown)
@@ -264,7 +271,7 @@ def test_full_game_offline(offline: Path) -> None:
     db = Database(offline)
     player = db.player("Alice")
     [game] = db.history(player.id)
-    assert game.outcome == "solved" and game.questions == 3 and game.clues_found == 4
+    assert game.outcome == "solved" and game.questions == 4 and game.clues_found == 4
     assert game.score == 1000 + 4 * 30 + 100 - 100 and game.hints == 1  # one sergeant hint
     assert any("alibi-leaderboard" in m.value and "Alice" in m.value for m in app.markdown)
     assert player.rating is not None and player.rating > 1000

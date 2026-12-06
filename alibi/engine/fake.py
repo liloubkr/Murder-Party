@@ -44,8 +44,17 @@ class FakeGameSession:
         """Return the public case summary."""
         return CaseBriefing.from_scenario(self._scenario)
 
-    def ask(self, suspect_id: str, message: str, evidence: str | None = None) -> TurnResult:
-        """Return a scripted reply, revealing a clue on every second question."""
+    def ask(
+        self,
+        suspect_id: str,
+        message: str,
+        evidence: str | None = None,
+        testimony: str | None = None,
+    ) -> TurnResult:
+        """Return a scripted reply, revealing a clue on every second question.
+
+        `testimony` is echoed in the result unchecked: the stub keeps no statements.
+        """
         self._ensure_running()
         suspect = self._scenario.suspect(suspect_id)
         if evidence is not None and not self._notebook.has_clue(self._scenario.clue(evidence).id):
@@ -68,6 +77,7 @@ class FakeGameSession:
             player_message=message,
             reply=reply,
             source="fallback",
+            confronted=testimony,
             new_clues=new_clues,
             new_entries=new_entries,
         )

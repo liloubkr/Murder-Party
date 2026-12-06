@@ -357,3 +357,21 @@ def test_consistency_rejection_logs_the_claim(
     with caplog.at_level("WARNING", logger="alibi.engine.game"):
         engine.ask("anna", "Anything else to drink?")
     assert "claim 'I drank nothing' contradicts ledger 'I drank tea' (1.00)" in caplog.text
+
+
+def test_confronting_with_another_suspects_testimony(scenario: Scenario) -> None:
+    from alibi.engine.state import NotebookEntry
+
+    client = FakeChatClient(script=[_llm("Ben is lying, Inspector!", "Ben is mistaken")])
+    engine = GameEngine(scenario, client)
+    said = "Ben Test: I saw Anna in the library at 21:40."
+    engine.state.notebook.add_entry(NotebookEntry(kind="statement", text=said, suspect_id="ben"))
+    result = engine.ask("anna", "Where were you at 21:40?", testimony=said)
+    # A confrontation calls for a reaction: no canonical answer, even for a whereabouts question.
+    assert result.confronted == said and result.source == "llm"
+    sent = client.calls[-1][0][-1].content
+    assert "confronts you with what another witness told him" in sent and said in sent
+    with pytest.raises(ValueError):
+        engine.ask("ben", "And you?", testimony=said)  # his own statement
+    with pytest.raises(ValueError):
+        engine.ask("anna", "Well?", testimony="Ben Test: something never said")
