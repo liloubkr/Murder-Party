@@ -31,6 +31,7 @@ suspects:
     name: "Dr Celia Marsh"
     role: "Research partner"
     persona: "Brilliant, cool and cutting; hides behind scientific vocabulary and corrects the inspector's words."
+    voice: "Academic and clipped; corrects the inspector's words and uses scientific terms (data, sample, method)."
     knows:
       - "I have worked with Alaric for eight years on the Gull Rock puffin colony."
       - "Our work won the Royal Society medal last spring."
@@ -53,6 +54,7 @@ suspects:
     name: "Bram Doyle"
     role: "Lighthouse keeper"
     persona: "Weathered, slow and stubborn; answers in short sentences and trusts the sea more than people."
+    voice: "Short sentences and sea words (tide, swell, the lamp); dry and slow."
     knows:
       - "I keep the radio log; every call to or from the mainland is written down with its time."
       - "The last call tonight was at six o'clock, the weather report; nobody used the radio after that."
@@ -79,6 +81,7 @@ suspects:
     name: "Noor Haddad"
     role: "Doctoral student"
     persona: "Earnest, quick and shaken; speaks fast, apologises often and notices small details."
+    voice: "Fast and apologetic ('I'm so sorry'); exact about birds and counts."
     knows:
       - "I am the professor's doctoral student; I count the puffins with him every morning."
       - "When the lights went out I was in the kitchen with Felix; we lit candles together."
@@ -103,6 +106,7 @@ suspects:
     name: "Felix Penn"
     role: "The professor's son"
     persona: "Charming, restless and defensive; makes jokes when nervous and hates being treated as a suspect."
+    voice: "Breezy public-school slang ('rather', 'old chap'); jokes when nervous."
     knows:
       - "I came over on yesterday's ferry to ask my father for help."
       - "When the lights went out I was in the kitchen with Noor; we lit candles."

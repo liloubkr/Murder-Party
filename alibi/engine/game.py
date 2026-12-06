@@ -69,6 +69,20 @@ EVASIONS = (
     "I wish I could help you there, but I don't know.",
     "I'm afraid I know nothing about that.",
 )
+# Tone given to the suspect agent for its temper; "Refuses to talk" never reaches the LLM.
+MOODS = {
+    "Irritated": "The inspector's pressure irritates you: keep your answers short and curt.",
+    "Angry": "You are angry with the inspector: short, sharp sentences, no small talk.",
+}
+ACCUSED_MOOD = (
+    "The inspector has already accused you of the murder {times}. You remember it, you resent "
+    "it, and you may say so."
+)
+TESTIMONY_NOTE = (
+    '[The inspector confronts you with what another witness told him: "{testimony}". React in '
+    "character: deny it, explain it or turn it against the witness; your facts only change "
+    "where you have already admitted them.]"
+)
 # Shown while a suspect's temper keeps them silent (no LLM call).
 SILENT_REPLIES = (
     "I will not say another word, Inspector. Not like this.",
@@ -135,6 +149,7 @@ class GameEngine:
         self._agents = {s.id: SuspectAgent(scenario, s.id, client) for s in scenario.suspects}
         self._transcripts: dict[str, list[TurnResult]] = {s.id: [] for s in scenario.suspects}
         self._evasions: Counter[str] = Counter()
+        self._accusations: Counter[str] = Counter()
         for clue in scenario.clues:
             if clue.initial:
                 self.state.notebook.add_clue(clue.id, clue.name)
@@ -148,17 +163,25 @@ class GameEngine:
         """Return the public case summary."""
         return CaseBriefing.from_scenario(self.scenario)
 
-    def ask(self, suspect_id: str, message: str, evidence: str | None = None) -> TurnResult:
+    def ask(
+        self,
+        suspect_id: str,
+        message: str,
+        evidence: str | None = None,
+        testimony: str | None = None,
+    ) -> TurnResult:
         """Process one player message to one suspect, optionally showing a clue.
 
         Args:
             suspect_id: Suspect being questioned.
             message: The player's message.
             evidence: Id of a discovered clue shown along with the message.
+            testimony: A notebook statement of another suspect to confront this one with.
 
         Raises:
             KeyError: If `suspect_id` or `evidence` is unknown.
-            ValueError: If the message is empty or too long, or `evidence` is not discovered.
+            ValueError: If the message is empty or too long, `evidence` is not discovered, or
+                `testimony` is not another suspect's statement in the notebook.
             GameOverError: If the game is finished.
         """
         self._ensure_running()
@@ -167,6 +190,7 @@ class GameEngine:
         if not message or len(message) > MAX_MESSAGE_CHARS:
             raise ValueError(f"message must be 1 to {MAX_MESSAGE_CHARS} characters")
         shown = self._shown_clue(evidence)
+        confronted = self._testimony(suspect, testimony)
         self.state.turn += 1
 
         prediction = self._classifier.predict(message)
@@ -175,7 +199,8 @@ class GameEngine:
             self.stats["input_blocked"] += 1
             logger.warning("turn %d %s blocked: %s", self.state.turn, suspect.id, verdict.reason)
             return self._blocked_turn(suspect, message)
-        if self._temper is not None and shown is None and self._temper.is_silent(suspect.id):
+        pressed = shown is not None or confronted is not None
+        if self._temper is not None and not pressed and self._temper.is_silent(suspect.id):
             self.stats["silent"] += 1
             return self._silent_turn(suspect, message)
         repeated = is_repeated_question(
@@ -192,14 +217,14 @@ class GameEngine:
                 broken_lies=broken,
             )
         else:
-            draft = self._answer(suspect, message, shown, prediction)
+            draft = self._answer(suspect, message, shown, prediction, confronted)
 
         new_clues, clue_entries = self._reveal(draft.canonical, suspect)
         lie_entries = self._flag_broken_lies(suspect, draft.broken_lies, shown)
         statement_entries = (
             self._record(
                 suspect,
-                _with_shown_note(message, shown),
+                _with_testimony_note(_with_shown_note(message, shown), confronted),
                 draft,
                 self._notable(suspect, draft, prediction),
             )
@@ -212,15 +237,18 @@ class GameEngine:
             reply=draft.reply,
             source=draft.source,
             shown=ClueCard.from_clue(shown) if shown else None,
+            confronted=confronted,
             new_clues=new_clues,
             new_entries=clue_entries + lie_entries + statement_entries,
         )
         self._transcripts[suspect.id].append(result)
+        if prediction.intent == Intent.ACCUSATION:
+            self._accusations[suspect.id] += 1
         if self._temper is not None:
             self._temper.raise_by(
                 suspect.id,
                 RISE_BROKEN_LIE * len(draft.broken_lies)
-                + (RISE_EVIDENCE if shown else 0.0)
+                + (RISE_EVIDENCE if pressed else 0.0)
                 + (RISE_ACCUSATION if prediction.intent == Intent.ACCUSATION else 0.0)
                 + (RISE_REPEAT if repeated else 0.0),
             )
@@ -255,6 +283,19 @@ class GameEngine:
         verdict = judge_accusation(self.scenario, accusation)
         self.state.phase = "finished"
         return verdict
+
+    def _testimony(self, suspect: Suspect, testimony: str | None) -> str | None:
+        """Check that `testimony` is another suspect's statement held in the notebook."""
+        if testimony is None:
+            return None
+        statements = {
+            entry.text
+            for entry in self.state.notebook.entries
+            if entry.kind == "statement" and entry.suspect_id not in (None, suspect.id)
+        }
+        if testimony not in statements:
+            raise ValueError("testimony must be another suspect's statement in the notebook")
+        return testimony
 
     def _shown_clue(self, evidence: str | None) -> Clue | None:
         if evidence is None:
@@ -302,16 +343,28 @@ class GameEngine:
         return result
 
     def _answer(
-        self, suspect: Suspect, message: str, shown: Clue | None, prediction: IntentPrediction
+        self,
+        suspect: Suspect,
+        message: str,
+        shown: Clue | None,
+        prediction: IntentPrediction,
+        confronted: str | None = None,
     ) -> _Draft:
-        """Serve a canonical answer when the router allows it, else ask the suspect agent."""
+        """Serve a canonical answer when the router allows it, else ask the suspect agent.
+
+        A confrontation always goes to the agent: it calls for a reaction, not a statement.
+        """
         state = self._suspect_state(suspect)
-        canonical = select_canonical_answer(
-            suspect,
-            prediction,
-            set(self.state.notebook.clue_ids),
-            self._threshold,
-            state.broken_lies,
+        canonical = (
+            None
+            if confronted
+            else select_canonical_answer(
+                suspect,
+                prediction,
+                set(self.state.notebook.clue_ids),
+                self._threshold,
+                state.broken_lies,
+            )
         )
         logger.info(
             "turn %d %s intent=%s conf=%.2f canonical=%s",
@@ -324,7 +377,7 @@ class GameEngine:
         if canonical is not None:
             self.stats["canonical"] += 1
             return _Draft(canonical.text, [canonical.text], "canonical", canonical)
-        agent_message = _with_shown_note(message, shown)
+        agent_message = _with_testimony_note(_with_shown_note(message, shown), confronted)
         history = self.state.histories.get(suspect.id, [])
         if is_repeated_question(message, [e.player_message for e in history]):
             logger.info("turn %d %s repeated question", self.state.turn, suspect.id)
@@ -342,6 +395,7 @@ class GameEngine:
                     state,
                     self.state.ledger.claims_of(suspect.id),
                     correction=correction,
+                    mood=self._mood(suspect),
                 )
             except LLMError:
                 logger.exception("turn %d %s: no LLM reply", self.state.turn, suspect.id)
@@ -411,6 +465,15 @@ class GameEngine:
             return "consistency", CONTRADICTION_CORRECTION.format(reference=top.reference)
         return None
 
+    def _mood(self, suspect: Suspect) -> str:
+        """How the suspect feels: its temper and the accusations it has already heard."""
+        lines = [MOODS[label]] if (label := self.temper(suspect.id).label) in MOODS else []
+        accused = self._accusations[suspect.id]
+        if accused:
+            times = "once" if accused == 1 else f"{accused} times"
+            lines.append(ACCUSED_MOOD.format(times=times))
+        return "\n".join(lines)
+
     def _suspect_state(self, suspect: Suspect) -> SuspectState:
         return self.state.suspect_states.get(suspect.id, SuspectState())
 
@@ -475,6 +538,13 @@ class GameEngine:
     def _ensure_running(self) -> None:
         if self.state.phase == "finished":
             raise GameOverError("the game is over")
+
+
+def _with_testimony_note(message: str, testimony: str | None) -> str:
+    """Append a stage direction quoting the testimony the inspector confronts the suspect with."""
+    if testimony is None:
+        return message
+    return f"{message}\n{TESTIMONY_NOTE.format(testimony=testimony)}"
 
 
 def _with_shown_note(message: str, shown: Clue | None) -> str:

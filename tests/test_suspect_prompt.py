@@ -125,3 +125,20 @@ def test_agent_falls_back_on_unusable_output(scenario: Scenario) -> None:
 def test_unknown_suspect_raises(scenario: Scenario) -> None:
     with pytest.raises(KeyError):
         SuspectAgent(scenario, "nobody", FakeChatClient())
+
+
+def test_mood_reaches_the_prompt_only_when_set(scenario: Scenario) -> None:
+    calm = build_system_prompt(scenario, scenario.suspect("anna"), SuspectState(), [], [])
+    assert "STATE OF MIND" not in calm
+    angry = build_system_prompt(
+        scenario, scenario.suspect("anna"), SuspectState(), [], [], mood="You are angry."
+    )
+    assert angry.index("STATE OF MIND") < angry.index("RULES") and "You are angry." in angry
+
+
+def test_voice_is_in_the_prompt(scenario: Scenario) -> None:
+    anna = scenario.suspect("anna").model_copy(update={"voice": "Clipped, says 'quite'."})
+    prompt = build_system_prompt(scenario, anna, SuspectState(), [], [])
+    assert "How you talk: Clipped, says 'quite'." in prompt
+    plain = build_system_prompt(scenario, scenario.suspect("anna"), SuspectState(), [], [])
+    assert "How you talk" not in plain

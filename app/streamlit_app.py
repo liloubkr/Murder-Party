@@ -46,6 +46,7 @@ from alibi.ui.view import (  # noqa: E402
 )
 
 DEFAULT_REMARK = "Can you explain this?"
+CONFRONT_REMARK = "That is not what I was told. What do you say to this?"
 TEMPER_COLOURS = {
     "Calm": "#c9ad75",
     "Irritated": "#c98a2b",
@@ -355,15 +356,28 @@ def play() -> None:
     inspector = _inspector_portrait()
     for turn in turns:
         exhibit = turn.shown.name if turn.shown else None
-        _html(ui.bubble(turn.player_message, "You", inspector, mine=True, exhibit=exhibit))
+        _html(
+            ui.bubble(
+                turn.player_message,
+                "You",
+                inspector,
+                mine=True,
+                exhibit=exhibit,
+                confronted=turn.confronted,
+            )
+        )
         caught = any(e.kind == "contradiction" for e in turn.new_entries)
         found = [c.name for c in turn.new_clues]
         _html(ui.bubble(turn.reply, suspect.name, face, False, caught, found))
     suggestion = _suggestions(scenario, [t.player_message for t in turns])
-    shown = _evidence_picker(scenario, suspect.name)
+    with st.container(key="pickers", horizontal=True):
+        shown = _evidence_picker(scenario, suspect.name)
+        confronted = _testimony_picker(suspect_id, suspect.name)
     question = st.chat_input(f"Ask {suspect.name} a question")
     if shown:
         _send(scenario, suspect_id, *shown)
+    elif confronted:
+        _send(scenario, suspect_id, confronted[0], testimony=confronted[1])
     elif suggestion or question:
         _send(scenario, suspect_id, suggestion or question or "")
 
@@ -407,16 +421,43 @@ def _evidence_picker(scenario: Scenario, name: str) -> tuple[str, str] | None:
     return chosen
 
 
-def _send(scenario: Scenario, suspect_id: str, question: str, evidence: str | None = None) -> None:
+def _testimony_picker(suspect_id: str, name: str) -> tuple[str, str] | None:
+    """Other suspects' notebook statements; return `(remark, statement)` once one is used."""
+    statements = [
+        entry
+        for entry in _game().notebook().entries
+        if entry.kind == "statement" and entry.suspect_id not in (None, suspect_id)
+    ]
+    chosen = None
+    with st.popover("Confront with testimony", icon=":material/record_voice_over:"):
+        if not statements:
+            st.caption("Nothing to quote yet: question the other suspects first.")
+            return None
+        remark = st.text_input("What do you say?", value=CONFRONT_REMARK, key="confront-remark")
+        for index, entry in enumerate(statements):
+            _html(ui.typed(entry.text))
+            if st.button(f"Confront {name}", key=f"confront-{index}"):
+                chosen = (remark.strip() or CONFRONT_REMARK, entry.text)
+    return chosen
+
+
+def _send(
+    scenario: Scenario,
+    suspect_id: str,
+    question: str,
+    evidence: str | None = None,
+    testimony: str | None = None,
+) -> None:
     """Show the question at once and a thinking indicator while the suspect answers."""
     suspect = scenario.suspect(suspect_id)
     exhibit = scenario.clue(evidence).name if evidence else None
-    _html(ui.bubble(question, "You", _inspector_portrait(), mine=True, exhibit=exhibit))
+    inspector = _inspector_portrait()
+    _html(ui.bubble(question, "You", inspector, True, exhibit=exhibit, confronted=testimony))
     thinking = st.empty()
     with thinking:
         _html(ui.thinking(suspect.name, _portrait(scenario, suspect_id)))
     try:
-        result = _game().ask(suspect_id, question, evidence=evidence)
+        result = _game().ask(suspect_id, question, evidence=evidence, testimony=testimony)
     except ValueError as error:
         thinking.empty()
         st.error(str(error))

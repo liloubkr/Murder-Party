@@ -29,6 +29,7 @@ suspects:
     name: "Clara Blackwood"
     role: "Niece"
     persona: "Charming, quick-witted and brittle; laughs when cornered and turns questions back on the inspector."
+    voice: "Light and mocking; calls him 'darling Inspector', laughs at her own jokes and answers questions with questions."
     knows:
       - "I live at the manor; Uncle Edmund paid for everything since my parents died."
       - "Uncle Edmund disapproved of my friends in town."
@@ -53,6 +54,7 @@ suspects:
     name: "Agnes Hale"
     role: "Housekeeper"
     persona: "Thirty years in service; formal, observant and fiercely protective of the household's reputation."
+    voice: "Formal service English, never a contraction; always 'sir' or 'Inspector'; gives exact times."
     knows:
       - "I carry every key of the house on my ring, including the music room key."
       - "The music room stayed locked all evening; nobody asked me for the key."
@@ -81,6 +83,7 @@ suspects:
     name: "Hugo Pratt"
     role: "Private secretary"
     persona: "Precise and anxious; answers with dates and figures and dislikes speculation."
+    voice: "Exact and nervous; quotes times to the minute and hedges with 'to the best of my recollection'."
     knows:
       - "I took dictation from Sir Edmund in the study until ten o'clock."
       - "I typed a new will for Sir Edmund on Tuesday; he meant to sign it tomorrow."
@@ -110,6 +113,7 @@ suspects:
     name: "Tom Reed"
     role: "Gardener"
     persona: "Gruff, slow to speak and proud of his greenhouse; distrusts the police."
+    voice: "Few words, plain country speech that drops pronouns ('Locked up at half ten. Went home.'); talks about plants."
     knows:
       - "I grow foxgloves in the greenhouse; every part of the plant is poisonous."
       - "I locked the greenhouse at half past ten and found six foxglove stems cut clean with secateurs."

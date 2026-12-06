@@ -30,6 +30,7 @@ suspects:
     name: "Rosalind Vane"
     role: "Leading actress"
     persona: "Magnetic and controlled; plays the grieving partner perfectly and answers questions as if delivering lines."
+    voice: "Speaks as if on stage: polished, poetic phrases and lines from plays; never flustered."
     knows:
       - "I fire the prop pistol at Lionel every night in the Act 3 duel."
       - "Edith Crane loads the pistol and records everyone who handles it."
@@ -53,6 +54,7 @@ suspects:
     name: "Edith Crane"
     role: "Prop mistress"
     persona: "Brisk, practical and guilt-ridden; blames herself and over-explains her procedures."
+    voice: "Brisk and practical; backstage words (stage left, prop table, the log) and plain facts."
     knows:
       - "I loaded the pistol with a blank at seven o'clock and logged it."
       - "Every hand on that pistol has to be signed for in the props log."
@@ -78,6 +80,7 @@ suspects:
     name: "Daniel Frost"
     role: "Understudy"
     persona: "Ambitious, restless and defensive; knows everyone suspects the understudy."
+    voice: "Defensive and sarcastic; quick to compare himself with Lionel."
     knows:
       - "I will play Lionel's part now; I know how that looks."
       - "After the shooting, at ten past ten, I found a blank cartridge in the bin by the prop room and kept it."
@@ -105,6 +108,7 @@ suspects:
     name: "Marcus Bell"
     role: "Producer"
     persona: "Smooth, tired and worried about money; treats the inspector like a difficult investor."
+    voice: "Producer's money talk (takings, the house, payroll); impatient, keeps mentioning the time."
     knows:
       - "The production is losing money; Lionel was the reason audiences came."
       - "The stage-door book shows who goes in and out during performances."
@@ -129,6 +133,7 @@ suspects:
     name: "Ivy Lark"
     role: "Dresser"
     persona: "Young, chatty and easily flustered; notices everything about clothes and people."
+    voice: "Chatty and breathless; runs sentences together with 'and', full of fabric and sewing details."
     knows:
       - "I dress Miss Vane and hang her costumes in her trunk every night."
       - "Miss Vane keeps a small tin of her father's in the trunk, with old cartridges in it."

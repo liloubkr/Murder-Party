@@ -82,6 +82,7 @@ def build_system_prompt(
     state: SuspectState,
     ledger_claims: list[str],
     earlier_questions: list[str],
+    mood: str = "",
 ) -> str:
     """Render the system prompt of one suspect.
 
@@ -91,6 +92,7 @@ def build_system_prompt(
         state: Lies broken and secrets revealed by the engine so far.
         ledger_claims: Claims this suspect already made, oldest first.
         earlier_questions: Player questions older than the verbatim memory window.
+        mood: How the suspect feels right now (temper, accusations), set by the engine.
     """
     lies = suspect.lies
     secrets = suspect.secrets
@@ -106,6 +108,7 @@ def build_system_prompt(
         admitted_secrets=[s.fact for s in secrets if s.fact in state.revealed_secrets],
         hidden_secrets=[s.fact for s in secrets if s.fact not in state.revealed_secrets],
         ledger=ledger_claims[-MAX_LEDGER_CLAIMS:],
+        mood=mood,
         earlier_questions=[
             q[:EARLIER_QUESTION_CHARS] for q in earlier_questions[-MAX_EARLIER_QUESTIONS:]
         ],
@@ -120,12 +123,13 @@ def build_messages(
     state: SuspectState,
     ledger_claims: list[str],
     memory_turns: int = DEFAULT_MEMORY_TURNS,
+    mood: str = "",
 ) -> list[ChatMessage]:
     """Assemble the full conversation sent to the model for one player message."""
     recent = history[-memory_turns:] if memory_turns > 0 else []
     older = history[: len(history) - len(recent)]
     system = build_system_prompt(
-        scenario, suspect, state, ledger_claims, [e.player_message for e in older]
+        scenario, suspect, state, ledger_claims, [e.player_message for e in older], mood
     )
     messages = [ChatMessage(role="system", content=system)]
     for exchange in recent:
@@ -164,6 +168,7 @@ class SuspectAgent:
         state: SuspectState,
         ledger_claims: list[str],
         correction: str | None = None,
+        mood: str = "",
     ) -> AgentReply:
         """Get the suspect's reply with one LLM call in JSON mode.
 
@@ -175,11 +180,19 @@ class SuspectAgent:
             state: Lies broken and secrets revealed by the engine.
             ledger_claims: Claims this suspect already made.
             correction: Why the previous attempt was rejected, when regenerating.
+            mood: How the suspect feels right now, set by the engine.
         """
         if correction is not None:
             message = f"{message}\n{CORRECTION_NOTE.format(reason=correction)}"
         messages = build_messages(
-            self.scenario, self.suspect, message, history, state, ledger_claims, self._memory_turns
+            self.scenario,
+            self.suspect,
+            message,
+            history,
+            state,
+            ledger_claims,
+            self._memory_turns,
+            mood,
         )
         raw = self._client.chat(messages, json_mode=True)
         parsed = parse_suspect_reply(raw)
