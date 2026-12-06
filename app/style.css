@@ -188,6 +188,10 @@ div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(
 }
 .st-key-suspect-picker button:hover { background-color: var(--inspector); color: var(--ink); }
 
+/* Present evidence and Confront side by side */
+.st-key-pickers { flex-wrap: wrap; gap: 0.5rem; }
+.st-key-pickers > div { width: auto !important; flex: 0 1 auto; }
+
 /* Suggested questions as rounded chips */
 .st-key-suggestions { flex-wrap: wrap; gap: 0.4rem; }
 .st-key-suggestions > div { width: auto !important; max-width: 100%; flex: 0 1 auto; }

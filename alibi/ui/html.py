@@ -149,6 +149,7 @@ def bubble(
     caught: bool = False,
     new_clues: Sequence[str] = (),
     exhibit: str | None = None,
+    confronted: str | None = None,
 ) -> str:
     """One chat message: the inspector's on the right, the suspect's on the left.
 
@@ -160,6 +161,7 @@ def bubble(
         caught: The reply admits a lie: red bubble with a CONTRADICTION stamp.
         new_clues: Names of the clues this reply revealed, shown as tags.
         exhibit: Name of the clue the inspector shows with this message.
+        confronted: Another suspect's statement the inspector quotes.
     """
     side = "right" if mine else "left"
     kind = " caught" if caught else ""
@@ -169,6 +171,8 @@ def bubble(
     )
     if exhibit:
         tags += f'<div class="alibi-tag shown">Shows: {escape(exhibit)}</div>'
+    if confronted:
+        tags += f'<div class="alibi-tag shown">Quotes: {escape(confronted)}</div>'
     return (
         f'<div class="alibi-row {side}">{picture}<div class="alibi-bubble{kind}">{stamp}'
         f'<div class="speaker">{escape(speaker)}</div>{escape(text)}{tags}</div></div>'

@@ -65,13 +65,18 @@ class CaseBriefing(BaseModel):
 
 
 class TurnResult(BaseModel):
-    """Outcome of one player message to one suspect; `shown` is the clue shown with it."""
+    """Outcome of one player message to one suspect.
+
+    `shown` is the clue shown with the message, `confronted` the other suspect's statement
+    the inspector quoted.
+    """
 
     suspect_id: str
     player_message: str
     reply: str
     source: ReplySource
     shown: ClueCard | None = None
+    confronted: str | None = None
     new_clues: list[ClueCard] = []
     new_entries: list[NotebookEntry] = []
 
@@ -106,7 +111,13 @@ class GameSession(Protocol):
         """Return the public case summary."""
         ...
 
-    def ask(self, suspect_id: str, message: str, evidence: str | None = None) -> TurnResult:
+    def ask(
+        self,
+        suspect_id: str,
+        message: str,
+        evidence: str | None = None,
+        testimony: str | None = None,
+    ) -> TurnResult:
         """Send a player message to a suspect and return the reply.
 
         Args:
@@ -115,6 +126,8 @@ class GameSession(Protocol):
             evidence: Id of a discovered clue shown with the message. Showing the right
                 clue can break a suspect's lie: the reply is then the admission and the
                 notebook gets a `contradiction` entry.
+            testimony: Another suspect's statement from the notebook, quoted to this one;
+                the suspect reacts to it (no canonical answer is served).
 
         Raises:
             KeyError: If `suspect_id` or `evidence` is unknown.
