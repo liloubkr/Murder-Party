@@ -66,10 +66,15 @@ def run_stability(
     make_engine: EngineFactory,
     repeats: int,
     continuous: bool,
+    suspect_ids: set[str] | None = None,
 ) -> list[StabilityAnswer]:
-    """Ask every paraphrase `repeats` times to every suspect and collect the answers."""
+    """Ask every paraphrase `repeats` times to each suspect and collect the answers.
+
+    `suspect_ids` restricts the run to some suspects (all when None), to fit a quota.
+    """
     answers = []
-    for suspect in scenario.suspects:
+    suspects = [s for s in scenario.suspects if suspect_ids is None or s.id in suspect_ids]
+    for suspect in suspects:
         engine = make_engine(scenario)
         for _ in range(repeats):
             for index in range(max(len(g.questions) for g in groups)):

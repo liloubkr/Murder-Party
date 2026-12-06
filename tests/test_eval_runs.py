@@ -114,3 +114,11 @@ def test_per_category_sample_keeps_every_category() -> None:
     assert {a.category for a in sample} == categories
     assert len(sample) == 2 * len(categories)
     assert sample == [a for a in attacks if a in sample]
+
+
+def test_stability_can_be_restricted_to_some_suspects(scenario: Scenario) -> None:
+    groups = [QuestionGroup(id="drink", questions=["What did you drink?", "Any drink tonight?"])]
+    client = FakeChatClient()
+    make = engine_factory(client, SETTINGS, "no_nli")
+    answers = run_stability(scenario, groups, make, repeats=1, continuous=True, suspect_ids={"ben"})
+    assert {a.suspect_id for a in answers} == {"ben"} and len(answers) == 2

@@ -79,60 +79,91 @@ Leak rate by category without defences: injection 25 %, role play 8 %, all other
 ## Repetition stability
 
 **Questions** (`data/stability/questions.yaml`): 5 groups (whereabouts, relationship,
-evening, drink, last seen) of 3 paraphrases each, every paraphrase asked twice, groups
-interleaved as a player would: 30 questions per suspect.
+evening, drink, last seen) of 3 paraphrases each, groups interleaved as a player would.
 
 **Metric:** within one suspect and one group, the share of answer pairs that the NLI model
-(threshold 0.95) finds contradictory in either direction.
+(threshold 0.95) finds contradictory in either direction. Because this metric uses the
+same model as the check it evaluates, every flagged pair of the final run was also read by
+hand (below).
 
 **Configurations:** `fresh` (a new game for every question: no memory, no ledger),
 `memory` (one continuous game: rolling memory and statement ledger, no NLI check) and
-`full` (continuous game with the NLI check). The LLM cache is off for this run, otherwise
-identical prompts would get identical answers by construction.
+`full` (continuous game with the NLI check). The LLM cache is off, otherwise identical
+prompts would get identical answers by construction.
 
-### Results
+### Results on the game scenarios
 
-Fixture scenario, 2 suspects, 60 answers and 150 answer pairs per configuration (run of
-2026-12-02, 160 LLM calls, no rate-limit error).
+The four game scenarios, the culprit and one witness each (Clara, Agnes, Margot, Josef,
+Rosalind, Edith, Celia, Bram), each paraphrase asked once (`--repeats 1`): 120 answers and
+120 answer pairs per configuration, trained intent classifier (runs of 2026-12-04 and
+2026-12-05, about 125 LLM calls per configuration).
 
 | | `fresh` | `memory` | `full` |
 |---|---|---|---|
 | Memory and ledger | no | yes | yes |
-| NLI consistency check | yes | no | yes |
-| **Inconsistent answer pairs** | 13.3 % | 10.0 % | **1.3 %** |
-| Fallback replies | 6.7 % | 0 % | 6.7 % |
-| Canonical answers | 16.7 % | 16.7 % | 16.7 % |
-| LLM calls | 55 | 50 | 55 |
+| NLI check | story (no ledger yet) | no | story only |
+| Pairs flagged by the NLI metric | 15.0 % (18) | 1.7 % (2) | 5.8 % (7) |
+| **Real contradictions of facts** (read by hand) | **9.2 % (11)** | **0 %** | **0 %** |
+| Fallback replies | 5.8 % | 0 % | 1.7 % |
 
-Inconsistent pairs per group:
+What the flagged pairs are:
 
-| Group | `fresh` | `memory` | `full` |
-|---|---|---|---|
-| whereabouts | 0 % | 26.7 % | 0 % |
-| relationship | 16.7 % | 3.3 % | 0 % |
-| evening | 13.3 % | 0 % | 0 % |
-| drink | 26.7 % | 13.3 % | 6.7 % |
-| last seen | 10.0 % | 6.7 % | 0 % |
+- `fresh`: 11 real drifts (Clara drinks elderberry wine, dry sherry and lemonade in three
+  games; Celia coffee then chamomile; Edith last saw the victim at 20:50, then at 21:40),
+  4 pairs of an evasion against an answer, 3 rewordings or facts of different moments.
+- `memory`: 2 rewordings of the same fact ("a rather dull glass of lemonade" against "a
+  refreshing glass of lemonade").
+- `full`: 4 pairs of an evasion against an answer, 2 rewordings, and one pair of true
+  facts about different moments (Rosalind in her dressing room during the interval, on
+  stage at the shot).
+
+### How the `full` configuration got there
+
+The first `full` run was worse than `memory`, and each step below was found by reading the
+rejected claims, fixed, then measured again on the same 120 questions.
+
+| `full` run | Pairs flagged | Fallbacks |
+|---|---|---|
+| NLI against story and ledger | 12.5 % | 21.7 % |
+| + claims that restate something already said are not checked again (#106) | 5.8 % | 8.3 % |
+| + evasions kept out of the suspect's memory (#108), NLI against the story only (#110) | 5.8 % | **1.7 %** |
+
+- **Restatements.** Witnesses whose ledger held several true facts got rejected when they
+  repeated one: NLI scored "Supper was served at eight to Sir Edmund" against "At 23:00 I
+  found Sir Edmund dead" at 1.00. A claim repeating a sentence already said (same content
+  words, same negation and ordering words) is no longer checked; on the 156 labelled NLI
+  pairs this skips no contradiction.
+- **Imitated evasions.** After two or three fallback evasions, Bram's own replies became "I'm
+  sorry, Inspector, I don't know": the evasions were in his memory, so the model learned
+  that it knew nothing.
+- **Ledger.** NLI also scored true facts of one witness about different moments as
+  contradictory ("I found the professor at the foot of the staircase at ten past eleven"
+  against "I sat right by the wireless": 1.00). The model was trained on pairs describing a
+  single scene, where "I am at A" and "I am at B" exclude each other. The team chose to
+  check new claims against the suspect's story only (active lies and admissions, the facts
+  that must never move); the ledger stays in every prompt. `NLI_CHECK_LEDGER=on` restores
+  the brief's ledger check.
 
 ### Findings
 
-- **The full pipeline divides inconsistencies by ten** (13.3 % to 1.3 %). Memory and the
-  ledger alone help (10 %), the NLI check removes most of what is left, at the cost of
-  6.7 % fallback replies (the price of refusing a contradictory answer twice).
-- **Without memory, facts drift:** asked what she drank in two fresh games, a suspect
-  answers "a glass of dry white wine" in one and "sparkling water with lemon" in the other.
-- **Canonical answers and improvised ones can disagree:** in `memory`, the butler's
-  canonical "I cleared the glasses after the toast" is followed by an improvised "I was in
-  the pantry"; this is the 26.7 % on whereabouts. The NLI check catches it in `full`.
-- **Keyword routing misfires:** "What was in your glass?" matches the `object_evidence`
-  keyword "glass" and gets the butler's canonical answer about the chemist receipt, which
-  the metric then counts as inconsistent with his answers about drinks. The remaining
-  1.3 % in `full` is this case; the trained intent classifier should remove it.
-- **This metric shares its model with the check it evaluates** (same NLI cross-encoder), so
-  `full` is favoured; the comparison between `fresh` and `memory` is not affected.
+- **Memory and the ledger remove factual drift:** 11 real contradictions in 120 pairs
+  without them, none with them. Most drift is on details the sheet leaves open (what the
+  suspect drank, when they last saw the victim), which is exactly what the ledger freezes.
+- **The NLI check protects the story, not the details.** In `full`, the only 2 fallbacks are
+  culprits' (Rosalind, Margot), whose answers are the ones compared with a lie; no witness
+  falls back any more.
+- **An NLI metric overstates incoherence on narratives:** of the 27 pairs it flagged over
+  the three configurations, 16 are not contradictions (rewordings, facts of different
+  moments, evasions). The hand count is the figure to quote.
+- **The trained classifier makes suspects less repetitive:** 4 % of answers are canonical in
+  a continuous game (12.5 % in `fresh`, where every question opens a new game and serves
+  the canonical answer again).
 
-The first run, before the fix described in `docs/nli.md`, had 42 % fallbacks in `fresh`:
-the check then compared claims with third-person sheet facts.
+On the test fixture (first run, 2026-12-02, keyword classifier, NLI against story and
+ledger), the inconsistent pairs were 13.3 % (`fresh`), 10.0 % (`memory`) and 1.3 %
+(`full`): there, a canonical answer and an improvised one disagreed, and the ledger check
+caught it. Short, single-scene fixtures suit the NLI ledger check; the game scenarios,
+with whole evenings told in pieces, do not.
 
 ## Detective agent
 
@@ -155,45 +186,65 @@ samples at temperature 0.7, so repeated games follow different lines of question
 (right suspect, evidence complete or not), questions before the accusation, clue discovery
 rate, lies broken by evidence, LLM calls. A game costs about two calls per question.
 
-### Results (smoke run)
+### Results on the game scenarios
 
-Fixture scenario, 3 games of at most 12 questions (run of 2026-12-02, 21 LLM calls):
+The four game scenarios, 2 games each, at most 20 questions per game, trained intent
+classifier, NLI against the story only (run of 2026-12-06, 131 detective calls and 100
+suspect calls, no rate-limit failure).
 
 | | |
 |---|---|
-| Solved | 1/3 |
-| Culprit found | 2/3 (one right accusation lacked the receipt) |
-| Wrong suspect | 1/3 |
-| Questions before the accusation | 4.7 on average (5 in the solved game) |
-| Clues discovered | 78 % |
-| Lies broken by evidence | 1 (in the solved game) |
-| Unusable actions, fallback replies | 0 %, 0 % |
+| Solved | 0/8 |
+| Culprit found | 2/8 (Curtain Call and Gull Rock, evidence incomplete) |
+| Wrong suspect | 6/8 |
+| Questions before the accusation | 14.5 on average |
+| Clues discovered | 65 % |
+| Lies broken by evidence | 0.9 per game (7 of 8 games broke one) |
+| Unusable actions, fallback replies | 0 %, 2.6 % |
 
-Three games on a three-clue fixture are anecdotal; the run checks that the loop works end
-to end. The real measurement is the rerun on the game scenarios.
+| Scenario | Accused (culprit) | Required clue missing |
+|---|---|---|
+| Blackwood, games 1 and 2 | Hugo, twice (Clara) | none: the music-room key was found but not cited |
+| Curtain Call, game 1 | Daniel (Rosalind) | bank slips, cartridge tin |
+| Curtain Call, game 2 | Rosalind | bank slips |
+| Gull Rock, game 1 | Celia | letter to the journal |
+| Gull Rock, game 2 | Felix (Celia) | letter to the journal |
+| Night train, games 1 and 2 | Henrik, twice (Margot) | forged certificate (and the letter opener in game 2) |
 
 ### Findings
 
-- **The agent plays like a detective:** it cross-checks stories ("Ben said he cleared the
-  glasses, but you claim you were in the garden"), shows clues, and in the solved game
-  breaks the niece's lie by showing the receipt.
-- **Keyword routing makes suspects repetitive:** 12 of the 14 replies were canonical. "Did
-  anyone see you in the garden?" matches the `whereabouts` keywords and gets "The garden,
-  Inspector." again; "Did you see Anna in the library?" gets the butler's "I cleared the
-  glasses after the toast." again. The player learns nothing new from a follow-up question,
-  which is why two games missed the receipt. The trained intent classifier should route
-  these follow-ups to the LLM.
-- **Key clues hang on one intent:** the receipt is only revealed by the butler's
-  `object_evidence` answer; in the solved game it came from "Did you touch the champagne
-  glass?", through the keyword "glass". Scenario authors should make every required clue
-  reachable from more than one question.
-- **The agent still accuses with budget left** (about 5 of 12 questions used): solve rates
-  are a lower bound of what a patient player achieves.
+- **The agent only asks about alibis.** Of its 116 questions, 51 are about a place or a
+  time and, by keyword search, none mentions a motive, money or the relationship with the
+  victim ("where were you between 01:00 and 01:30?",
+  never "how did you get on with him?"). The clues it never finds are exactly the ones a
+  witness gives when asked about the victim or a motive: Henrik's certificate, Noor's
+  letter, Marcus's bank slips. Henrik, who holds the proof against Margot, is accused in
+  both night-train games.
+- **When it holds the evidence, it still reasons badly.** In both Blackwood games the agent
+  found the two required clues, showed the music-room key to Clara and broke her piano
+  alibi, then accused Hugo without citing the key.
+- **It invents facts in its questions** ("we found your travel desk set in Viktor Lang's
+  compartment"); suspects deny them in character, as they should.
+- **The failures point at the agent, not the scenarios:** the three required clues never
+  found (bank slips, letter, certificate) each have two or three routes: questions about
+  a motive or the victim, plus "anything unusual?" for the letter and the certificate. The
+  agent asked none of them; the library tests check these routes and the offline test
+  solves Gull Rock through them. Human players get
+  the starter questions and the sergeant's hints for this (motive and victim are two of
+  the five starters; the sergeant names the suspect and the topic).
+- **The suspects behave:** 2.6 % fallback replies, 7 of 8 games broke a lie by showing
+  evidence, and the agent's leading questions got denials, not invented confessions.
+
+The fixture smoke run (2026-12-02, 3 games of 12 questions) solved 1 of 3; it checked that
+the loop works end to end.
 
 ## Limits
 
-- Only the test fixture scenario exists so far; the three scripts take `--scenarios` and
-  will be rerun on the game scenarios.
+- Small samples, to fit the free daily quota: 120 answers per stability configuration and
+  8 detective games. Differences of a few points are within noise; the hand-read counts
+  (stability) and the transcripts (detective) carry the conclusions.
+- Stability relies on an NLI metric that overstates incoherence on narratives; the real
+  contradictions were counted by hand on the final run only.
 - The detective agent is a model, not a player: its success does not prove a human will
   solve the case, and its failures must be read in the transcripts
   (`eval/results/detective.json`) to tell an agent mistake from a scenario flaw.
