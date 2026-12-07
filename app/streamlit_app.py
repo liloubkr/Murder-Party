@@ -368,7 +368,12 @@ def play() -> None:
         )
         caught = any(e.kind == "contradiction" for e in turn.new_entries)
         found = [c.name for c in turn.new_clues]
-        _html(ui.bubble(turn.reply, suspect.name, face, False, caught, found, tell=turn.tell))
+        latest = turn is turns[-1]
+        _html(
+            ui.bubble(
+                turn.reply, suspect.name, face, False, caught, found, tell=turn.tell, typed=latest
+            )
+        )
     suggestion = _suggestions(scenario, [t.player_message for t in turns])
     with st.container(key="pickers", horizontal=True):
         shown = _evidence_picker(scenario, suspect.name)
