@@ -7,8 +7,11 @@ on every training example, each also copied with a generic addressee name
 ("Madam, where were you?"); artefact saved to the configured `INTENT_MODEL_PATH`.
 Metrics go to `eval/results/intent.json` and a summary to the log. Runs on CPU, no LLM call.
 
+`--c` fixes the regularisation strength instead (the deployed model uses `DEFAULT_C`); the
+cross-validation scores are still logged.
+
 Usage:
-    python eval/train_intent.py [--encoder NAME]
+    python eval/train_intent.py [--encoder NAME] [--c VALUE]
 """
 
 import argparse
@@ -81,6 +84,7 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--encoder", default=DEFAULT_ENCODER)
+    parser.add_argument("--c", type=float, help="regularisation strength (default: by CV)")
     args = parser.parse_args()
 
     examples = load_examples(TRAIN_PATH)
@@ -95,7 +99,7 @@ def main() -> None:
     encoder.encode([t for t, _ in augmented] + [t for t, _ in hard])
 
     cv = {c: _cross_validate(encoder, train_x, train_y, c) for c in C_GRID}
-    best_c = max(cv, key=lambda c: cv[c])
+    best_c = args.c or max(cv, key=lambda c: cv[c])
     logger.info("cross-validated macro F1 by C: %s -> C=%s", cv, best_c)
 
     train_aug = with_vocatives(list(zip(train_x, train_y, strict=True)))

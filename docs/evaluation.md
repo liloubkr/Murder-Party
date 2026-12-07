@@ -235,6 +235,44 @@ suspect calls, no rate-limit failure).
 - **The suspects behave:** 2.6 % fallback replies, 7 of 8 games broke a lie by showing
   evidence, and the agent's leading questions got denials, not invented confessions.
 
+### Second run: a detective that asks about motives
+
+The first run's agent asked only about alibis, so the prompt now tells it to ask every
+suspect about the victim, motives and anything unusual, never to invent facts, and to
+check means, opportunity and motive before accusing (#122). Same setup: four scenarios,
+2 games each, at most 20 questions (run of 2026-12-07, 139 detective calls and 112 suspect
+calls).
+
+| | First prompt | Second prompt |
+|---|---|---|
+| Solved | 0/8 | 0/8 |
+| **Culprit found** | 2/8 | **7/8** |
+| Lies broken by evidence | 0.9 per game | **1.5 per game** |
+| Questions about motive, the victim or anything unusual (keyword search) | 2 of 116 | 21 of 126 |
+| Clues discovered | 65 % | 58 % |
+| Unusable actions, fallback replies | 0 %, 2.6 % | 0.7 %, 2.4 % |
+
+Every game but one now accuses the culprit; all of them still lack a required clue in the
+accusation. Reading the turns shows why the clues behind motive questions are still
+missed, and this time it points at the game's language understanding, not at the agent:
+
+- **Motive questions below the routing threshold.** "Who do you think had a reason to want
+  Professor Penn dead, Noor?" is classified as `motive` but at 0.43 confidence, under the
+  0.5 threshold, so the LLM answers instead of the canonical answer that gives the letter.
+  A vocative and "the professor" lower it further: "Noor, how did you get on with the
+  professor?" scores 0.23 for `relationship_to_victim`.
+- **Compound questions keep one intent.** "Marcus, where were you during the interval, and
+  how did you get on with Lionel Ashby?" is routed as `whereabouts` only; the question
+  about the victim is lost.
+- **Some clues sit behind a single intent.** Marcus gives the bank slips only for a
+  `motive` question; "what is your relationship with Lionel Ashby, and who do you think
+  wanted him dead?" is classified `relationship_to_victim` (0.72) and gets nothing.
+- **The agent still under-cites:** in a Blackwood game it held the music-room key and
+  accused Clara without citing it.
+
+Fewer clues were found than in the first run (58 % against 65 %) because questions moved
+from alibis to motives, where routing is weaker.
+
 The fixture smoke run (2026-12-02, 3 games of 12 questions) solved 1 of 3; it checked that
 the loop works end to end.
 
