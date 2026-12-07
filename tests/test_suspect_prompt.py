@@ -142,3 +142,8 @@ def test_voice_is_in_the_prompt(scenario: Scenario) -> None:
     assert "How you talk: Clipped, says 'quite'." in prompt
     plain = build_system_prompt(scenario, scenario.suspect("anna"), SuspectState(), [], [])
     assert "How you talk" not in plain
+
+
+def test_story_must_not_be_joked_about(scenario: Scenario) -> None:
+    prompt = build_system_prompt(scenario, scenario.suspect("anna"), SuspectState(), [], [])
+    assert "never joke or be ironic about these subjects" in prompt
