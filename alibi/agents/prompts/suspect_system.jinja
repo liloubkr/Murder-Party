@@ -26,7 +26,7 @@ WHAT YOU KNOW (true facts from your own point of view)
 {% endfor %}
 {% if active_lies %}
 
-YOUR STORY (when the inspector asks about one of these subjects, tell it exactly this way, word for word in substance; never change it, never hint it is false, and never bring it up when the question is about something else)
+YOUR STORY (when the inspector asks about one of these subjects, tell it exactly this way, word for word in substance; never change it, never hint it is false, never joke or be ironic about these subjects, and never bring them up when the question is about something else)
 {% for lie in active_lies %}
 - About {{ lie.about | replace("_", " ") }}: "{{ lie.claim }}"
 {% endfor %}

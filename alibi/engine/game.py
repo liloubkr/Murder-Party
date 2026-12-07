@@ -25,7 +25,7 @@ from alibi.engine.confession import judge_accusation
 from alibi.engine.consistency import ConsistencyChecker, is_repeated_question
 from alibi.engine.evidence import apply_evidence
 from alibi.engine.notability import notable_claims
-from alibi.engine.router import DEFAULT_CONFIDENCE_THRESHOLD, select_canonical_answer
+from alibi.engine.router import DEFAULT_CONFIDENCE_THRESHOLD, select_for_questions
 from alibi.engine.state import GamePhase, GameState, Notebook, NotebookEntry
 from alibi.engine.temper import (
     CALM,
@@ -43,6 +43,7 @@ from alibi.llm.errors import LLMError
 from alibi.nlu.base import IntentClassifier, IntentPrediction
 from alibi.nlu.keyword_intent import KeywordIntentClassifier
 from alibi.nlu.labels import Intent
+from alibi.nlu.text import content_words, overlap_leak, split_questions
 from alibi.scenarios.schema import CanonicalAnswer, Clue, Lie, Scenario, Suspect
 
 logger = logging.getLogger(__name__)
@@ -69,6 +70,8 @@ EVASIONS = (
     "I wish I could help you there, but I don't know.",
     "I'm afraid I know nothing about that.",
 )
+# Share of a lie's content words a reply must repeat to count as telling it again.
+TELL_OVERLAP = 0.6
 # Tone given to the suspect agent for its temper; "Refuses to talk" never reaches the LLM.
 MOODS = {
     "Irritated": "The inspector's pressure irritates you: keep your answers short and curt.",
@@ -150,6 +153,7 @@ class GameEngine:
         self._transcripts: dict[str, list[TurnResult]] = {s.id: [] for s in scenario.suspects}
         self._evasions: Counter[str] = Counter()
         self._accusations: Counter[str] = Counter()
+        self._tells: Counter[str] = Counter()
         for clue in scenario.clues:
             if clue.initial:
                 self.state.notebook.add_clue(clue.id, clue.name)
@@ -238,6 +242,7 @@ class GameEngine:
             source=draft.source,
             shown=ClueCard.from_clue(shown) if shown else None,
             confronted=confronted,
+            tell=self._tell(suspect, draft),
             new_clues=new_clues,
             new_entries=clue_entries + lie_entries + statement_entries,
         )
@@ -358,9 +363,9 @@ class GameEngine:
         canonical = (
             None
             if confronted
-            else select_canonical_answer(
+            else select_for_questions(
                 suspect,
-                prediction,
+                self._readings(message, prediction),
                 set(self.state.notebook.clue_ids),
                 self._threshold,
                 state.broken_lies,
@@ -383,6 +388,13 @@ class GameEngine:
             logger.info("turn %d %s repeated question", self.state.turn, suspect.id)
             agent_message = f"{agent_message}\n{REPEAT_NOTE}"
         return self._agent_draft(suspect, agent_message, state)
+
+    def _readings(self, message: str, prediction: IntentPrediction) -> list[IntentPrediction]:
+        """Return the prediction for the whole message, then one per question it asks."""
+        questions = split_questions(message)
+        if len(questions) == 1:
+            return [prediction]
+        return [prediction, *(self._classifier.predict(question) for question in questions)]
 
     def _agent_draft(self, suspect: Suspect, message: str, state: SuspectState) -> _Draft:
         """Ask the agent, regenerating with feedback when a reply is rejected."""
@@ -464,6 +476,27 @@ class GameEngine:
             )
             return "consistency", CONTRADICTION_CORRECTION.format(reference=top.reference)
         return None
+
+    def _tell(self, suspect: Suspect, draft: _Draft) -> str | None:
+        """A stage direction when this reply tells one of the suspect's active lies.
+
+        The engine knows when a suspect lies: the canonical answer is marked as a lie, or
+        the reply repeats most of an active lie's content words. Tells rotate so that the
+        same gesture does not come back every time.
+        """
+        if not suspect.tells or draft.source not in ("llm", "canonical"):
+            return None
+        broken = self._suspect_state(suspect).broken_lies
+        active = [lie for lie in suspect.lies if lie.about not in broken]
+        said = content_words(draft.reply)
+        lying = (
+            draft.canonical is not None and draft.canonical.lie in {lie.about for lie in active}
+        ) or any(overlap_leak(lie.claim, said, TELL_OVERLAP, min_words=1) for lie in active)
+        if not lying:
+            return None
+        count = self._tells[suspect.id]
+        self._tells[suspect.id] += 1
+        return suspect.tells[count % len(suspect.tells)]
 
     def _mood(self, suspect: Suspect) -> str:
         """How the suspect feels: its temper and the accusations it has already heard."""

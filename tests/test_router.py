@@ -1,4 +1,4 @@
-from alibi.engine.router import select_canonical_answer
+from alibi.engine.router import select_canonical_answer, select_for_questions
 from alibi.nlu.base import IntentPrediction
 from alibi.nlu.labels import Intent
 from alibi.scenarios.schema import Scenario, Suspect
@@ -70,3 +70,23 @@ def test_answer_whose_clues_are_held_goes_to_llm(scenario: Scenario) -> None:
     prediction = _predict(Intent.OBJECT_EVIDENCE)
     assert select_canonical_answer(ben, prediction, set()) is not None
     assert select_canonical_answer(ben, prediction, {"clue_receipt"}) is None
+
+
+def test_second_question_with_a_new_clue_wins(scenario: Scenario) -> None:
+    ben = scenario.suspect("ben")
+    readings = [_predict(Intent.WHEREABOUTS), _predict(Intent.WHEREABOUTS)]
+    readings.append(_predict(Intent.OBJECT_EVIDENCE))
+    answer = select_for_questions(ben, readings, {"clue_glass"})
+    assert answer is not None and answer.reveals == ["clue_receipt"]
+
+
+def test_whole_message_answer_comes_first(scenario: Scenario) -> None:
+    ben = scenario.suspect("ben")
+    readings = [_predict(Intent.WHEREABOUTS), _predict(Intent.OBJECT_EVIDENCE)]
+    answer = select_for_questions(ben, readings, set())
+    assert answer is not None and answer.reveals == ["clue_glass"]
+
+
+def test_no_reading_with_an_answer_goes_to_llm(scenario: Scenario) -> None:
+    readings = [_predict(Intent.SMALL_TALK), _predict(Intent.MOTIVE, confidence=0.3)]
+    assert select_for_questions(scenario.suspect("ben"), readings, set()) is None

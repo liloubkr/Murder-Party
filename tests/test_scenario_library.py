@@ -121,3 +121,10 @@ def test_sheet_facts_never_name_a_clue_the_suspect_does_not_give(scenario: Scena
 def test_every_suspect_has_a_voice(scenario: Scenario) -> None:
     voices = [s.voice for s in scenario.suspects]
     assert all(voices) and len(set(voices)) == len(voices)
+
+
+@pytest.mark.parametrize("scenario", LIBRARY, ids=ids)
+def test_every_liar_has_tells(scenario: Scenario) -> None:
+    for suspect in scenario.suspects:
+        if suspect.lies:
+            assert suspect.tells, f"{suspect.id} lies but has no tell"

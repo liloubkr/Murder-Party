@@ -31,6 +31,10 @@ suspects:
     role: "Leading actress"
     persona: "Magnetic and controlled; plays the grieving partner perfectly and answers questions as if delivering lines."
     voice: "Speaks as if on stage: polished, poetic phrases and lines from plays; never flustered."
+    tells:
+      - "Rosalind's voice drops into a stage whisper."
+      - "Rosalind holds your gaze a moment too long."
+      - "Rosalind adjusts a glove that needs no adjusting."
     knows:
       - "I fire the prop pistol at Lionel every night in the Act 3 duel."
       - "Edith Crane loads the pistol and records everyone who handles it."
@@ -81,6 +85,9 @@ suspects:
     role: "Understudy"
     persona: "Ambitious, restless and defensive; knows everyone suspects the understudy."
     voice: "Defensive and sarcastic; quick to compare himself with Lionel."
+    tells:
+      - "Daniel drums his fingers on the table."
+      - "Daniel clears his throat before answering."
     knows:
       - "I will play Lionel's part now; I know how that looks."
       - "After the shooting, at ten past ten, I found a blank cartridge in the bin by the prop room and kept it."
