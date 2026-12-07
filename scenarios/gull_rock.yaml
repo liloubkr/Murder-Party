@@ -77,6 +77,9 @@ suspects:
       - intent: motive
         text: "Reasons? Yesterday on the jetty the son begged the professor for two thousand pounds. The professor tore up his letter and threw it in my bin. I kept the pieces."
         reveals: [clue_begging_letter]
+      - intent: relationship_to_victim
+        text: "Kept to himself and his birds. Hard on the boy, though. Yesterday on the jetty the son begged him for two thousand pounds. He tore up the letter and threw it in my bin. I kept the pieces."
+        reveals: [clue_begging_letter]
   - id: noor
     name: "Noor Haddad"
     role: "Doctoral student"

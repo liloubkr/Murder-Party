@@ -129,6 +129,12 @@ suspects:
       - intent: motive
         text: "Lionel had no money troubles, that much I know. After the show I went through his drawer looking for his contract and found these bank slips: a cash deposit every Monday, always the same amount. Someone was paying him."
         reveals: [clue_bank_slips]
+      - intent: relationship_to_victim
+        text: "Lionel was my box office and he knew it: he wanted more money for next season. After the show I went to his dressing room for his contract and found these bank slips instead. A cash deposit every Monday, same amount. He did not need my raise."
+        reveals: [clue_bank_slips]
+      - intent: object_evidence
+        text: "Papers? I found these in Lionel's dressing-room drawer when I went for his contract after the show: bank slips, a cash deposit every Monday, always the same amount. Someone was paying him."
+        reveals: [clue_bank_slips]
   - id: ivy
     name: "Ivy Lark"
     role: "Dresser"

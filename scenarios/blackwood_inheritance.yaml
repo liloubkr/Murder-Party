@@ -79,6 +79,9 @@ suspects:
       - intent: motive
         text: "It is not my place to say, sir, but Sir Edmund paid Miss Clara's gambling debts twice. He kept her notes of hand in his desk, and he swore there would not be a third time."
         reveals: [clue_ious]
+      - intent: relationship_to_victim
+        text: "Thirty years I served Sir Edmund, sir. A strict master, and a generous uncle: he paid Miss Clara's gambling debts twice and kept her notes of hand in his desk. He swore there would not be a third time."
+        reveals: [clue_ious]
   - id: hugo
     name: "Hugo Pratt"
     role: "Private secretary"
