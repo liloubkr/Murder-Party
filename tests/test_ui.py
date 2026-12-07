@@ -389,3 +389,11 @@ def test_statements_are_grouped_by_suspect(scenario: Scenario) -> None:
     card = ui.suspect_notes(groups[0], "<img>")
     assert card.index("Caught lying") < card.index("I was upstairs.")
     assert "&lt;a lot&gt;" in card
+
+
+def test_bubble_shows_a_tell_in_italics() -> None:
+    from alibi.ui import html as ui
+
+    bubble = ui.bubble("I was <home>.", "Anna", "", False, tell="Anna <blinks>.")
+    assert '<div class="alibi-tell">Anna &lt;blinks&gt;.</div>' in bubble
+    assert "alibi-tell" not in ui.bubble("Hello.", "Anna", "", False)

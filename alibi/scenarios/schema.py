@@ -89,6 +89,8 @@ class Suspect(_Strict):
     persona: str
     # How the suspect talks (tics, vocabulary, sentence length), so suspects do not sound alike.
     voice: str | None = None
+    # Stage directions shown when the suspect tells one of its lies ("Clara laughs too loudly").
+    tells: list[str] = Field(default_factory=list)
     knows: list[str] = Field(default_factory=list)
     secrets: list[Secret] = Field(default_factory=list)
     lies: list[Lie] = Field(default_factory=list)

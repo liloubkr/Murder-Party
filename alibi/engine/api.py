@@ -68,7 +68,7 @@ class TurnResult(BaseModel):
     """Outcome of one player message to one suspect.
 
     `shown` is the clue shown with the message, `confronted` the other suspect's statement
-    the inspector quoted.
+    the inspector quoted, and `tell` a stage direction betraying that the reply tells a lie.
     """
 
     suspect_id: str
@@ -77,6 +77,7 @@ class TurnResult(BaseModel):
     source: ReplySource
     shown: ClueCard | None = None
     confronted: str | None = None
+    tell: str | None = None
     new_clues: list[ClueCard] = []
     new_entries: list[NotebookEntry] = []
 

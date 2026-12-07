@@ -158,6 +158,8 @@ header[data-testid="stHeader"] { background: var(--paper); }
   background: var(--kraft); border: 1px dashed var(--kraft-dark); font-size: 0.78rem; font-weight: 600;
 }
 .alibi-tag.shown { background: var(--paper-light); }
+/* A tell: the gesture that betrays a lie */
+.alibi-tell { margin-top: 0.35rem; font-style: italic; font-size: 0.88rem; color: var(--ink-soft); }
 
 /* Exhibit cards in the "Present evidence" panel */
 div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(--paper); }
