@@ -21,6 +21,14 @@ _POLARITY_WORDS = frozenset({
 _LETTERS = re.compile(r"[a-z]+")
 _SENTENCE_END = re.compile(r"[.;!?]")  # not ":", which splits times like 23:00
 MIN_RESTATEMENT_WORDS = 2
+# A new question starts after "?" or after "and"/"or" followed by a question word:
+# "where were you during the interval, and how did you get on with him?"
+_QUESTION_BREAK = re.compile(
+    r"\?\s+|,?\s+(?:and|or)\s+(?=(?:how|what|who|whom|where|when|why|which|did|do|does|"
+    r"were|was|is|are|have|had|has|can|could|would|will)\b)",
+    re.IGNORECASE,
+)
+MIN_QUESTION_WORDS = 3
 
 
 def content_words(text: str) -> set[str]:
@@ -34,6 +42,17 @@ def content_words(text: str) -> set[str]:
             continue
         words.add(word[:-1] if word.endswith("s") and len(word) > 3 else word)
     return words
+
+
+def split_questions(message: str) -> list[str]:
+    """Split a message that asks several questions into one part per question.
+
+    Parts shorter than `MIN_QUESTION_WORDS` words are dropped ("and why?"). A message with a
+    single question comes back as one part.
+    """
+    parts = [part.strip(" ,") for part in _QUESTION_BREAK.split(message)]
+    questions = [part for part in parts if len(part.split()) >= MIN_QUESTION_WORDS]
+    return questions if len(questions) > 1 else [message]
 
 
 def is_restatement(claim: str, reference: str) -> bool:

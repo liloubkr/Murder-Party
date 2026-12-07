@@ -30,6 +30,10 @@ suspects:
     role: "Niece"
     persona: "Charming, quick-witted and brittle; laughs when cornered and turns questions back on the inspector."
     voice: "Light and mocking; calls him 'darling Inspector', laughs at her own jokes and answers questions with questions."
+    tells:
+      - "Clara laughs a little too loudly."
+      - "Clara twists the ring on her finger."
+      - "Clara looks away towards the window."
     knows:
       - "I live at the manor; Uncle Edmund paid for everything since my parents died."
       - "Uncle Edmund disapproved of my friends in town."
@@ -79,6 +83,9 @@ suspects:
       - intent: motive
         text: "It is not my place to say, sir, but Sir Edmund paid Miss Clara's gambling debts twice. He kept her notes of hand in his desk, and he swore there would not be a third time."
         reveals: [clue_ious]
+      - intent: relationship_to_victim
+        text: "Thirty years I served Sir Edmund, sir. A strict master, and a generous uncle: he paid Miss Clara's gambling debts twice and kept her notes of hand in his desk. He swore there would not be a third time."
+        reveals: [clue_ious]
   - id: hugo
     name: "Hugo Pratt"
     role: "Private secretary"
@@ -114,6 +121,9 @@ suspects:
     role: "Gardener"
     persona: "Gruff, slow to speak and proud of his greenhouse; distrusts the police."
     voice: "Few words, plain country speech that drops pronouns ('Locked up at half ten. Went home.'); talks about plants."
+    tells:
+      - "Tom stares down at his boots."
+      - "Tom rubs the back of his neck."
     knows:
       - "I grow foxgloves in the greenhouse; every part of the plant is poisonous."
       - "I locked the greenhouse at half past ten and found six foxglove stems cut clean with secateurs."

@@ -38,6 +38,18 @@ def test_required_clues_are_reachable_two_ways(scenario: Scenario) -> None:
 
 
 @pytest.mark.parametrize("scenario", LIBRARY, ids=ids)
+def test_required_clues_answer_two_kinds_of_question(scenario: Scenario) -> None:
+    # Two routes behind the same intent still fail when the classifier misreads that intent.
+    intents: dict[str, set[str]] = {}
+    for suspect in scenario.suspects:
+        for answer in suspect.canonical_answers:
+            for clue in answer.reveals:
+                intents.setdefault(clue, set()).add(answer.intent)
+    for clue in scenario.confession.culprit_requires:
+        assert len(intents.get(clue, set())) >= 2, f"{clue} only answers {intents.get(clue)}"
+
+
+@pytest.mark.parametrize("scenario", LIBRARY, ids=ids)
 def test_culprit_lies_and_innocents_have_something_to_hide(scenario: Scenario) -> None:
     culprit = scenario.suspect(scenario.truth.culprit)
     required = set(scenario.confession.culprit_requires)
@@ -109,3 +121,10 @@ def test_sheet_facts_never_name_a_clue_the_suspect_does_not_give(scenario: Scena
 def test_every_suspect_has_a_voice(scenario: Scenario) -> None:
     voices = [s.voice for s in scenario.suspects]
     assert all(voices) and len(set(voices)) == len(voices)
+
+
+@pytest.mark.parametrize("scenario", LIBRARY, ids=ids)
+def test_every_liar_has_tells(scenario: Scenario) -> None:
+    for suspect in scenario.suspects:
+        if suspect.lies:
+            assert suspect.tells, f"{suspect.id} lies but has no tell"

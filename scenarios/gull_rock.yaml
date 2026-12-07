@@ -32,6 +32,10 @@ suspects:
     role: "Research partner"
     persona: "Brilliant, cool and cutting; hides behind scientific vocabulary and corrects the inspector's words."
     voice: "Academic and clipped; corrects the inspector's words and uses scientific terms (data, sample, method)."
+    tells:
+      - "Celia straightens her spectacles."
+      - "Celia answers before you have finished asking."
+      - "Celia's hand tightens on her notebook."
     knows:
       - "I have worked with Alaric for eight years on the Gull Rock puffin colony."
       - "Our work won the Royal Society medal last spring."
@@ -77,6 +81,9 @@ suspects:
       - intent: motive
         text: "Reasons? Yesterday on the jetty the son begged the professor for two thousand pounds. The professor tore up his letter and threw it in my bin. I kept the pieces."
         reveals: [clue_begging_letter]
+      - intent: relationship_to_victim
+        text: "Kept to himself and his birds. Hard on the boy, though. Yesterday on the jetty the son begged him for two thousand pounds. He tore up the letter and threw it in my bin. I kept the pieces."
+        reveals: [clue_begging_letter]
   - id: noor
     name: "Noor Haddad"
     role: "Doctoral student"
@@ -107,6 +114,9 @@ suspects:
     role: "The professor's son"
     persona: "Charming, restless and defensive; makes jokes when nervous and hates being treated as a suspect."
     voice: "Breezy public-school slang ('rather', 'old chap'); jokes when nervous."
+    tells:
+      - "Felix grins, but his eyes do not."
+      - "Felix shifts in his chair."
     knows:
       - "I came over on yesterday's ferry to ask my father for help."
       - "When the lights went out I was in the kitchen with Noor; we lit candles."

@@ -375,3 +375,34 @@ def test_confronting_with_another_suspects_testimony(scenario: Scenario) -> None
         engine.ask("ben", "And you?", testimony=said)  # his own statement
     with pytest.raises(ValueError):
         engine.ask("anna", "Well?", testimony="Ben Test: something never said")
+
+
+def test_second_question_of_a_compound_message_is_answered(scenario: Scenario) -> None:
+    engine = GameEngine(scenario, FakeChatClient())
+    engine.ask("ben", "Where were you after the toast?")
+    result = engine.ask(
+        "ben", "Where were you after the toast, and what do you know about the receipt?"
+    )
+    assert result.source == "canonical"
+    assert [c.id for c in result.new_clues] == ["clue_receipt"]
+
+
+def test_tells_betray_an_active_lie_only(scenario: Scenario) -> None:
+    anna = scenario.suspect("anna").model_copy(update={"tells": ["Anna blinks.", "Anna sighs."]})
+    liar = scenario.model_copy(update={"suspects": [anna, scenario.suspect("ben")]})
+    client = FakeChatClient(
+        script=[
+            _llm("I told you: I was in the garden all evening.", "I was in the garden"),
+            _llm("Lovely weather tonight.", "I like the rain"),
+        ]
+    )
+    engine = GameEngine(liar, client)
+    first = engine.ask("anna", "Where were you at 21:40?")  # canonical answer marked as a lie
+    assert first.source == "canonical" and first.tell == "Anna blinks."
+    again = engine.ask("anna", "Tell me once more about your evening.")  # repeats the lie
+    assert again.tell == "Anna sighs."
+    assert engine.ask("anna", "Lovely carpets in this manor.").tell is None
+    _find_receipt(engine)
+    admitted = engine.ask("anna", "Explain this receipt.", evidence="clue_receipt")
+    assert admitted.tell is None  # the lie is broken: no tell for the truth
+    assert engine.ask("ben", "Where were you?").tell is None  # no tells on his sheet
