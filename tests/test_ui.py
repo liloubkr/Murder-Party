@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,11 @@ from alibi.ui.view import (
 )
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
+
+
+def plain(fragment: str) -> str:
+    """Text of an HTML fragment, words joined by single spaces (typed replies are split)."""
+    return " ".join(re.sub(r"<[^>]+>", " ", fragment).split())
 
 
 def rec(sid: str, played: bool = False) -> Recommendation:
@@ -217,7 +223,7 @@ def test_full_game_offline(offline: Path) -> None:
     clue_ids = app.session_state["game"].notebook().clue_ids
     assert "clue_piano" in clue_ids and "clue_foxglove" in clue_ids
     bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
-    assert "alibi-row left" in bubbles[-1] and "I was locking the greenhouse" in bubbles[-1]
+    assert "alibi-row left" in bubbles[-1] and "I was locking the greenhouse" in plain(bubbles[-1])
     assert "New evidence: Cut foxgloves" in bubbles[-1]
     assert "alibi-row right" in bubbles[-2]
     assert "Evidence collected: 4/6" in app.sidebar.get("progress")[0].proto.text
@@ -228,7 +234,7 @@ def test_full_game_offline(offline: Path) -> None:
     assert not app.exception
     bubbles = [m.value for m in app.markdown if 'class="alibi-row' in m.value]
     assert "Shows: Locked music room" in bubbles[-2] and "Can you explain this?" in bubbles[-2]
-    assert "CONTRADICTION" in bubbles[-1] and "I was not playing" in bubbles[-1]
+    assert "CONTRADICTION" in bubbles[-1] and "I was not playing" in plain(bubbles[-1])
     assert any("Temper: Irritated" in m.value for m in app.markdown)  # 1 lie broken + 1 shown
 
     # Confronting Clara with what Agnes said: the bubble quotes the testimony.
@@ -397,3 +403,11 @@ def test_bubble_shows_a_tell_in_italics() -> None:
     bubble = ui.bubble("I was <home>.", "Anna", "", False, tell="Anna <blinks>.")
     assert '<div class="alibi-tell">Anna &lt;blinks&gt;.</div>' in bubble
     assert "alibi-tell" not in ui.bubble("Hello.", "Anna", "", False)
+
+
+def test_latest_reply_is_typed_word_by_word() -> None:
+    from alibi.ui import html as ui
+
+    typed = ui.bubble("I was <home> all evening.", "Anna", "", False, typed=True)
+    assert 'class="alibi-reveal"' in typed and "&lt;home&gt;" in typed
+    assert "alibi-reveal" not in ui.bubble("I was home.", "Anna", "", False)
