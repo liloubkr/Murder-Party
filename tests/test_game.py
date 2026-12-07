@@ -377,6 +377,16 @@ def test_confronting_with_another_suspects_testimony(scenario: Scenario) -> None
         engine.ask("anna", "Well?", testimony="Ben Test: something never said")
 
 
+def test_second_question_of_a_compound_message_is_answered(scenario: Scenario) -> None:
+    engine = GameEngine(scenario, FakeChatClient())
+    engine.ask("ben", "Where were you after the toast?")
+    result = engine.ask(
+        "ben", "Where were you after the toast, and what do you know about the receipt?"
+    )
+    assert result.source == "canonical"
+    assert [c.id for c in result.new_clues] == ["clue_receipt"]
+
+
 def test_tells_betray_an_active_lie_only(scenario: Scenario) -> None:
     anna = scenario.suspect("anna").model_copy(update={"tells": ["Anna blinks.", "Anna sighs."]})
     liar = scenario.model_copy(update={"suspects": [anna, scenario.suspect("ben")]})

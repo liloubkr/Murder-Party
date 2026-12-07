@@ -15,7 +15,9 @@ player message (+ optional clue shown)
  -> shown evidence      clue in a lie's `breaks_on` -> the engine breaks the lie:
                         reply = scripted admission, `contradiction` in the notebook
  -> router              investigative intent, confident, canonical answer for it,
-                        `unlock` clues held, its clues not all held yet
+                        `unlock` clues held, its clues not all held yet; a message
+                        asking several questions is also classified per question
+                        and the first answer with a new clue wins
                           -> hand-written canonical answer (may reveal clues)
                         otherwise
                           -> suspect agent: own sheet + statement ledger + rolling memory

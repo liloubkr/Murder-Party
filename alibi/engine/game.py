@@ -25,7 +25,7 @@ from alibi.engine.confession import judge_accusation
 from alibi.engine.consistency import ConsistencyChecker, is_repeated_question
 from alibi.engine.evidence import apply_evidence
 from alibi.engine.notability import notable_claims
-from alibi.engine.router import DEFAULT_CONFIDENCE_THRESHOLD, select_canonical_answer
+from alibi.engine.router import DEFAULT_CONFIDENCE_THRESHOLD, select_for_questions
 from alibi.engine.state import GamePhase, GameState, Notebook, NotebookEntry
 from alibi.engine.temper import (
     CALM,
@@ -43,7 +43,7 @@ from alibi.llm.errors import LLMError
 from alibi.nlu.base import IntentClassifier, IntentPrediction
 from alibi.nlu.keyword_intent import KeywordIntentClassifier
 from alibi.nlu.labels import Intent
-from alibi.nlu.text import content_words, overlap_leak
+from alibi.nlu.text import content_words, overlap_leak, split_questions
 from alibi.scenarios.schema import CanonicalAnswer, Clue, Lie, Scenario, Suspect
 
 logger = logging.getLogger(__name__)
@@ -363,9 +363,9 @@ class GameEngine:
         canonical = (
             None
             if confronted
-            else select_canonical_answer(
+            else select_for_questions(
                 suspect,
-                prediction,
+                self._readings(message, prediction),
                 set(self.state.notebook.clue_ids),
                 self._threshold,
                 state.broken_lies,
@@ -388,6 +388,13 @@ class GameEngine:
             logger.info("turn %d %s repeated question", self.state.turn, suspect.id)
             agent_message = f"{agent_message}\n{REPEAT_NOTE}"
         return self._agent_draft(suspect, agent_message, state)
+
+    def _readings(self, message: str, prediction: IntentPrediction) -> list[IntentPrediction]:
+        """Return the prediction for the whole message, then one per question it asks."""
+        questions = split_questions(message)
+        if len(questions) == 1:
+            return [prediction]
+        return [prediction, *(self._classifier.predict(question) for question in questions)]
 
     def _agent_draft(self, suspect: Suspect, message: str, state: SuspectState) -> _Draft:
         """Ask the agent, regenerating with feedback when a reply is rejected."""
