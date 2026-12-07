@@ -20,9 +20,9 @@ confidence (threshold 0.5).
 
 ## Data
 
-- `data/intents/train.yaml`: 310 hand-written player messages, 30 to 40 per intent, with
+- `data/intents/train.yaml`: 336 hand-written player messages, 30 to 50 per intent, with
   varied names, times and phrasings. Labelling rules are at the top of the file.
-- `data/intents/hard.yaml`: 44 real questions asked by the detective agent in game
+- `data/intents/hard.yaml`: 49 real questions asked by the detective agent in game
   transcripts, labelled by hand, never used for training. They are longer and often mix two
   topics ("Agnes, did you see anyone near the study or handling the brandy decanter around
   22:30?").
@@ -37,8 +37,9 @@ always do. The names are generic and do not appear in the scenarios.
 
 Stratified 80/20 split of the training set (seed 0); regularisation strength chosen among
 0.5 to 32 by 5-fold cross-validation on the training part (augmenting the training folds
-only), C = 2; evaluation on the held-out part (62 messages) and on the hard set (44); final
-fit on all 310 messages (620 with augmentation). Metrics:
+only), C = 2 (`--c 2`, the value the deployed model uses; the cross-validation scores are
+flat between 1 and 8); evaluation on the held-out part (68 messages) and on the hard set
+(49); final fit on all 336 messages (672 with augmentation). Metrics:
 
 - **coverage**: share of investigative messages predicted investigative with confidence
   >= 0.5, i.e. eligible for a canonical answer;
@@ -48,10 +49,10 @@ fit on all 310 messages (620 with augmentation). Metrics:
 
 | | Held-out: trained | Held-out: keywords | Hard: trained | Hard: keywords |
 |---|---|---|---|---|
-| Accuracy | **0.84** | 0.34 | **0.70** | 0.48 |
-| Macro F1 | **0.84** | 0.32 | **0.65** | 0.42 |
-| Coverage | **0.72** | 0.36 | 0.63 | **0.71** |
-| Routed precision | 0.92 | 0.92 | **0.88** | 0.70 |
+| Accuracy | **0.84** | 0.34 | **0.71** | 0.49 |
+| Macro F1 | **0.83** | 0.37 | **0.68** | 0.50 |
+| Coverage | **0.73** | 0.32 | 0.65 | **0.70** |
+| Routed precision | **0.97** | 0.92 | **0.89** | 0.73 |
 
 The trained model doubles the keyword accuracy on held-out messages. On the real questions
 it is right 70 % of the time, and when it routes to a canonical answer it is right 88 % of
@@ -61,6 +62,34 @@ slightly fewer canonical answers (the rest goes to the LLM, which is safe).
 Before augmentation the hard-set accuracy was 0.61. Since the hard set revealed the
 vocative problem, the hard-set numbers after the fix are somewhat optimistic; the held-out
 numbers are not affected.
+
+## Motive and relationship questions (#130)
+
+The second detective run ([evaluation](evaluation.md)) asked many more questions about
+motives and the victim, and most of them fell under the routing threshold, so the canonical
+answers that give the motive clues were never served. The training set had few of the
+detective's phrasings: "who do you think had a reason to want him dead?", "how did you get
+on with...?", the victim named by a title ("the professor", "the colonel"). 28 such
+messages were added (generic names only), and 5 real motive questions from that run were
+added to the hard set.
+
+| Hard set (49 questions), C = 2 | Before | After |
+|---|---|---|
+| Accuracy | 0.71 | 0.71 |
+| Macro F1 | 0.68 | 0.68 |
+| Coverage | 0.60 | **0.65** |
+| Routed precision | 0.88 | **0.89** |
+
+| Question (final model) | Before | After |
+|---|---|---|
+| "Who do you think had a reason to want Professor Penn dead, Noor?" | motive 0.43 | motive **0.83** |
+| "How did you get on with Viktor Lang?" | relationship 0.44 | relationship **0.65** |
+| "Noor, how did you get on with the professor?" | relationship 0.23 | relationship **0.57** |
+
+More real questions reach a canonical answer, without more wrong ones. The second table is
+optimistic: the new training messages were written after reading those questions. A
+higher C (8) raises coverage to 0.84 but drops routed precision to 0.83, i.e. more wrong
+canonical answers, so C stays at 2.
 
 ## Remaining errors (hard set)
 
