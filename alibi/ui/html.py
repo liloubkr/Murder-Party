@@ -150,6 +150,7 @@ def bubble(
     new_clues: Sequence[str] = (),
     exhibit: str | None = None,
     confronted: str | None = None,
+    tell: str | None = None,
 ) -> str:
     """One chat message: the inspector's on the right, the suspect's on the left.
 
@@ -162,6 +163,7 @@ def bubble(
         new_clues: Names of the clues this reply revealed, shown as tags.
         exhibit: Name of the clue the inspector shows with this message.
         confronted: Another suspect's statement the inspector quotes.
+        tell: Stage direction betraying a lie, shown in italics under the reply.
     """
     side = "right" if mine else "left"
     kind = " caught" if caught else ""
@@ -173,6 +175,8 @@ def bubble(
         tags += f'<div class="alibi-tag shown">Shows: {escape(exhibit)}</div>'
     if confronted:
         tags += f'<div class="alibi-tag shown">Quotes: {escape(confronted)}</div>'
+    if tell:
+        tags += f'<div class="alibi-tell">{escape(tell)}</div>'
     return (
         f'<div class="alibi-row {side}">{picture}<div class="alibi-bubble{kind}">{stamp}'
         f'<div class="speaker">{escape(speaker)}</div>{escape(text)}{tags}</div></div>'

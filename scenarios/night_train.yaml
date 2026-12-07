@@ -30,6 +30,10 @@ suspects:
     role: "Lang's assistant"
     persona: "Composed, elegant and exact; speaks softly and chooses every word, but grows sharp when her work is questioned."
     voice: "Cool and measured; corrects vague words and uses art-trade terms (provenance, attribution)."
+    tells:
+      - "Margot smooths her skirt, twice."
+      - "Margot's eyes flick to the corridor."
+      - "Margot answers a beat too quickly."
     knows:
       - "I have worked for Viktor Lang for six years, cataloguing and selling drawings."
       - "I have the compartment next to the washroom at the end of car 3."
