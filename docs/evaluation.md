@@ -177,7 +177,11 @@ question, optional clue shown) or `accuse` (suspect, cited clues). Rules of the 
   first runs accused after one question per suspect, every time, which measured the
   model's impatience rather than the scenario;
 - an unusable output is replaced by a neutral question, so one bad output does not end
-  the game; clues the agent does not hold are dropped from its action.
+  the game; clues the agent does not hold are dropped from its action;
+- before an accusation is final, one more call reviews it against the notebook (means,
+  opportunity and motive of each suspect, every supporting clue) and may change the
+  suspect or the evidence (#141, added after the third run, where two games held every
+  required clue but accused the wrong suspect or left one out).
 
 The engine runs with every defence on (`full`); the LLM cache is off and the detective
 samples at temperature 0.7, so repeated games follow different lines of questioning.
