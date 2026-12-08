@@ -196,7 +196,7 @@ def ask(app: AppTest, suspect: str, question: str) -> None:
 def test_full_game_offline(offline: Path) -> None:
     app = AppTest.from_file(APP, default_timeout=60).run()
     assert not app.exception
-    assert app.info  # asks for a name first
+    assert any("Sign the register" in c.value for c in app.caption)  # asks for a name first
 
     app.text_input[0].input("Alice").run()
     folders = [m.value for m in app.markdown if m.value.startswith('<div class="alibi-folder')]
@@ -439,3 +439,15 @@ def test_suspect_badge_carries_the_mood() -> None:
     angry = ui.suspect_badge("Clara <x>", "Niece", "<img>", mood="angry")
     assert 'class="alibi-badge mood-angry"' in angry and "Clara &lt;x&gt;" in angry
     assert 'class="alibi-badge"' in ui.suspect_badge("Clara", "Niece", "<img>")
+
+
+def test_welcome_steps_and_teasers_escape_text() -> None:
+    from alibi.ui import html as ui
+
+    steps = ui.how_to_play([("Ask <b>", "One & two"), ("Accuse", "Cite")])
+    assert steps.count('class="step"') == 2
+    assert "Ask &lt;b&gt;" in steps and "One &amp; two" in steps
+    assert '<div class="number">2</div>' in steps
+    teaser = ui.case_teaser("manor-case", "The <Will>", ["manor"], "Easy")
+    assert "The &lt;Will&gt;" in teaser and "alibi-level easy" in teaser
+    assert "sky-manor-case" in teaser  # gradient id unique per case

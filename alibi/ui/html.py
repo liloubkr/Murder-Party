@@ -57,6 +57,26 @@ def masthead(tagline: str) -> str:
     )
 
 
+def how_to_play(steps: Sequence[tuple[str, str]]) -> str:
+    """Numbered steps of a case, shown on the home screen before the player signs in."""
+    cards = "".join(
+        f'<div class="step"><div class="number">{index}</div>'
+        f'<div class="title">{escape(title)}</div><div class="text">{escape(text)}</div></div>'
+        for index, (title, text) in enumerate(steps, start=1)
+    )
+    return f'<div class="alibi-steps">{cards}</div>'
+
+
+def case_teaser(key: str, title: str, themes: list[str], difficulty: str) -> str:
+    """A closed case folder: night scene, level and title, before the player signs in."""
+    level = escape(difficulty)
+    return (
+        f'<div class="alibi-folder teaser">{scene_banner(key, themes)}'
+        f'<div class="body"><span class="alibi-level {level.lower()}">{level}</span>'
+        f'<div class="title">{escape(title)}</div></div></div>'
+    )
+
+
 def case_folder(card: LibraryCard) -> str:
     """One case of the library: a night scene of its setting above the file."""
     solved = f", solved {card.solve_rate:.0%}" if card.solve_rate is not None else ""
