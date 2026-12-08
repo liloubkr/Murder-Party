@@ -135,7 +135,10 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--text); }
   opacity: 0.9;
 }
 .alibi-folder .alibi-stamp { position: absolute; top: 0.6rem; right: 0.8rem; background: rgba(13, 16, 21, 0.75); }
-.alibi-stamp.big { font-size: 2rem; padding: 0.2rem 1rem; border-width: 4px; margin: 0.6rem 0 1rem; }
+.alibi-stamp.big {
+  font-size: 2.4rem; padding: 0.2rem 1.1rem; border-width: 5px; margin: 0.6rem 0 1rem;
+  animation: alibi-slam 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
 .alibi-stamp.cold { color: var(--text-soft); border-color: var(--text-soft); }
 
 /* Portraits */
@@ -306,8 +309,33 @@ div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(
 .alibi-lineup .alibi-portrait { width: 5rem; height: 5rem; }
 .alibi-lineup .name { font-family: var(--title); font-weight: 600; font-size: 1.15rem; margin-top: 0.4rem; }
 .alibi-lineup .role { font-size: 0.85rem; color: var(--text-soft); }
-.alibi-lineup.chosen { border: 2px solid var(--stamp); transform: scale(1.03); }
-.alibi-lineup .alibi-stamp { position: absolute; top: 0.5rem; right: 0.5rem; }
+.alibi-lineup.chosen {
+  border: 2px solid var(--stamp); transform: scale(1.03);
+  background-color: #241d16; box-shadow: 0 -10px 40px rgba(226, 168, 72, 0.22) inset, 0 10px 30px var(--shadow);
+}
+.alibi-lineup.chosen .alibi-portrait { border-color: var(--amber); box-shadow: 0 0 22px rgba(226, 168, 72, 0.45); }
+.alibi-lineup .alibi-stamp {
+  position: absolute; top: 0.5rem; right: 0.5rem;
+  animation: alibi-slam 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+/* Once a suspect is picked, the others step back into the dark */
+[data-testid="stHorizontalBlock"]:has(.alibi-lineup.chosen) .alibi-lineup:not(.chosen) {
+  filter: grayscale(0.7) brightness(0.6); transition: filter 0.3s;
+}
+[class*="st-key-pick-"], [class*="st-key-pick-"] > div { width: 100% !important; }
+[class*="st-key-pick-"] button { width: 100%; font-family: var(--type); letter-spacing: 0.08em; }
+/* Cited evidence gets stamped */
+[class*="st-key-exhibit-"] .alibi-exhibit { position: relative; transition: border-color 0.2s, box-shadow 0.2s; }
+[class*="st-key-exhibit-"]:has(input:checked) .alibi-exhibit {
+  border-color: var(--amber); box-shadow: 0 0 16px rgba(226, 168, 72, 0.25);
+}
+[class*="st-key-exhibit-"]:has(input:checked) .alibi-exhibit::after {
+  content: "CITED"; position: absolute; top: 0.5rem; right: 0.6rem;
+  color: var(--stamp); border: 2px solid var(--stamp); border-radius: 4px; padding: 0 0.45rem;
+  font-family: var(--type); font-size: 0.8rem; letter-spacing: 0.12em;
+  animation: alibi-slam 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.st-key-accuse button { font-family: var(--type); letter-spacing: 0.08em; font-size: 1.05rem; }
 
 /* Debrief: confession and truth appear word by word */
 .alibi-reveal span { opacity: 0; animation: alibi-fade 0.35s forwards; }
@@ -315,15 +343,37 @@ div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(
 .alibi-confession {
   display: flex; gap: 0.9rem; align-items: flex-start; margin: 0.8rem 0;
   padding: 0.9rem 1.1rem; background: var(--caught); border-left: 4px solid var(--stamp); border-radius: 4px;
-  font-size: 1.05rem; line-height: 1.55; font-style: italic;
+  font-size: 1.05rem; line-height: 1.6; font-family: var(--voice);
+  box-shadow: 0 8px 24px var(--shadow);
 }
 .alibi-confession .alibi-portrait { width: 3.4rem; height: 3.4rem; }
-.alibi-confession .speaker { font-style: normal; font-weight: 600; font-size: 0.8rem; color: var(--stamp); }
-.alibi-truth {
-  margin: 0.8rem 0 1.2rem; padding: 0.9rem 1.1rem; background: var(--surface-2);
-  border: 1px solid var(--line); border-radius: 4px; line-height: 1.55;
+.alibi-confession .speaker {
+  font-family: var(--type); font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--stamp);
 }
-.alibi-truth .label { font-size: 0.7rem; letter-spacing: 0.15em; font-weight: 600; color: var(--text-soft); }
+/* The truth, typed on the case file under the lamp */
+.alibi-truth {
+  margin: 0.8rem 0 1.4rem; padding: 1.1rem 1.4rem; background: var(--surface);
+  border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 4px;
+  line-height: 1.65; font-family: var(--voice); font-size: 1.05rem; box-shadow: 0 8px 24px var(--shadow);
+}
+.alibi-truth .label {
+  font-family: var(--type); font-size: 0.75rem; letter-spacing: 0.18em; color: var(--amber); margin-bottom: 0.3rem;
+}
+/* Debrief figures as index cards */
+div[data-testid="stMetric"] {
+  background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--amber);
+  border-radius: 4px; padding: 0.6rem 0.9rem; box-shadow: 2px 2px 0 var(--shadow); min-height: 7rem;
+}
+div[data-testid="stMetric"] [data-testid="stMetricLabel"] * {
+  font-family: var(--type); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-soft);
+}
+div[data-testid="stMetricValue"] * { font-family: var(--type); color: var(--amber); }
+/* Next case: a folder waiting on the desk */
+.st-key-next-case {
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--stamp);
+  border-radius: 4px; padding: 0.9rem 1.2rem; box-shadow: 0 8px 24px var(--shadow);
+}
+.st-key-next-case strong { font-family: var(--title); font-size: 1.3rem; }
 
 /* Case file on the debrief */
 .alibi-timeline { list-style: none; padding-left: 0; margin: 0.4rem 0; border-left: 2px solid var(--line); }
