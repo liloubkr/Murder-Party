@@ -21,10 +21,11 @@ _POLARITY_WORDS = frozenset({
 _LETTERS = re.compile(r"[a-z]+")
 _SENTENCE_END = re.compile(r"[.;!?]")  # not ":", which splits times like 23:00
 MIN_RESTATEMENT_WORDS = 2
-# A new question starts after "?" or after "and"/"or" followed by a question word:
-# "where were you during the interval, and how did you get on with him?"
+# A new question starts after "?", or after a comma, "and" or "or" followed by a question
+# word: "how did you get on with him, did anyone want him dead, and who was there?"
 _QUESTION_BREAK = re.compile(
-    r"\?\s+|,?\s+(?:and|or)\s+(?=(?:how|what|who|whom|where|when|why|which|did|do|does|"
+    r"\?\s+|(?:,\s+(?:(?:and|or)\s+)?|\s+(?:and|or)\s+)"
+    r"(?=(?:how|what|who|whom|where|when|why|which|did|do|does|"
     r"were|was|is|are|have|had|has|can|could|would|will)\b)",
     re.IGNORECASE,
 )
