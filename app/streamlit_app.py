@@ -37,6 +37,7 @@ from alibi.ui.view import (  # noqa: E402
     OUTCOME_HEADLINES,
     chip_label,
     detective_rank,
+    difficulty_label,
     filter_cards,
     game_score,
     game_summary,
@@ -46,6 +47,11 @@ from alibi.ui.view import (  # noqa: E402
 )
 
 DEFAULT_REMARK = "Can you explain this?"
+HOW_TO_PLAY = [
+    ("Interrogate", "Question each suspect freely. Each one only knows their side of the night."),
+    ("Cross-check", "Your notebook keeps clues and statements. Show evidence to catch a lie."),
+    ("Accuse", "Name the culprit and cite your evidence. Only proof forces a confession."),
+]
 CONFRONT_REMARK = "That is not what I was told. What do you say to this?"
 TEMPER_COLOURS = {
     "Calm": "#56627a",
@@ -167,9 +173,13 @@ def home() -> None:
     """Player name, then the library with the recommended case first."""
     _html(ui.masthead("Interrogate the suspects, cross-check their stories, accuse with evidence."))
     # Not a widget key: Streamlit drops widget state on screens that do not render it.
-    name = st.text_input("Your detective name", value=st.session_state.get("player", "")).strip()
+    name = st.text_input(
+        "Your detective name",
+        value=st.session_state.get("player", ""),
+        placeholder="Inspector...",
+    ).strip()
     if not name:
-        st.info("Enter a name to keep your record and get recommendations.")
+        _welcome()
         return
     st.session_state.player = name
     player = _player()
@@ -199,6 +209,18 @@ def home() -> None:
     for tab, scenario in zip(tabs, library, strict=True):
         with tab:
             _html(ui.leaderboard(db.leaderboard(scenario.id), highlight=player.name))
+
+
+def _welcome() -> None:
+    """What a case is about and tonight's cases, shown until the player gives a name."""
+    st.caption("Sign the register to open a case: your record and recommendations follow you.")
+    _html(ui.how_to_play(HOW_TO_PLAY))
+    st.subheader("Tonight's cases")
+    library = _library()
+    for column, scenario in zip(st.columns(len(library)), library, strict=True):
+        with column:
+            level = difficulty_label(scenario.difficulty_prior)
+            _html(ui.case_teaser(scenario.id, scenario.title, list(scenario.themes), level))
 
 
 def briefing() -> None:
