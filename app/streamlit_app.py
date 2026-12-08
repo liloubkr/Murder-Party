@@ -48,10 +48,10 @@ from alibi.ui.view import (  # noqa: E402
 DEFAULT_REMARK = "Can you explain this?"
 CONFRONT_REMARK = "That is not what I was told. What do you say to this?"
 TEMPER_COLOURS = {
-    "Calm": "#c9ad75",
-    "Irritated": "#c98a2b",
-    "Angry": "#9b2c1f",
-    "Refuses to talk": "#9b2c1f",
+    "Calm": "#56627a",
+    "Irritated": "#e2a848",
+    "Angry": "#d0443a",
+    "Refuses to talk": "#d0443a",
 }
 STYLE_PATH = Path(__file__).with_name("style.css")
 PORTRAITS_DIR = Path(__file__).with_name("portraits")
@@ -207,18 +207,18 @@ def briefing() -> None:
     scenario = _scenario(st.session_state.scenario_id)
     st.title(case.title)
     facts = case.case
-    _html(ui.note("Victim:", facts.victim) + ui.note("Place:", facts.location))
-    _html(ui.note("Time:", facts.time))
-    for fact in case.public_facts:
-        _html(ui.typed(fact))
+    fields = [("Victim", facts.victim), ("Place", facts.location), ("Time", facts.time)]
+    _html(ui.case_report(fields, case.public_facts))
     st.subheader("Suspects")
     columns = st.columns(len(case.suspects))
     for column, suspect in zip(columns, case.suspects, strict=True):
         with column:
-            _html(ui.suspect_badge(suspect.name, suspect.role, _portrait(scenario, suspect.id)))
+            _html(ui.mugshot(suspect.name, suspect.role, _portrait(scenario, suspect.id)))
     st.subheader("Evidence at the start")
-    for clue in case.initial_clues:
-        _html(ui.note(f"{clue.name}:", clue.description))
+    columns = st.columns(len(case.initial_clues) or 1)
+    for column, clue in zip(columns, case.initial_clues, strict=False):
+        with column:
+            _html(ui.exhibit(clue.name, clue.description))
     back, start = st.columns(2)
     if back.button("Back to the library", icon=":material/arrow_back:"):
         _go("home")
@@ -393,7 +393,9 @@ def _badge(name: str, role: str, face: str, suspect_id: str) -> None:
     temper = _game().temper(suspect_id)
     label = f"{temper.label} ({temper.seconds_left} s)" if temper.silent else temper.label
     with st.container(key="suspect-badge"):
-        _html(ui.suspect_badge(name, role, face, ui.gauge(label, temper.level, temper.silent)))
+        mood = "silent" if temper.silent else temper.label.lower()
+        gauge = ui.gauge(label, temper.level, temper.silent)
+        _html(ui.suspect_badge(name, role, face, gauge, mood))
         if temper.silent:
             st.caption(f"{name} refuses to talk. Wait, or show them a piece of evidence.")
 
@@ -505,7 +507,7 @@ def accuse() -> None:
     columns = st.columns(3)
     for index, clue_id in enumerate(game.notebook().clue_ids):
         clue = scenario.clue(clue_id)
-        with columns[index % 3]:
+        with columns[index % 3], st.container(key=f"exhibit-{clue_id}"):
             _html(ui.exhibit(clue.name, clue.description))
             if st.checkbox("Cite this", key=f"cite-{clue_id}"):
                 evidence.append(clue_id)
@@ -544,7 +546,6 @@ def debrief() -> None:
         culprit = scenario.suspect(verdict.culprit_id)
         _html(ui.confession(culprit.name, verdict.confession, _portrait(scenario, culprit.id)))
     _html(ui.truth(verdict.truth_summary))
-    _case_file(scenario, game.notebook())
     summary = game_summary(
         game.notebook(), scenario, {s.id: len(game.transcript(s.id)) for s in scenario.suspects}
     )
@@ -560,6 +561,7 @@ def debrief() -> None:
     rank = detective_rank(rating)
     promoted = rank.title != detective_rank(rating - change).title
     _html(ui.rank_badge(player.name, rank, rating, promoted=promoted))
+    _case_file(scenario, game.notebook())
     st.subheader("Leaderboard")
     _html(ui.leaderboard(_db().leaderboard(scenario.id), highlight=player.name))
     _rating_form()
@@ -606,10 +608,11 @@ def _next_case() -> None:
     if best.played:
         st.write("You have played every case in the library.")
     else:
-        st.markdown(f"**{_scenario(best.scenario_id).title}**")
-        st.markdown("\n".join(f"- {reason}" for reason in best.reasons))
-        if st.button("Play it", type="primary"):
-            _start_game(best.scenario_id)
+        with st.container(key="next-case"):
+            st.markdown(f"**{_scenario(best.scenario_id).title}**")
+            st.markdown("\n".join(f"- {reason}" for reason in best.reasons))
+            if st.button("Play it", type="primary"):
+                _start_game(best.scenario_id)
     if st.button("Back to the library"):
         _go("home")
 

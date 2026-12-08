@@ -14,6 +14,7 @@ from pathlib import Path
 from alibi.engine.api import Outcome
 from alibi.storage.db import LeaderboardRow
 from alibi.ui.casefile import Event, LieReport, MissedClue
+from alibi.ui.scenes import scene_banner
 from alibi.ui.view import LibraryCard, Rank, SuspectNotes
 
 STAMPS: dict[Outcome, tuple[str, str]] = {
@@ -57,21 +58,23 @@ def masthead(tagline: str) -> str:
 
 
 def case_folder(card: LibraryCard) -> str:
-    """One case of the library as a kraft folder, stamped when recommended."""
+    """One case of the library: a night scene of its setting above the file."""
     solved = f", solved {card.solve_rate:.0%}" if card.solve_rate is not None else ""
     meta = (
-        f"{card.difficulty} &middot; about {card.minutes} min &middot; "
-        f"{escape(', '.join(card.themes))}<br>"
+        f"about {card.minutes} min &middot; {escape(', '.join(card.themes))}<br>"
         f"{'played' if card.played else 'new case'} &middot; {card.plays} game(s){solved}"
     )
+    level = escape(card.difficulty)
     stamp = '<span class="alibi-stamp">RECOMMENDED</span>' if card.recommended else ""
     reasons = ""
     if card.recommended and card.reasons:
         items = "".join(f"<li>{escape(reason)}</li>" for reason in card.reasons)
         reasons = f'<ul class="reasons">{items}</ul>'
     return (
-        f'<div class="alibi-folder">{stamp}<div class="title">{escape(card.title)}</div>'
-        f'<div class="meta">{meta}</div>{reasons}</div>'
+        f'<div class="alibi-folder">{scene_banner(card.scenario_id, card.themes)}{stamp}'
+        f'<div class="body"><span class="alibi-level {level.lower()}">{level}</span>'
+        f'<div class="title">{escape(card.title)}</div>'
+        f'<div class="meta">{meta}</div>{reasons}</div></div>'
     )
 
 
@@ -124,10 +127,15 @@ def chip_style(key: str, image_uri: str, border: str) -> str:
     )
 
 
-def suspect_badge(name: str, role: str, picture: str, extra: str = "") -> str:
-    """Portrait, name and role above the conversation; `extra` is trusted markup (a gauge)."""
+def suspect_badge(name: str, role: str, picture: str, extra: str = "", mood: str = "") -> str:
+    """Portrait, name and role above the conversation.
+
+    `extra` is trusted markup (a gauge); `mood` (calm, irritated, angry, silent) colours the
+    light around the portrait.
+    """
+    kind = f" mood-{mood}" if mood else ""
     return (
-        f'<div class="alibi-badge">{picture}'
+        f'<div class="alibi-badge{kind}">{picture}'
         f'<div><div class="name">{escape(name)}</div>'
         f'<div class="role">{escape(role)}</div>{extra}</div></div>'
     )
@@ -328,3 +336,24 @@ def verdict_stamp(outcome: Outcome) -> str:
 def typed(text: str) -> str:
     """A briefing fact."""
     return f'<p class="alibi-fact">{escape(text)}</p>'
+
+
+def case_report(fields: Sequence[tuple[str, str]], facts: Sequence[str]) -> str:
+    """The briefing as a typed police report stamped confidential."""
+    rows = "".join(
+        f'<div class="field"><span class="label">{escape(label)}</span>{escape(value)}</div>'
+        for label, value in fields
+    )
+    body = "".join(f"<p>{escape(fact)}</p>" for fact in facts)
+    return (
+        '<div class="alibi-report"><span class="alibi-stamp">CONFIDENTIAL</span>'
+        f'<div class="fields">{rows}</div><div class="facts">{body}</div></div>'
+    )
+
+
+def mugshot(name: str, role: str, picture: str) -> str:
+    """A suspect's photo pinned to the briefing, like a print from the records office."""
+    return (
+        f'<div class="alibi-mugshot">{picture}<div class="name">{escape(name)}</div>'
+        f'<div class="role">{escape(role)}</div></div>'
+    )

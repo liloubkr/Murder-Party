@@ -411,3 +411,31 @@ def test_latest_reply_is_typed_word_by_word() -> None:
     typed = ui.bubble("I was <home> all evening.", "Anna", "", False, typed=True)
     assert 'class="alibi-reveal"' in typed and "&lt;home&gt;" in typed
     assert "alibi-reveal" not in ui.bubble("I was home.", "Anna", "", False)
+
+
+def test_case_banners_follow_the_setting() -> None:
+    from alibi.ui.scenes import scene_banner
+
+    manor = scene_banner("a", ["family", "manor"])
+    theatre = scene_banner("b", ["theatre"])
+    other = scene_banner("c", ["space"])
+    assert manor != theatre != other
+    assert 'id="sky-a"' in manor and "url(#sky-a)" in manor  # unique ids per card
+    assert "#e2a848" in other  # unknown settings still get a lit scene
+
+
+def test_briefing_report_and_mugshots_escape_text() -> None:
+    from alibi.ui import html as ui
+
+    report = ui.case_report([("Victim", "<Sir> Ed")], ["Found & dead"])
+    assert "CONFIDENTIAL" in report and "&lt;Sir&gt; Ed" in report and "Found &amp; dead" in report
+    shot = ui.mugshot("A <b>", "Maid", "<img>")
+    assert "A &lt;b&gt;" in shot and "<img>" in shot  # the picture is trusted markup
+
+
+def test_suspect_badge_carries_the_mood() -> None:
+    from alibi.ui import html as ui
+
+    angry = ui.suspect_badge("Clara <x>", "Niece", "<img>", mood="angry")
+    assert 'class="alibi-badge mood-angry"' in angry and "Clara &lt;x&gt;" in angry
+    assert 'class="alibi-badge"' in ui.suspect_badge("Clara", "Niece", "<img>")
