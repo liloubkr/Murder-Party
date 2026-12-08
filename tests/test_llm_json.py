@@ -46,3 +46,17 @@ def test_claims_are_normalised(claims: str, expected: list[str]) -> None:
 )
 def test_unusable_output_returns_none(raw: str) -> None:
     assert parse_suspect_reply(raw) is None
+
+
+@pytest.mark.parametrize(
+    ("story", "expected"),
+    [("true", True), ('"yes"', True), ("false", False), ('"maybe"', False), ("null", False)],
+)
+def test_story_flag_is_lenient(story: str, expected: bool) -> None:
+    reply = parse_suspect_reply(f'{{"reply": "Hm.", "claims": [], "story": {story}}}')
+    assert reply is not None and reply.story is expected
+
+
+def test_missing_story_flag_means_no_lie() -> None:
+    reply = parse_suspect_reply('{"reply": "Hm."}')
+    assert reply is not None and reply.story is False

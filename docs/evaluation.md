@@ -277,6 +277,50 @@ missed, and this time it points at the game's language understanding, not at the
 Fewer clues were found than in the first run (58 % against 65 %) because questions moved
 from alibis to motives, where routing is weaker.
 
+### Third run: after the routing fixes
+
+The second run's findings led to three changes: training phrasings for motive and
+relationship questions ([intent](intent.md), #130), one routing pass per question of a
+compound message (#131), and motive clues that also answer questions about the victim
+(#132). Same agent, same setup (run of 2026-12-08, 116 detective calls and 76 suspect
+calls).
+
+| | First run | Second run | Third run |
+|---|---|---|---|
+| **Solved** | 0/8 | 0/8 | **1/8** |
+| Culprit found | 2/8 | **7/8** | 6/8 |
+| **Clues discovered** | 65 % | 58 % | **75 %** |
+| Games holding every clue the confession needs | | 0/8 | **3/8** |
+| Replies from canonical answers | | 21 % | **32 %** |
+| Lies broken by evidence | 0.9 per game | **1.5 per game** | 1.25 per game |
+| Questions per game | | 15.8 | 12.8 |
+| Unusable actions, fallback replies | 0 %, 2.6 % | 0.7 %, 2.4 % | 0 %, 2.0 % |
+
+More questions now reach a canonical answer, so more clues are found with fewer questions
+and fewer LLM calls (76 suspect calls against 112). The compound-question split shows in
+the transcripts: "Miss Moreau, what is your relationship with Viktor Lang, and what were you
+doing at 01:10?" now gives the letter opener through its second question, and "how well
+did you know Viktor Lang, and did you notice anything unusual?" gives Henrik's certificate.
+Marcus's bank slips were found in Curtain Call for the first time, through the second
+question of "did anyone else have a reason to want Lionel dead, or did you notice anything
+unusual?".
+Gull Rock was solved for the first time.
+
+Reading the seven unsolved games:
+
+- **The agent's reasoning, not the game, in three games.** Two games held every required
+  clue: in Blackwood the agent accused Hugo instead of Clara, and on the Night Train it
+  accused Margot without citing the kiosk clue it held. The other Blackwood game accused
+  Hugo as well.
+- **Questions chained with commas are not split.** "How did you get on with Professor Penn,
+  did anyone want him dead, and did you notice anything unusual?" splits into two parts
+  only; the first one, still two questions, scores `motive` 0.49, just under the threshold,
+  so Noor never gives the letter.
+- **Some clues stay behind an unlock.** In Curtain Call Ivy gives the cartridge tin only
+  for a question about an object once the props log is found, or about other people once
+  the blank is found; one game held the props log but asked Ivy only about the interval
+  and about Lionel.
+
 The fixture smoke run (2026-12-02, 3 games of 12 questions) solved 1 of 3; it checked that
 the loop works end to end.
 
