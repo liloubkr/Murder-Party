@@ -8,7 +8,11 @@ from alibi.nlu.text import split_questions
     [
         (
             "Marcus, where were you at 21:15, and how did you get on with Lionel?",
-            ["Marcus, where were you at 21:15", "how did you get on with Lionel?"],
+            ["where were you at 21:15", "how did you get on with Lionel?"],
+        ),
+        (
+            "How did you get on with him, did anyone want him dead, and who was there?",
+            ["How did you get on with him", "did anyone want him dead", "who was there?"],
         ),
         ("Where were you? Who did you see?", ["Where were you", "Who did you see?"]),
         (
@@ -28,6 +32,8 @@ def test_compound_messages_are_split(message: str, parts: list[str]) -> None:
         "Did you and Anna dine together?",
         "Tea and biscuits and what else?",
         "Where were you? And why?",
+        "Clara, did you go to the study?",
+        "Tell me, did you see him?",
     ],
 )
 def test_single_questions_stay_whole(message: str) -> None:

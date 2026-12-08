@@ -1,4 +1,4 @@
-"""Parsing and repair of the suspect's JSON output `{"reply": str, "claims": [str]}`."""
+"""Parsing and repair of the suspect's JSON output `{"reply", "claims", "story"}`."""
 
 import json
 import re
@@ -11,10 +11,11 @@ _OBJECT = re.compile(r"\{.*\}", re.DOTALL)
 
 
 class SuspectReply(BaseModel):
-    """What a suspect says, and the factual claims contained in it."""
+    """What a suspect says, the factual claims in it, and whether it tells the suspect's lie."""
 
     reply: str = Field(min_length=1)
     claims: list[str] = Field(default_factory=list)
+    story: bool = False
 
     @field_validator("reply")
     @classmethod
@@ -33,6 +34,14 @@ class SuspectReply(BaseModel):
         if isinstance(value, str):
             value = [value]
         return [str(claim).strip() for claim in value if str(claim).strip()]
+
+    @field_validator("story", mode="before")
+    @classmethod
+    def _normalise_story(cls, value: Any) -> bool:
+        # Only a cosmetic flag: anything unclear counts as False rather than losing the reply.
+        if isinstance(value, bool):
+            return value
+        return str(value).strip().lower() in {"true", "yes", "1"}
 
 
 def parse_suspect_reply(raw: str) -> SuspectReply | None:

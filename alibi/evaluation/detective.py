@@ -8,9 +8,11 @@ decision is one LLM call returning a JSON action:
 - `{"action": "accuse", "suspect": id, "evidence": [clue_id, ...]}`
 
 The game is capped at `max_questions` questions; the agent is then asked for a final
-accusation. An accusation before every suspect got `min_questions_per_suspect` questions
-is refused. An unusable action is replaced by a neutral question so that one bad output
-does not end the game.
+accusation. Before an accusation is final, the agent reviews its notebook in one more call
+(means, opportunity and motive of each suspect, every supporting clue), as a player
+rereads their notes; it may change the suspect or the evidence. An accusation before every
+suspect got `min_questions_per_suspect` questions is refused. An unusable action is
+replaced by a neutral question so that one bad output does not end the game.
 """
 
 from collections import Counter
@@ -64,6 +66,17 @@ Answer with one JSON object only, no prose:
 {"action": "accuse", "suspect": "<suspect id>", "evidence": ["<clue id>", ...]}"""
 
 FINAL_INSTRUCTION = "No questions left. You must accuse now: answer with an accuse action."
+REVIEW_INSTRUCTION = """You are about to accuse {suspect} citing {evidence}. Review your case
+first, using only your notebook, notes and interrogation:
+1. For each suspect, one line: the means, the opportunity and the motive your clues and
+   notes give them, and which of their lies your evidence broke.
+2. Accuse the suspect your clues point to; you may change your mind.
+3. Cite every clue in your notebook that supports that accusation (means, opportunity,
+   motive, or a lie it broke). Leaving out a supporting clue loses the game.
+
+Answer with one JSON object only:
+{{"review": "<your lines>", "action": "accuse", "suspect": "<suspect id>",
+  "evidence": ["<clue id>", ...]}}"""
 TOO_EARLY_INSTRUCTION = (
     "You cannot accuse yet: question every suspect at least {n} times first. "
     "Still to question: {pending}. Answer with an ask action."
@@ -211,6 +224,7 @@ class DetectiveAgent:
             valid = action is not None
             if action is not None and action.action == "accuse":
                 if not pending:
+                    action = self._review(briefing, session.notebook(), turns, action)
                     return turns, _accusation(action), invalid
                 self.early_accusations += 1
                 refused_in_a_row += 1
@@ -228,6 +242,7 @@ class DetectiveAgent:
         action = self._decide(briefing, session.notebook(), turns, FINAL_INSTRUCTION)
         if action is None or action.action != "accuse":
             return turns, None, invalid + 1
+        action = self._review(briefing, session.notebook(), turns, action)
         return turns, _accusation(action), invalid
 
     def _pending(self, suspects: list[str], turns: list[DetectiveTurn]) -> list[str]:
@@ -235,15 +250,33 @@ class DetectiveAgent:
         asked = Counter(t.suspect_id for t in turns)
         return [s for s in suspects if asked[s] < self._min_per_suspect]
 
+    def _review(
+        self,
+        briefing: CaseBriefing,
+        notebook: Notebook,
+        turns: list[DetectiveTurn],
+        action: DetectiveAction,
+    ) -> DetectiveAction:
+        """Let the model check its accusation against the notebook; keep it if that fails."""
+        note = REVIEW_INSTRUCTION.format(
+            suspect=action.suspect, evidence=", ".join(action.evidence) or "no clue"
+        )
+        reviewed = self._decide(briefing, notebook, turns, note, left=0)
+        if reviewed is None or reviewed.action != "accuse":
+            return action
+        return reviewed
+
     def _decide(
         self,
         briefing: CaseBriefing,
         notebook: Notebook,
         turns: list[DetectiveTurn],
         note: str,
+        left: int | None = None,
     ) -> DetectiveAction | None:
         """Ask the model for the next action; None if the call fails or the output is unusable."""
-        context = _context(briefing, notebook, turns, self._max_questions - len(turns))
+        left = self._max_questions - len(turns) if left is None else left
+        context = _context(briefing, notebook, turns, left)
         if note:
             context += f"\n\n{note}"
         messages = [

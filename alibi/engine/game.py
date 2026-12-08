@@ -111,6 +111,7 @@ class _Draft:
     canonical: CanonicalAnswer | None = None
     broken_lies: list[Lie] = field(default_factory=list)
     remember: bool = True
+    story: bool = False  # the agent says this reply tells its lie
 
 
 class GameEngine:
@@ -420,7 +421,9 @@ class GameEngine:
                 else ("unparseable", UNPARSEABLE_CORRECTION)
             )
             if rejection is None:
-                return _Draft(result.reply.reply, result.reply.claims, "llm")
+                return _Draft(
+                    result.reply.reply, result.reply.claims, "llm", story=result.reply.story
+                )
             reason, correction = rejection
             self.stats[f"rejected_{reason}"] += 1
             logger.warning(
@@ -481,8 +484,10 @@ class GameEngine:
         """A stage direction when this reply tells one of the suspect's active lies.
 
         The engine knows when a suspect lies: the canonical answer is marked as a lie, or
-        the reply repeats most of an active lie's content words. Tells rotate so that the
-        same gesture does not come back every time.
+        the reply repeats most of an active lie's content words. A reworded lie shares too
+        few words, so the agent also flags replies that tell its story; the flag counts only
+        while a lie is active. Tells rotate so that the same gesture does not come back
+        every time.
         """
         if not suspect.tells or draft.source not in ("llm", "canonical"):
             return None
@@ -492,6 +497,7 @@ class GameEngine:
         lying = (
             draft.canonical is not None and draft.canonical.lie in {lie.about for lie in active}
         ) or any(overlap_leak(lie.claim, said, TELL_OVERLAP, min_words=1) for lie in active)
+        lying = lying or (draft.story and bool(active))
         if not lying:
             return None
         count = self._tells[suspect.id]
