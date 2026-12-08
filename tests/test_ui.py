@@ -431,3 +431,11 @@ def test_briefing_report_and_mugshots_escape_text() -> None:
     assert "CONFIDENTIAL" in report and "&lt;Sir&gt; Ed" in report and "Found &amp; dead" in report
     shot = ui.mugshot("A <b>", "Maid", "<img>")
     assert "A &lt;b&gt;" in shot and "<img>" in shot  # the picture is trusted markup
+
+
+def test_suspect_badge_carries_the_mood() -> None:
+    from alibi.ui import html as ui
+
+    angry = ui.suspect_badge("Clara <x>", "Niece", "<img>", mood="angry")
+    assert 'class="alibi-badge mood-angry"' in angry and "Clara &lt;x&gt;" in angry
+    assert 'class="alibi-badge"' in ui.suspect_badge("Clara", "Niece", "<img>")
