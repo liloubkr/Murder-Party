@@ -484,3 +484,29 @@ def test_scenario_looks_reject_unknown_values() -> None:
 
     with pytest.raises(ValidationError):
         Look(hair="mohawk")
+
+
+def test_clue_reveal_plays_the_art_of_each_kind() -> None:
+    from typing import get_args
+
+    from alibi.scenarios.schema import ClueKind
+    from alibi.ui import html as ui
+    from alibi.ui.evidence import ART, clue_art
+
+    assert set(ART) == set(get_args(ClueKind))  # every kind has its animation
+    arts = {kind: clue_art(kind) for kind in ART}
+    assert len(set(arts.values())) == len(ART)
+    assert all(art.startswith("<svg") and "<animate" in art for art in arts.values())
+    overlay = ui.clue_reveal([("Key <ring>", "Found & kept", "lock")])
+    assert 'class="alibi-reveal-overlay"' in overlay and "kind-lock" in overlay
+    assert "Key &lt;ring&gt;" in overlay and "Found &amp; kept" in overlay
+
+
+def test_clue_kind_defaults_to_object() -> None:
+    from pydantic import ValidationError
+
+    from alibi.scenarios.schema import Clue
+
+    assert Clue(id="clue_x", name="X", description="d").kind == "object"
+    with pytest.raises(ValidationError):
+        Clue(id="clue_x", name="X", description="d", kind="spaceship")

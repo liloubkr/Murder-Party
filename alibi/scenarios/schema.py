@@ -123,10 +123,17 @@ class Suspect(_Strict):
         return self
 
 
+ClueKind = Literal[
+    "body", "weapon", "poison", "document", "money", "photo", "lock", "trace", "object"
+]
+"""Kind of clue; picks the animation played when the clue is found."""
+
+
 class Clue(_Strict):
     """A piece of evidence the player can collect and cite."""
 
     id: Identifier = Field(pattern=ID_PATTERN)
+    kind: ClueKind = "object"
     name: str
     description: str
     initial: bool = False

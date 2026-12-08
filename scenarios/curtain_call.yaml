@@ -179,14 +179,14 @@ suspects:
         text: "Every Monday Lionel came back from somewhere with an envelope; he called it his pension. Mr Bell will tell you he put it in the bank. I always thought someone was paying for his silence."
         reveals: [clue_bank_slips]
 clues:
-  - {id: clue_body, name: "Lionel Ashby's body", description: "Shot in the chest at 21:50 on stage, in front of the audience.", initial: true}
-  - {id: clue_pistol, name: "Prop pistol", description: "The prop pistol fired a live round; it should have held a blank loaded at 19:00.", initial: true}
-  - {id: clue_prop_log, name: "Props log", description: "Rosalind Vane signed the pistol out at 21:20 and back in at 21:25, while the prop mistress was on her tea break."}
-  - {id: clue_blank, name: "Unfired blank", description: "An unfired blank cartridge found in the bin by the prop room after the shooting."}
-  - {id: clue_cartridge_tin, name: "Cartridge tin", description: "A tin of old cartridges in Rosalind Vane's costume trunk; one is missing."}
-  - {id: clue_bank_slips, name: "Bank slips", description: "Lionel deposited the same sum in cash every Monday."}
-  - {id: clue_old_photo, name: "Old newspaper photo", description: "Rose Varga, convicted of fraud fifteen years ago; she looks like Rosalind Vane."}
-  - {id: clue_stage_door, name: "Stage-door book", description: "Daniel Frost signed out at 21:15 and back in at 21:28; nobody else left during the interval."}
+  - {id: clue_body, kind: body, name: "Lionel Ashby's body", description: "Shot in the chest at 21:50 on stage, in front of the audience.", initial: true}
+  - {id: clue_pistol, kind: weapon, name: "Prop pistol", description: "The prop pistol fired a live round; it should have held a blank loaded at 19:00.", initial: true}
+  - {id: clue_prop_log, kind: document, name: "Props log", description: "Rosalind Vane signed the pistol out at 21:20 and back in at 21:25, while the prop mistress was on her tea break."}
+  - {id: clue_blank, kind: weapon, name: "Unfired blank", description: "An unfired blank cartridge found in the bin by the prop room after the shooting."}
+  - {id: clue_cartridge_tin, kind: weapon, name: "Cartridge tin", description: "A tin of old cartridges in Rosalind Vane's costume trunk; one is missing."}
+  - {id: clue_bank_slips, kind: money, name: "Bank slips", description: "Lionel deposited the same sum in cash every Monday."}
+  - {id: clue_old_photo, kind: photo, name: "Old newspaper photo", description: "Rose Varga, convicted of fraud fifteen years ago; she looks like Rosalind Vane."}
+  - {id: clue_stage_door, kind: document, name: "Stage-door book", description: "Daniel Frost signed out at 21:15 and back in at 21:28; nobody else left during the interval."}
 confession:
   culprit_requires: [clue_prop_log, clue_cartridge_tin, clue_bank_slips]
   confession_text: "Every Monday for a year I paid him to keep Rose Varga buried. During the interval I took the blank out and put one of my father's cartridges in its place. Then I walked on stage and did what I do every night. Only this time, I meant it."
