@@ -507,7 +507,7 @@ def accuse() -> None:
     columns = st.columns(3)
     for index, clue_id in enumerate(game.notebook().clue_ids):
         clue = scenario.clue(clue_id)
-        with columns[index % 3]:
+        with columns[index % 3], st.container(key=f"exhibit-{clue_id}"):
             _html(ui.exhibit(clue.name, clue.description))
             if st.checkbox("Cite this", key=f"cite-{clue_id}"):
                 evidence.append(clue_id)
@@ -546,7 +546,6 @@ def debrief() -> None:
         culprit = scenario.suspect(verdict.culprit_id)
         _html(ui.confession(culprit.name, verdict.confession, _portrait(scenario, culprit.id)))
     _html(ui.truth(verdict.truth_summary))
-    _case_file(scenario, game.notebook())
     summary = game_summary(
         game.notebook(), scenario, {s.id: len(game.transcript(s.id)) for s in scenario.suspects}
     )
@@ -562,6 +561,7 @@ def debrief() -> None:
     rank = detective_rank(rating)
     promoted = rank.title != detective_rank(rating - change).title
     _html(ui.rank_badge(player.name, rank, rating, promoted=promoted))
+    _case_file(scenario, game.notebook())
     st.subheader("Leaderboard")
     _html(ui.leaderboard(_db().leaderboard(scenario.id), highlight=player.name))
     _rating_form()
@@ -608,10 +608,11 @@ def _next_case() -> None:
     if best.played:
         st.write("You have played every case in the library.")
     else:
-        st.markdown(f"**{_scenario(best.scenario_id).title}**")
-        st.markdown("\n".join(f"- {reason}" for reason in best.reasons))
-        if st.button("Play it", type="primary"):
-            _start_game(best.scenario_id)
+        with st.container(key="next-case"):
+            st.markdown(f"**{_scenario(best.scenario_id).title}**")
+            st.markdown("\n".join(f"- {reason}" for reason in best.reasons))
+            if st.button("Play it", type="primary"):
+                _start_game(best.scenario_id)
     if st.button("Back to the library"):
         _go("home")
 
