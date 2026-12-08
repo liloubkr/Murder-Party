@@ -127,10 +127,15 @@ def chip_style(key: str, image_uri: str, border: str) -> str:
     )
 
 
-def suspect_badge(name: str, role: str, picture: str, extra: str = "") -> str:
-    """Portrait, name and role above the conversation; `extra` is trusted markup (a gauge)."""
+def suspect_badge(name: str, role: str, picture: str, extra: str = "", mood: str = "") -> str:
+    """Portrait, name and role above the conversation.
+
+    `extra` is trusted markup (a gauge); `mood` (calm, irritated, angry, silent) colours the
+    light around the portrait.
+    """
+    kind = f" mood-{mood}" if mood else ""
     return (
-        f'<div class="alibi-badge">{picture}'
+        f'<div class="alibi-badge{kind}">{picture}'
         f'<div><div class="name">{escape(name)}</div>'
         f'<div class="role">{escape(role)}</div>{extra}</div></div>'
     )
