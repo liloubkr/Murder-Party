@@ -1,10 +1,10 @@
-# Detective-dossier look: cream paper, kraft folders, ink, stamp red.
+# Film-noir look: night blue-black, amber lamp light, stamp red (see app/style.css).
 [theme]
-base = "light"
-primaryColor = "#9b2c1f"
-backgroundColor = "#f4ecd8"
-secondaryBackgroundColor = "#e3cfa3"
-textColor = "#2b2118"
+base = "dark"
+primaryColor = "#d0443a"
+backgroundColor = "#0d1015"
+secondaryBackgroundColor = "#1f2530"
+textColor = "#ebe3d2"
 font = "sans serif"
 
 [client]

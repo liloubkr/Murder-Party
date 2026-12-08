@@ -48,10 +48,10 @@ from alibi.ui.view import (  # noqa: E402
 DEFAULT_REMARK = "Can you explain this?"
 CONFRONT_REMARK = "That is not what I was told. What do you say to this?"
 TEMPER_COLOURS = {
-    "Calm": "#c9ad75",
-    "Irritated": "#c98a2b",
-    "Angry": "#9b2c1f",
-    "Refuses to talk": "#9b2c1f",
+    "Calm": "#56627a",
+    "Irritated": "#e2a848",
+    "Angry": "#d0443a",
+    "Refuses to talk": "#d0443a",
 }
 STYLE_PATH = Path(__file__).with_name("style.css")
 PORTRAITS_DIR = Path(__file__).with_name("portraits")
