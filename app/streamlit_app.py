@@ -207,18 +207,18 @@ def briefing() -> None:
     scenario = _scenario(st.session_state.scenario_id)
     st.title(case.title)
     facts = case.case
-    _html(ui.note("Victim:", facts.victim) + ui.note("Place:", facts.location))
-    _html(ui.note("Time:", facts.time))
-    for fact in case.public_facts:
-        _html(ui.typed(fact))
+    fields = [("Victim", facts.victim), ("Place", facts.location), ("Time", facts.time)]
+    _html(ui.case_report(fields, case.public_facts))
     st.subheader("Suspects")
     columns = st.columns(len(case.suspects))
     for column, suspect in zip(columns, case.suspects, strict=True):
         with column:
-            _html(ui.suspect_badge(suspect.name, suspect.role, _portrait(scenario, suspect.id)))
+            _html(ui.mugshot(suspect.name, suspect.role, _portrait(scenario, suspect.id)))
     st.subheader("Evidence at the start")
-    for clue in case.initial_clues:
-        _html(ui.note(f"{clue.name}:", clue.description))
+    columns = st.columns(len(case.initial_clues) or 1)
+    for column, clue in zip(columns, case.initial_clues, strict=False):
+        with column:
+            _html(ui.exhibit(clue.name, clue.description))
     back, start = st.columns(2)
     if back.button("Back to the library", icon=":material/arrow_back:"):
         _go("home")
