@@ -83,3 +83,6 @@ OUTPUT FORMAT
 Reply with one JSON object and nothing else:
 {"reply": "<what you say>", "claims": ["<each factual statement in your reply>"]}
 "claims" lists, as short standalone sentences in the first person, every factual statement in your reply about times, places, people, objects or events (not opinions or feelings). Use [] if there are none.
+{% if active_lies %}
+Also add "story": true when your reply tells or rewords any part of YOUR STORY, even in other words, and "story": false otherwise.
+{% endif %}
