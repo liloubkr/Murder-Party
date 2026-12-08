@@ -8,7 +8,7 @@ in the `reveals` field of a canonical answer. This keeps "every required clue is
 discoverable" a computable property of the file.
 """
 
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -80,6 +80,21 @@ class CanonicalAnswer(_Strict):
     lie: Identifier | None = None
 
 
+class Look(_Strict):
+    """How the suspect is drawn when the scenario gives no portrait image."""
+
+    skin: Literal["light", "fair", "tan", "brown", "dark"] = "fair"
+    hair: Literal["short", "slick", "curly", "bob", "long", "bun", "bald"] = "short"
+    hair_colour: Literal["black", "brown", "auburn", "blonde", "grey", "white"] = "brown"
+    facial_hair: Literal["none", "moustache", "beard", "stubble"] = "none"
+    glasses: bool = False
+    hat: Literal["none", "cap", "fedora", "beret"] = "none"
+    outfit: Literal[
+        "navy", "burgundy", "green", "grey", "black", "brown", "plum", "teal", "trench"
+    ] = "grey"
+    older: bool = False
+
+
 class Suspect(_Strict):
     """Character sheet: the only scenario content a suspect agent ever sees about itself."""
 
@@ -95,8 +110,9 @@ class Suspect(_Strict):
     secrets: list[Secret] = Field(default_factory=list)
     lies: list[Lie] = Field(default_factory=list)
     canonical_answers: list[CanonicalAnswer] = Field(default_factory=list)
-    # Optional image file in app/portraits/; the UI draws a silhouette when it is missing.
+    # Optional image file in app/portraits/; the UI draws the suspect from `look` without it.
     portrait: str | None = None
+    look: Look | None = None
 
     @model_validator(mode="after")
     def _answers_reference_own_lies(self) -> Self:

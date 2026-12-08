@@ -1,19 +1,20 @@
 """HTML fragments of the detective-dossier style (classes defined in `app/style.css`).
 
 Every piece of text is escaped: scenario and player text never becomes markup. Portraits
-are a scenario-provided image when one exists, else a drawn silhouette whose colour and
-hair are derived from the character's id, so that each suspect keeps the same face.
+are a scenario-provided image when one exists, else a drawn face (`alibi.ui.faces`) whose
+expression follows the suspect's state of mind.
 """
 
 import base64
-import hashlib
 from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 
 from alibi.engine.api import Outcome
+from alibi.scenarios.schema import Look
 from alibi.storage.db import LeaderboardRow
 from alibi.ui.casefile import Event, LieReport, MissedClue
+from alibi.ui.faces import Expression, face_svg
 from alibi.ui.scenes import scene_banner
 from alibi.ui.view import LibraryCard, Rank, SuspectNotes
 
@@ -29,18 +30,6 @@ OUTCOME_SHORT = {
     "insufficient_evidence": "weak evidence",
     "wrong_suspect": "wrong suspect",
 }
-PALETTE = ("#b5838d", "#6d597a", "#457b9d", "#a8763e", "#588157", "#bc6c25", "#7f5539", "#5e548e")
-INK = "#2b2118"
-HAIR = (
-    "",
-    '<path d="M21 24 C21 13 43 13 43 24 C40 18 24 18 21 24 Z" fill="{ink}"/>',
-    '<path d="M20 27 C18 11 46 11 44 27 L45 40 C42 34 42 26 40 21 C34 17 30 17 24 21 '
-    'C22 26 22 34 19 40 Z" fill="{ink}"/>',
-)
-HAT = (
-    '<path d="M14 21 L50 21 L50 23 L14 23 Z" fill="{ink}"/>'
-    '<path d="M22 21 C22 10 42 10 42 21 Z" fill="{ink}"/>'
-)
 IMAGE_TYPES = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -105,32 +94,23 @@ def initials(name: str) -> str:
     return "".join(w[0].upper() for w in (words[:1] + words[-1:] if len(words) > 1 else words))
 
 
-def silhouette_svg(key: str, hat: bool = False) -> str:
-    """Head-and-shoulders drawing; colour and hair are stable for a given `key`."""
-    digest = hashlib.sha256(key.encode("utf-8")).digest()
-    background = PALETTE[digest[0] % len(PALETTE)]
-    top = HAT if hat else HAIR[digest[1] % len(HAIR)]
-    return (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-        f'<circle cx="32" cy="32" r="32" fill="{background}"/>'
-        f'<path d="M12 64 C12 46 22 41 32 41 C42 41 52 46 52 64 Z" fill="{INK}" opacity="0.85"/>'
-        f'<circle cx="32" cy="27" r="11" fill="#f1e3c8"/>'
-        f"{top.format(ink=INK)}</svg>"
-    )
-
-
-def portrait_uri(key: str, image: Path | None = None, hat: bool = False) -> str:
-    """Data URI of the character's picture: `image` if it exists, else the silhouette."""
+def portrait_uri(
+    key: str, image: Path | None = None, look: Look | None = None, expression: Expression = "calm"
+) -> str:
+    """Data URI of the character's picture: `image` if it exists, else the drawn face."""
     if image is not None and image.is_file() and image.suffix.lower() in IMAGE_TYPES:
         data = base64.b64encode(image.read_bytes()).decode("ascii")
         return f"data:{IMAGE_TYPES[image.suffix.lower()]};base64,{data}"
-    svg = base64.b64encode(silhouette_svg(key, hat).encode("utf-8")).decode("ascii")
+    svg = base64.b64encode(face_svg(key, look, expression).encode("utf-8")).decode("ascii")
     return f"data:image/svg+xml;base64,{svg}"
 
 
-def portrait(key: str, image: Path | None = None, hat: bool = False) -> str:
+def portrait(
+    key: str, image: Path | None = None, look: Look | None = None, expression: Expression = "calm"
+) -> str:
     """`<img>` of the character, from `portrait_uri`."""
-    return f'<img class="alibi-portrait" src="{portrait_uri(key, image, hat)}" alt="">'
+    uri = portrait_uri(key, image, look, expression)
+    return f'<img class="alibi-portrait {expression}" src="{uri}" alt="">'
 
 
 def chip_style(key: str, image_uri: str, border: str) -> str:

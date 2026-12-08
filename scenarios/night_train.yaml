@@ -28,6 +28,7 @@ suspects:
   - id: margot
     name: "Margot Weil"
     role: "Lang's assistant"
+    look: {skin: light, hair: bob, hair_colour: black, outfit: black}
     persona: "Composed, elegant and exact; speaks softly and chooses every word, but grows sharp when her work is questioned."
     voice: "Cool and measured; corrects vague words and uses art-trade terms (provenance, attribution)."
     tells:
@@ -57,6 +58,7 @@ suspects:
   - id: josef
     name: "Josef Brandt"
     role: "Sleeping-car conductor"
+    look: {hair_colour: grey, facial_hair: moustache, hat: cap, outfit: navy, older: true}
     persona: "Methodical railwayman with twenty years on the line; proud of his punctuality, nervous about his job."
     voice: "Polite railwayman; counts in minutes and timetables ('at 00:52 exactly') and says 'Herr Inspektor'."
     knows:
@@ -88,6 +90,7 @@ suspects:
   - id: henrik
     name: "Henrik Dahl"
     role: "Art collector"
+    look: {hair: bald, hair_colour: grey, facial_hair: beard, outfit: brown, older: true}
     persona: "Loud, wealthy and wounded in his pride; blusters, then sulks."
     voice: "Loud and pompous; exclamations, his money, his lawyer, and insults for Lang."
     knows:
@@ -115,6 +118,7 @@ suspects:
   - id: ilse
     name: "Ilse Moreau"
     role: "Cabaret singer"
+    look: {skin: light, hair: bob, hair_colour: blonde, hat: beret, outfit: plum}
     persona: "Warm, theatrical and a little frightened; tells everything with dramatic pauses."
     voice: "Theatrical; dramatic pauses written as '...', sighs, and the odd 'mon Dieu'."
     knows:

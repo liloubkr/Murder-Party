@@ -28,6 +28,7 @@ suspects:
   - id: clara
     name: "Clara Blackwood"
     role: "Niece"
+    look: {skin: light, hair: long, hair_colour: auburn, outfit: burgundy}
     persona: "Charming, quick-witted and brittle; laughs when cornered and turns questions back on the inspector."
     voice: "Light and mocking; calls him 'darling Inspector', laughs at her own jokes and answers questions with questions."
     tells:
@@ -57,6 +58,7 @@ suspects:
   - id: agnes
     name: "Agnes Hale"
     role: "Housekeeper"
+    look: {hair: bun, hair_colour: grey, glasses: true, outfit: black, older: true}
     persona: "Thirty years in service; formal, observant and fiercely protective of the household's reputation."
     voice: "Formal service English, never a contraction; always 'sir' or 'Inspector'; gives exact times."
     knows:
@@ -89,6 +91,7 @@ suspects:
   - id: hugo
     name: "Hugo Pratt"
     role: "Private secretary"
+    look: {hair: slick, hair_colour: black, glasses: true, outfit: navy}
     persona: "Precise and anxious; answers with dates and figures and dislikes speculation."
     voice: "Exact and nervous; quotes times to the minute and hedges with 'to the best of my recollection'."
     knows:
@@ -119,6 +122,7 @@ suspects:
   - id: tom
     name: "Tom Reed"
     role: "Gardener"
+    look: {skin: tan, hair_colour: brown, facial_hair: stubble, hat: cap, outfit: green, older: true}
     persona: "Gruff, slow to speak and proud of his greenhouse; distrusts the police."
     voice: "Few words, plain country speech that drops pronouns ('Locked up at half ten. Went home.'); talks about plants."
     tells:
