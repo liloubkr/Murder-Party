@@ -76,12 +76,32 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--text); }
   position: relative;
   background: var(--surface-2);
   border: 1px solid var(--line);
-  border-radius: 0 6px 6px 6px;
-  padding: 1.1rem 1rem 0.8rem;
+  border-radius: 0 6px 0 0;
+  border-bottom: none;
   margin-top: 1.1rem;
-  box-shadow: 2px 3px 0 var(--shadow);
-  min-height: 11rem;
+  box-shadow: 0 8px 24px var(--shadow);
+  min-height: 15.5rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
+.alibi-folder:hover { transform: translateY(-3px); box-shadow: 0 14px 30px var(--shadow); }
+.alibi-folder .alibi-scene { display: block; width: 100%; height: 6.5rem; border-radius: 0 5px 0 0; }
+.alibi-folder .body { padding: 0.7rem 1rem 0.8rem; }
+/* Difficulty as a coloured tag */
+.alibi-level {
+  display: inline-block; font-family: var(--type); font-size: 0.72rem; letter-spacing: 0.1em;
+  text-transform: uppercase; padding: 0.05rem 0.5rem; border-radius: 3px; border: 1px solid;
+}
+.alibi-level.easy { color: #8fbf6a; border-color: #4d6b3a; }
+.alibi-level.medium { color: var(--amber); border-color: #7a5c27; }
+.alibi-level.hard { color: var(--stamp); border-color: #7a2a24; }
+/* "Investigate" closes the folder like its bottom edge */
+[class*="st-key-play-"], [class*="st-key-play-"] > div { width: 100% !important; }
+[class*="st-key-play-"] button {
+  width: 100%; margin-top: -1rem; border-radius: 0 0 6px 6px; border: 1px solid var(--line);
+  border-top: 1px dashed var(--line); background: var(--surface-2); color: var(--amber);
+  font-family: var(--type); letter-spacing: 0.12em; text-transform: uppercase;
+}
+[class*="st-key-play-"] button:hover { background: var(--amber); color: var(--bg); border-color: var(--amber); }
 .alibi-folder::before {
   content: "CASE FILE";
   position: absolute;
@@ -114,7 +134,7 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--text); }
   letter-spacing: 0.12em;
   opacity: 0.9;
 }
-.alibi-folder .alibi-stamp { position: absolute; top: 0.6rem; right: 0.8rem; }
+.alibi-folder .alibi-stamp { position: absolute; top: 0.6rem; right: 0.8rem; background: rgba(13, 16, 21, 0.75); }
 .alibi-stamp.big { font-size: 2rem; padding: 0.2rem 1rem; border-width: 4px; margin: 0.6rem 0 1rem; }
 .alibi-stamp.cold { color: var(--text-soft); border-color: var(--text-soft); }
 
@@ -341,3 +361,30 @@ div[role="dialog"] {
 
 /* Sidebar: the desk drawer, a shade darker than the room */
 section[data-testid="stSidebar"] { background: #0a0c10; border-right: 1px solid var(--line); }
+
+/* Briefing: a typed police report stamped confidential */
+.alibi-report {
+  position: relative; margin: 0.4rem 0 1.4rem; padding: 1.2rem 1.4rem;
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--amber);
+  border-radius: 4px; box-shadow: 0 8px 24px var(--shadow); font-family: var(--voice);
+}
+.alibi-report .alibi-stamp { position: absolute; top: 1rem; right: 1.2rem; font-size: 1rem; }
+.alibi-report .fields { display: flex; flex-wrap: wrap; gap: 0.4rem 2.2rem; margin-bottom: 0.8rem; }
+.alibi-report .field { font-size: 1.02rem; }
+.alibi-report .label {
+  display: block; font-family: var(--type); font-size: 0.7rem; letter-spacing: 0.15em;
+  text-transform: uppercase; color: var(--amber);
+}
+.alibi-report .facts { border-top: 1px dashed var(--line); padding-top: 0.6rem; }
+.alibi-report .facts p { margin: 0.35rem 0; line-height: 1.55; font-family: var(--voice); }
+
+/* Briefing: suspects as record-office prints */
+.alibi-mugshot {
+  text-align: center; padding: 0.8rem 0.6rem 0.7rem; background: #e9e1d0; border-radius: 3px;
+  box-shadow: 0 10px 22px var(--shadow); transform: rotate(-1.5deg); transition: transform 0.2s;
+}
+[data-testid="stColumn"]:nth-child(even) .alibi-mugshot { transform: rotate(1.5deg); }
+.alibi-mugshot:hover { transform: rotate(0) scale(1.04); }
+.alibi-mugshot .alibi-portrait { width: 6rem; height: 6rem; border-radius: 4px; border: none; }
+.alibi-mugshot .name { font-family: var(--title); font-weight: 600; font-size: 1.1rem; color: var(--paper-ink); margin-top: 0.4rem; }
+.alibi-mugshot .role { font-family: var(--voice); font-size: 0.85rem; color: #6b5d4c; }
