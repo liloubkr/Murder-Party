@@ -28,6 +28,7 @@ suspects:
   - id: margot
     name: "Margot Weil"
     role: "Lang's assistant"
+    look: {skin: light, hair: bob, hair_colour: black, outfit: black}
     persona: "Composed, elegant and exact; speaks softly and chooses every word, but grows sharp when her work is questioned."
     voice: "Cool and measured; corrects vague words and uses art-trade terms (provenance, attribution)."
     tells:
@@ -57,6 +58,7 @@ suspects:
   - id: josef
     name: "Josef Brandt"
     role: "Sleeping-car conductor"
+    look: {hair_colour: grey, facial_hair: moustache, hat: cap, outfit: navy, older: true}
     persona: "Methodical railwayman with twenty years on the line; proud of his punctuality, nervous about his job."
     voice: "Polite railwayman; counts in minutes and timetables ('at 00:52 exactly') and says 'Herr Inspektor'."
     knows:
@@ -88,6 +90,7 @@ suspects:
   - id: henrik
     name: "Henrik Dahl"
     role: "Art collector"
+    look: {hair: bald, hair_colour: grey, facial_hair: beard, outfit: brown, older: true}
     persona: "Loud, wealthy and wounded in his pride; blusters, then sulks."
     voice: "Loud and pompous; exclamations, his money, his lawyer, and insults for Lang."
     knows:
@@ -115,6 +118,7 @@ suspects:
   - id: ilse
     name: "Ilse Moreau"
     role: "Cabaret singer"
+    look: {skin: light, hair: bob, hair_colour: blonde, hat: beret, outfit: plum}
     persona: "Warm, theatrical and a little frightened; tells everything with dramatic pauses."
     voice: "Theatrical; dramatic pauses written as '...', sighs, and the odd 'mon Dieu'."
     knows:
@@ -140,12 +144,12 @@ suspects:
         text: "At ten past one, in the washroom, I found a towel stuffed behind the mirror, stained dark. Something hard was wrapped inside. I fetched the conductor at once."
         reveals: [clue_letter_opener]
 clues:
-  - {id: clue_body, name: "Viktor Lang's body", description: "Stabbed once in the chest, found in compartment 7 at 01:30.", initial: true}
-  - {id: clue_desk_set, name: "Travel desk set", description: "Lang's leather desk set: the pen and inkwell are there, the letter opener is missing.", initial: true}
-  - {id: clue_kiosk, name: "Shuttered kiosk", description: "The Linz platform kiosk closes at midnight and was shuttered during the stop."}
-  - {id: clue_letter_opener, name: "Bloodied letter opener", description: "Wrapped in a towel behind the mirror of the car 3 washroom, next to Margot Weil's compartment."}
-  - {id: clue_certificate, name: "Forged certificate", description: "Authenticity certificate for a forged Klimt sketch, signed by Margot Weil."}
-  - {id: clue_telegram, name: "Unsent telegram", description: "Lang's telegram to the Vienna police: 'Arriving 07:10. Will hand over the forger. V.L.'"}
+  - {id: clue_body, kind: body, name: "Viktor Lang's body", description: "Stabbed once in the chest, found in compartment 7 at 01:30.", initial: true}
+  - {id: clue_desk_set, kind: object, name: "Travel desk set", description: "Lang's leather desk set: the pen and inkwell are there, the letter opener is missing.", initial: true}
+  - {id: clue_kiosk, kind: lock, name: "Shuttered kiosk", description: "The Linz platform kiosk closes at midnight and was shuttered during the stop."}
+  - {id: clue_letter_opener, kind: weapon, name: "Bloodied letter opener", description: "Wrapped in a towel behind the mirror of the car 3 washroom, next to Margot Weil's compartment."}
+  - {id: clue_certificate, kind: document, name: "Forged certificate", description: "Authenticity certificate for a forged Klimt sketch, signed by Margot Weil."}
+  - {id: clue_telegram, kind: document, name: "Unsent telegram", description: "Lang's telegram to the Vienna police: 'Arriving 07:10. Will hand over the forger. V.L.'"}
 confession:
   culprit_requires: [clue_kiosk, clue_letter_opener, clue_certificate]
   confession_text: "He would have sent me to prison for his forgeries. I took the letter opener from his own desk while the train stood at Linz. I did not plan it. I only knew I could not let him reach Vienna."

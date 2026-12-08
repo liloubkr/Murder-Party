@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import streamlit as st  # noqa: E402
 
 from alibi.config import Settings, get_settings  # noqa: E402
-from alibi.engine.api import Accusation  # noqa: E402
+from alibi.engine.api import Accusation, ClueCard  # noqa: E402
 from alibi.engine.factory import create_game, load_intent_classifier  # noqa: E402
 from alibi.engine.game import GameEngine  # noqa: E402
 from alibi.engine.state import Notebook  # noqa: E402
@@ -25,11 +25,12 @@ from alibi.nlu.base import ContradictionDetector, IntentClassifier  # noqa: E402
 from alibi.recsys.elo import PLAYER_START  # noqa: E402
 from alibi.recsys.service import recommend_for, record_result  # noqa: E402
 from alibi.scenarios.loader import load_library  # noqa: E402
-from alibi.scenarios.schema import Scenario  # noqa: E402
+from alibi.scenarios.schema import Look, Scenario  # noqa: E402
 from alibi.storage.db import Database, Player, Rating  # noqa: E402
 from alibi.ui import html as ui  # noqa: E402
 from alibi.ui.board import Pin, board_links, board_svg  # noqa: E402
 from alibi.ui.casefile import case_file  # noqa: E402
+from alibi.ui.faces import Expression  # noqa: E402
 from alibi.ui.hints import next_hint  # noqa: E402
 from alibi.ui.view import (  # noqa: E402
     DIFFICULTIES,
@@ -38,6 +39,7 @@ from alibi.ui.view import (  # noqa: E402
     chip_label,
     detective_rank,
     difficulty_label,
+    face_expression,
     filter_cards,
     game_score,
     game_summary,
@@ -61,6 +63,7 @@ TEMPER_COLOURS = {
 }
 STYLE_PATH = Path(__file__).with_name("style.css")
 PORTRAITS_DIR = Path(__file__).with_name("portraits")
+INSPECTOR_LOOK = Look(hat="fedora", outfit="trench")
 
 
 def _portrait_file(scenario: Scenario, suspect_id: str) -> Path | None:
@@ -68,12 +71,18 @@ def _portrait_file(scenario: Scenario, suspect_id: str) -> Path | None:
     return PORTRAITS_DIR / suspect.portrait if suspect.portrait else None
 
 
-def _portrait(scenario: Scenario, suspect_id: str) -> str:
-    return ui.portrait(suspect_id, _portrait_file(scenario, suspect_id))
+def _portrait(scenario: Scenario, suspect_id: str, expression: Expression = "calm") -> str:
+    look = scenario.suspect(suspect_id).look
+    return ui.portrait(suspect_id, _portrait_file(scenario, suspect_id), look, expression)
+
+
+def _portrait_uri(scenario: Scenario, suspect_id: str, expression: Expression = "calm") -> str:
+    look = scenario.suspect(suspect_id).look
+    return ui.portrait_uri(suspect_id, _portrait_file(scenario, suspect_id), look, expression)
 
 
 def _inspector_portrait() -> str:
-    return ui.portrait("inspector", hat=True)
+    return ui.portrait("inspector", look=INSPECTOR_LOOK)
 
 
 def _html(fragment: str) -> None:
@@ -165,6 +174,7 @@ def _start_game(scenario_id: str) -> None:
         hints=[],
         rated=False,
         toasts=[],
+        revealed=[],
     )
     _go("briefing")
 
@@ -241,7 +251,8 @@ def briefing() -> None:
     for column, clue in zip(columns, case.initial_clues, strict=False):
         with column:
             _html(ui.exhibit(clue.name, clue.description))
-    back, start = st.columns(2)
+    with st.container(key="briefing-actions"):
+        back, start = st.columns(2)
     if back.button("Back to the library", icon=":material/arrow_back:"):
         _go("home")
     if start.button("Start the interrogation", type="primary"):
@@ -256,8 +267,11 @@ def _suspect_picker(scenario: Scenario) -> str:
     styles = []
     with st.container(key="suspect-picker", horizontal=True):
         for suspect in scenario.suspects:
-            image = ui.portrait_uri(suspect.id, _portrait_file(scenario, suspect.id))
-            mood = TEMPER_COLOURS[game.temper(suspect.id).label]
+            temper = game.temper(suspect.id)
+            image = _portrait_uri(
+                scenario, suspect.id, face_expression(temper.label, temper.silent)
+            )
+            mood = TEMPER_COLOURS[temper.label]
             styles.append(ui.chip_style(f"talk-{suspect.id}", image, mood))
             chosen = suspect.id == selected
             label = chip_label(suspect.name, st.session_state.marks.get(suspect.id))
@@ -299,7 +313,7 @@ def _notebook_dialog(scenario: Scenario) -> None:
             Pin(
                 id=s.id,
                 label=s.name,
-                picture=ui.portrait_uri(s.id, _portrait_file(scenario, s.id)),
+                picture=_portrait_uri(scenario, s.id),
             )
             for s in scenario.suspects
         ]
@@ -372,9 +386,8 @@ def play() -> None:
     _sidebar(scenario)
     suspect_id = _suspect_picker(scenario)
     suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
-    face = _portrait(scenario, suspect_id)
     turns = game.transcript(suspect_id)
-    _badge(suspect.name, suspect.role, face, suspect_id)
+    _badge(suspect.name, suspect.role, suspect_id)
     inspector = _inspector_portrait()
     for turn in turns:
         exhibit = turn.shown.name if turn.shown else None
@@ -391,11 +404,13 @@ def play() -> None:
         caught = any(e.kind == "contradiction" for e in turn.new_entries)
         found = [c.name for c in turn.new_clues]
         latest = turn is turns[-1]
+        face = _portrait(scenario, suspect_id, face_expression("", False, caught, bool(turn.tell)))
         _html(
             ui.bubble(
                 turn.reply, suspect.name, face, False, caught, found, tell=turn.tell, typed=latest
             )
         )
+    _reveal_new_clues(scenario, turns[-1].new_clues if turns else [])
     suggestion = _suggestions(scenario, [t.player_message for t in turns])
     with st.container(key="pickers", horizontal=True):
         shown = _evidence_picker(scenario, suspect.name)
@@ -409,10 +424,30 @@ def play() -> None:
         _send(scenario, suspect_id, suggestion or question or "")
 
 
+def _reveal_new_clues(scenario: Scenario, clues: list[ClueCard]) -> None:
+    """Play the clue animation once, on the first display of the reply that found it."""
+    fresh = [c for c in clues if c.id not in st.session_state.revealed]
+    if not fresh:
+        return
+    st.session_state.revealed += [c.id for c in fresh]
+    cards = [(c.name, c.description, scenario.clue(c.id).kind) for c in fresh]
+    _html(ui.clue_reveal(cards))
+
+
 @st.fragment(run_every=2)
-def _badge(name: str, role: str, face: str, suspect_id: str) -> None:
-    """Portrait and temper gauge, refreshed on its own so that the gauge visibly cools."""
-    temper = _game().temper(suspect_id)
+def _badge(name: str, role: str, suspect_id: str) -> None:
+    """Portrait and temper gauge, refreshed on its own so that the gauge visibly cools.
+
+    The face shows the temper, or what the latest reply gave away (a lie, being caught).
+    """
+    game = _game()
+    temper = game.temper(suspect_id)
+    turns = game.transcript(suspect_id)
+    last = turns[-1] if turns else None
+    caught = last is not None and any(e.kind == "contradiction" for e in last.new_entries)
+    lying = last is not None and bool(last.tell)
+    expression = face_expression(temper.label, temper.silent, caught, lying)
+    face = _portrait(_scenario(st.session_state.scenario_id), suspect_id, expression)
     label = f"{temper.label} ({temper.seconds_left} s)" if temper.silent else temper.label
     with st.container(key="suspect-badge"):
         mood = "silent" if temper.silent else temper.label.lower()
@@ -534,7 +569,8 @@ def accuse() -> None:
             if st.checkbox("Cite this", key=f"cite-{clue_id}"):
                 evidence.append(clue_id)
     name = scenario.suspect(accused).name if accused else "..."
-    back, go = st.columns(2)
+    with st.container(key="accuse-actions"):
+        back, go = st.columns(2)
     if back.button("Back to the interrogation"):
         _go("play")
     if not go.button(f"I accuse {name}", key="accuse", type="primary", disabled=not accused):
@@ -566,7 +602,8 @@ def debrief() -> None:
     st.subheader(OUTCOME_HEADLINES[verdict.outcome])
     if verdict.confession:
         culprit = scenario.suspect(verdict.culprit_id)
-        _html(ui.confession(culprit.name, verdict.confession, _portrait(scenario, culprit.id)))
+        face = _portrait(scenario, culprit.id, "caught")
+        _html(ui.confession(culprit.name, verdict.confession, face))
     _html(ui.truth(verdict.truth_summary))
     summary = game_summary(
         game.notebook(), scenario, {s.id: len(game.transcript(s.id)) for s in scenario.suspects}

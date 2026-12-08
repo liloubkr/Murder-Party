@@ -13,6 +13,7 @@ from alibi.engine.state import Notebook, NotebookEntry
 from alibi.recsys.recommender import Recommendation
 from alibi.scenarios.schema import CaseSummary, Scenario
 from alibi.storage.db import ScenarioStats
+from alibi.ui.faces import Expression
 
 DIFFICULTIES = ("Easy", "Medium", "Hard")
 MARKS = ("Suspicious", "Unsure", "Cleared")
@@ -89,6 +90,23 @@ class Rank(BaseModel):
     next_title: str | None
     points_to_next: float | None
     progress: float
+
+
+def face_expression(
+    temper_label: str, silent: bool, caught: bool = False, lying: bool = False
+) -> Expression:
+    """Expression of a suspect's portrait.
+
+    What the latest reply gave away wins over the temper: caught in a lie, then telling one,
+    then refusing to talk, angry, irritated or calm.
+    """
+    if caught:
+        return "caught"
+    if lying:
+        return "lying"
+    if silent:
+        return "silent"
+    return {"Angry": "angry", "Irritated": "irritated"}.get(temper_label, "calm")
 
 
 def detective_rank(rating: float) -> Rank:

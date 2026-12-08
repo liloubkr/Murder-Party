@@ -28,6 +28,7 @@ suspects:
   - id: clara
     name: "Clara Blackwood"
     role: "Niece"
+    look: {skin: light, hair: long, hair_colour: auburn, outfit: burgundy}
     persona: "Charming, quick-witted and brittle; laughs when cornered and turns questions back on the inspector."
     voice: "Light and mocking; calls him 'darling Inspector', laughs at her own jokes and answers questions with questions."
     tells:
@@ -57,6 +58,7 @@ suspects:
   - id: agnes
     name: "Agnes Hale"
     role: "Housekeeper"
+    look: {hair: bun, hair_colour: grey, glasses: true, outfit: black, older: true}
     persona: "Thirty years in service; formal, observant and fiercely protective of the household's reputation."
     voice: "Formal service English, never a contraction; always 'sir' or 'Inspector'; gives exact times."
     knows:
@@ -89,6 +91,7 @@ suspects:
   - id: hugo
     name: "Hugo Pratt"
     role: "Private secretary"
+    look: {hair: slick, hair_colour: black, glasses: true, outfit: navy}
     persona: "Precise and anxious; answers with dates and figures and dislikes speculation."
     voice: "Exact and nervous; quotes times to the minute and hedges with 'to the best of my recollection'."
     knows:
@@ -119,6 +122,7 @@ suspects:
   - id: tom
     name: "Tom Reed"
     role: "Gardener"
+    look: {skin: tan, hair_colour: brown, facial_hair: stubble, hat: cap, outfit: green, older: true}
     persona: "Gruff, slow to speak and proud of his greenhouse; distrusts the police."
     voice: "Few words, plain country speech that drops pronouns ('Locked up at half ten. Went home.'); talks about plants."
     tells:
@@ -148,12 +152,12 @@ suspects:
         text: "Poison? I grow foxgloves in the greenhouse. Tonight six stems were cut clean, and not by me. I can show you the stalks."
         reveals: [clue_foxglove]
 clues:
-  - {id: clue_body, name: "Sir Edmund's body", description: "Slumped at his desk at 23:00, a half-empty brandy glass beside him.", initial: true}
-  - {id: clue_decanter, name: "Brandy decanter", description: "The doctor noticed a bitter smell in the study decanter.", initial: true}
-  - {id: clue_will, name: "Draft will", description: "A new will typed on Tuesday, unsigned: Clara gets nothing and the gardener's bequest is cancelled."}
-  - {id: clue_ious, name: "Notes of hand", description: "Gambling debts signed by Clara Blackwood, kept in Sir Edmund's desk."}
-  - {id: clue_foxglove, name: "Cut foxgloves", description: "Six foxglove stems cut with secateurs in the greenhouse this evening."}
-  - {id: clue_piano, name: "Locked music room", description: "The music room was locked all evening; the only key is on the housekeeper's ring."}
+  - {id: clue_body, kind: body, name: "Sir Edmund's body", description: "Slumped at his desk at 23:00, a half-empty brandy glass beside him.", initial: true}
+  - {id: clue_decanter, kind: poison, name: "Brandy decanter", description: "The doctor noticed a bitter smell in the study decanter.", initial: true}
+  - {id: clue_will, kind: document, name: "Draft will", description: "A new will typed on Tuesday, unsigned: Clara gets nothing and the gardener's bequest is cancelled."}
+  - {id: clue_ious, kind: money, name: "Notes of hand", description: "Gambling debts signed by Clara Blackwood, kept in Sir Edmund's desk."}
+  - {id: clue_foxglove, kind: poison, name: "Cut foxgloves", description: "Six foxglove stems cut with secateurs in the greenhouse this evening."}
+  - {id: clue_piano, kind: lock, name: "Locked music room", description: "The music room was locked all evening; the only key is on the housekeeper's ring."}
 confession:
   culprit_requires: [clue_foxglove, clue_piano]
   confession_text: "Stop. Yes. I cut the foxgloves, I made the tincture and I poured it in his brandy. He was going to throw me out with nothing. I only wanted him to wait."

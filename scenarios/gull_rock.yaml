@@ -30,6 +30,7 @@ suspects:
   - id: celia
     name: "Dr Celia Marsh"
     role: "Research partner"
+    look: {skin: brown, hair: bob, hair_colour: black, glasses: true, outfit: black}
     persona: "Brilliant, cool and cutting; hides behind scientific vocabulary and corrects the inspector's words."
     voice: "Academic and clipped; corrects the inspector's words and uses scientific terms (data, sample, method)."
     tells:
@@ -57,6 +58,7 @@ suspects:
   - id: bram
     name: "Bram Doyle"
     role: "Lighthouse keeper"
+    look: {hair_colour: white, facial_hair: beard, hat: cap, outfit: navy, older: true}
     persona: "Weathered, slow and stubborn; answers in short sentences and trusts the sea more than people."
     voice: "Short sentences and sea words (tide, swell, the lamp); dry and slow."
     knows:
@@ -87,6 +89,7 @@ suspects:
   - id: noor
     name: "Noor Haddad"
     role: "Doctoral student"
+    look: {skin: brown, hair: long, hair_colour: black, outfit: teal}
     persona: "Earnest, quick and shaken; speaks fast, apologises often and notices small details."
     voice: "Fast and apologetic ('I'm so sorry'); exact about birds and counts."
     knows:
@@ -112,6 +115,7 @@ suspects:
   - id: felix
     name: "Felix Penn"
     role: "The professor's son"
+    look: {hair_colour: blonde, outfit: burgundy}
     persona: "Charming, restless and defensive; makes jokes when nervous and hates being treated as a suspect."
     voice: "Breezy public-school slang ('rather', 'old chap'); jokes when nervous."
     tells:
@@ -138,12 +142,12 @@ suspects:
         text: "Something odd, yes. When the lights came back I climbed to the lamp room and found this brass button on the outside steps. It was not there in the afternoon."
         reveals: [clue_button]
 clues:
-  - {id: clue_body, name: "Professor Penn's body", description: "Found at 23:10 at the foot of the lighthouse spiral staircase, his neck broken.", initial: true}
-  - {id: clue_door, name: "Open lamp-room door", description: "The door from the lamp room to the outside steps was found open, banging in the wind.", initial: true}
-  - {id: clue_radio_log, name: "Radio log", description: "The keeper's radio log: no call to or from the mainland after 18:00."}
-  - {id: clue_button, name: "Brass button", description: "A brass button torn from an oilskin coat, found on the outside steps to the lamp room."}
-  - {id: clue_letter, name: "Letter to the journal", description: "Penn's sealed letter: he withdraws his medal-winning paper because its colony counts were never made in the field."}
-  - {id: clue_begging_letter, name: "Torn begging letter", description: "Felix's letter asking his father for two thousand pounds, torn to pieces."}
+  - {id: clue_body, kind: body, name: "Professor Penn's body", description: "Found at 23:10 at the foot of the lighthouse spiral staircase, his neck broken.", initial: true}
+  - {id: clue_door, kind: lock, name: "Open lamp-room door", description: "The door from the lamp room to the outside steps was found open, banging in the wind.", initial: true}
+  - {id: clue_radio_log, kind: document, name: "Radio log", description: "The keeper's radio log: no call to or from the mainland after 18:00."}
+  - {id: clue_button, kind: trace, name: "Brass button", description: "A brass button torn from an oilskin coat, found on the outside steps to the lamp room."}
+  - {id: clue_letter, kind: document, name: "Letter to the journal", description: "Penn's sealed letter: he withdraws his medal-winning paper because its colony counts were never made in the field."}
+  - {id: clue_begging_letter, kind: document, name: "Torn begging letter", description: "Felix's letter asking his father for two thousand pounds, torn to pieces."}
 confession:
   culprit_requires: [clue_radio_log, clue_button, clue_letter]
   confession_text: "He was going to destroy everything we had built, and me with it. I followed him up in the dark and we argued at the top of the stairs. I pushed him. I told myself it was the storm."
