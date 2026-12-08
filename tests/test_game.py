@@ -406,3 +406,14 @@ def test_tells_betray_an_active_lie_only(scenario: Scenario) -> None:
     admitted = engine.ask("anna", "Explain this receipt.", evidence="clue_receipt")
     assert admitted.tell is None  # the lie is broken: no tell for the truth
     assert engine.ask("ben", "Where were you?").tell is None  # no tells on his sheet
+
+
+def test_agent_flag_shows_a_tell_for_a_reworded_lie(scenario: Scenario) -> None:
+    anna = scenario.suspect("anna").model_copy(update={"tells": ["Anna blinks."]})
+    liar = scenario.model_copy(update={"suspects": [anna, scenario.suspect("ben")]})
+    reworded = json.dumps({"reply": "Out among the roses, as I said.", "claims": [], "story": True})
+    engine = GameEngine(liar, FakeChatClient(script=[reworded, reworded]))
+    assert engine.ask("anna", "So, your evening?").tell == "Anna blinks."
+    _find_receipt(engine)
+    engine.ask("anna", "Explain this receipt.", evidence="clue_receipt")
+    assert engine.ask("anna", "And your evening?").tell is None  # no active lie left

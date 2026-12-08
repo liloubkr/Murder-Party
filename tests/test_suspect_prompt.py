@@ -147,3 +147,10 @@ def test_voice_is_in_the_prompt(scenario: Scenario) -> None:
 def test_story_must_not_be_joked_about(scenario: Scenario) -> None:
     prompt = build_system_prompt(scenario, scenario.suspect("anna"), SuspectState(), [], [])
     assert "never joke or be ironic about these subjects" in prompt
+
+
+def test_story_flag_is_asked_only_while_a_lie_is_active(scenario: Scenario) -> None:
+    assert '"story": true' in _prompt(scenario, "anna")
+    broken = SuspectState(broken_lies=frozenset({"whereabouts_2140"}))
+    assert '"story"' not in _prompt(scenario, "anna", broken)
+    assert '"story"' not in _prompt(scenario, "ben")
