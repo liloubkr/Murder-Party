@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import streamlit as st  # noqa: E402
 
 from alibi.config import Settings, get_settings  # noqa: E402
-from alibi.engine.api import Accusation  # noqa: E402
+from alibi.engine.api import Accusation, ClueCard  # noqa: E402
 from alibi.engine.factory import create_game, load_intent_classifier  # noqa: E402
 from alibi.engine.game import GameEngine  # noqa: E402
 from alibi.engine.state import Notebook  # noqa: E402
@@ -174,6 +174,7 @@ def _start_game(scenario_id: str) -> None:
         hints=[],
         rated=False,
         toasts=[],
+        revealed=[],
     )
     _go("briefing")
 
@@ -409,6 +410,7 @@ def play() -> None:
                 turn.reply, suspect.name, face, False, caught, found, tell=turn.tell, typed=latest
             )
         )
+    _reveal_new_clues(scenario, turns[-1].new_clues if turns else [])
     suggestion = _suggestions(scenario, [t.player_message for t in turns])
     with st.container(key="pickers", horizontal=True):
         shown = _evidence_picker(scenario, suspect.name)
@@ -420,6 +422,16 @@ def play() -> None:
         _send(scenario, suspect_id, confronted[0], testimony=confronted[1])
     elif suggestion or question:
         _send(scenario, suspect_id, suggestion or question or "")
+
+
+def _reveal_new_clues(scenario: Scenario, clues: list[ClueCard]) -> None:
+    """Play the clue animation once, on the first display of the reply that found it."""
+    fresh = [c for c in clues if c.id not in st.session_state.revealed]
+    if not fresh:
+        return
+    st.session_state.revealed += [c.id for c in fresh]
+    cards = [(c.name, c.description, scenario.clue(c.id).kind) for c in fresh]
+    _html(ui.clue_reveal(cards))
 
 
 @st.fragment(run_every=2)

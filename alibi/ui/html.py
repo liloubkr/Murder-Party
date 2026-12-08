@@ -11,9 +11,10 @@ from html import escape
 from pathlib import Path
 
 from alibi.engine.api import Outcome
-from alibi.scenarios.schema import Look
+from alibi.scenarios.schema import ClueKind, Look
 from alibi.storage.db import LeaderboardRow
 from alibi.ui.casefile import Event, LieReport, MissedClue
+from alibi.ui.evidence import clue_art
 from alibi.ui.faces import Expression, face_svg
 from alibi.ui.scenes import scene_banner
 from alibi.ui.view import LibraryCard, Rank, SuspectNotes
@@ -149,6 +150,24 @@ def gauge(label: str, level: float, silent: bool = False) -> str:
         f'<div class="alibi-gauge{kind}"><div class="bar"><span style="width:{width}%"></span>'
         f'</div><div class="label">Temper: {escape(label)}</div></div>'
     )
+
+
+def clue_reveal(clues: Sequence[tuple[str, str, ClueKind]]) -> str:
+    """Full-screen moment for clues just found: animated picture, name and description.
+
+    Each clue is `(name, description, kind)`. The overlay fades out on its own and never
+    blocks a click (`pointer-events: none` in the stylesheet).
+    """
+    cards = ""
+    for name, description, kind in clues:
+        art = base64.b64encode(clue_art(kind).encode("utf-8")).decode("ascii")
+        cards += (
+            f'<div class="card kind-{kind}"><img src="data:image/svg+xml;base64,{art}" alt="">'
+            '<div class="label">NEW EVIDENCE</div>'
+            f'<div class="name">{escape(name)}</div><div class="text">{escape(description)}</div>'
+            "</div>"
+        )
+    return f'<div class="alibi-reveal-overlay">{cards}</div>'
 
 
 def bubble(

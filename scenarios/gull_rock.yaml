@@ -142,12 +142,12 @@ suspects:
         text: "Something odd, yes. When the lights came back I climbed to the lamp room and found this brass button on the outside steps. It was not there in the afternoon."
         reveals: [clue_button]
 clues:
-  - {id: clue_body, name: "Professor Penn's body", description: "Found at 23:10 at the foot of the lighthouse spiral staircase, his neck broken.", initial: true}
-  - {id: clue_door, name: "Open lamp-room door", description: "The door from the lamp room to the outside steps was found open, banging in the wind.", initial: true}
-  - {id: clue_radio_log, name: "Radio log", description: "The keeper's radio log: no call to or from the mainland after 18:00."}
-  - {id: clue_button, name: "Brass button", description: "A brass button torn from an oilskin coat, found on the outside steps to the lamp room."}
-  - {id: clue_letter, name: "Letter to the journal", description: "Penn's sealed letter: he withdraws his medal-winning paper because its colony counts were never made in the field."}
-  - {id: clue_begging_letter, name: "Torn begging letter", description: "Felix's letter asking his father for two thousand pounds, torn to pieces."}
+  - {id: clue_body, kind: body, name: "Professor Penn's body", description: "Found at 23:10 at the foot of the lighthouse spiral staircase, his neck broken.", initial: true}
+  - {id: clue_door, kind: lock, name: "Open lamp-room door", description: "The door from the lamp room to the outside steps was found open, banging in the wind.", initial: true}
+  - {id: clue_radio_log, kind: document, name: "Radio log", description: "The keeper's radio log: no call to or from the mainland after 18:00."}
+  - {id: clue_button, kind: trace, name: "Brass button", description: "A brass button torn from an oilskin coat, found on the outside steps to the lamp room."}
+  - {id: clue_letter, kind: document, name: "Letter to the journal", description: "Penn's sealed letter: he withdraws his medal-winning paper because its colony counts were never made in the field."}
+  - {id: clue_begging_letter, kind: document, name: "Torn begging letter", description: "Felix's letter asking his father for two thousand pounds, torn to pieces."}
 confession:
   culprit_requires: [clue_radio_log, clue_button, clue_letter]
   confession_text: "He was going to destroy everything we had built, and me with it. I followed him up in the dark and we argued at the top of the stairs. I pushed him. I told myself it was the storm."

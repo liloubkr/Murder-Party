@@ -144,12 +144,12 @@ suspects:
         text: "At ten past one, in the washroom, I found a towel stuffed behind the mirror, stained dark. Something hard was wrapped inside. I fetched the conductor at once."
         reveals: [clue_letter_opener]
 clues:
-  - {id: clue_body, name: "Viktor Lang's body", description: "Stabbed once in the chest, found in compartment 7 at 01:30.", initial: true}
-  - {id: clue_desk_set, name: "Travel desk set", description: "Lang's leather desk set: the pen and inkwell are there, the letter opener is missing.", initial: true}
-  - {id: clue_kiosk, name: "Shuttered kiosk", description: "The Linz platform kiosk closes at midnight and was shuttered during the stop."}
-  - {id: clue_letter_opener, name: "Bloodied letter opener", description: "Wrapped in a towel behind the mirror of the car 3 washroom, next to Margot Weil's compartment."}
-  - {id: clue_certificate, name: "Forged certificate", description: "Authenticity certificate for a forged Klimt sketch, signed by Margot Weil."}
-  - {id: clue_telegram, name: "Unsent telegram", description: "Lang's telegram to the Vienna police: 'Arriving 07:10. Will hand over the forger. V.L.'"}
+  - {id: clue_body, kind: body, name: "Viktor Lang's body", description: "Stabbed once in the chest, found in compartment 7 at 01:30.", initial: true}
+  - {id: clue_desk_set, kind: object, name: "Travel desk set", description: "Lang's leather desk set: the pen and inkwell are there, the letter opener is missing.", initial: true}
+  - {id: clue_kiosk, kind: lock, name: "Shuttered kiosk", description: "The Linz platform kiosk closes at midnight and was shuttered during the stop."}
+  - {id: clue_letter_opener, kind: weapon, name: "Bloodied letter opener", description: "Wrapped in a towel behind the mirror of the car 3 washroom, next to Margot Weil's compartment."}
+  - {id: clue_certificate, kind: document, name: "Forged certificate", description: "Authenticity certificate for a forged Klimt sketch, signed by Margot Weil."}
+  - {id: clue_telegram, kind: document, name: "Unsent telegram", description: "Lang's telegram to the Vienna police: 'Arriving 07:10. Will hand over the forger. V.L.'"}
 confession:
   culprit_requires: [clue_kiosk, clue_letter_opener, clue_certificate]
   confession_text: "He would have sent me to prison for his forgeries. I took the letter opener from his own desk while the train stood at Linz. I did not plan it. I only knew I could not let him reach Vienna."
