@@ -165,7 +165,20 @@ h1, h2, h3 { font-family: var(--title) !important; color: var(--text); }
 }
 /* An opaque top bar hides the conversation scrolling above the sticky header. */
 header[data-testid="stHeader"] { background: var(--bg); }
-.st-key-suspect-badge { padding: 0.4rem 0 0.2rem; border-bottom: 1px solid var(--surface-2); }
+/* The suspect sits under the lamp: warm light from above, a ring that shows their temper. */
+.st-key-suspect-badge {
+  padding: 0.7rem 1rem 0.5rem; border: 1px solid var(--line); border-radius: 8px;
+  background: radial-gradient(ellipse 55% 140% at 10% -10%, rgba(226, 168, 72, 0.2), transparent 70%), var(--surface);
+  box-shadow: 0 10px 26px var(--shadow);
+}
+.alibi-badge .alibi-portrait {
+  width: 5rem; height: 5rem; border: none;
+  box-shadow: 0 0 0 3px var(--mood, #56627a), 0 0 24px var(--mood-glow, transparent);
+  transition: box-shadow 0.6s ease;
+}
+.alibi-badge.mood-irritated { --mood: var(--amber); --mood-glow: rgba(226, 168, 72, 0.55); }
+.alibi-badge.mood-angry, .alibi-badge.mood-silent { --mood: var(--stamp); --mood-glow: rgba(208, 68, 58, 0.65); }
+.alibi-badge.mood-silent .alibi-portrait { filter: grayscale(0.7) brightness(0.8); }
 .alibi-gauge.silent .label { color: var(--stamp); font-weight: 600; }
 .alibi-gauge.silent .bar span { animation: alibi-pulse 1s ease-in-out infinite alternate; }
 @keyframes alibi-pulse { from { opacity: 1; } to { opacity: 0.55; } }
@@ -200,12 +213,30 @@ header[data-testid="stHeader"] { background: var(--bg); }
   position: relative; background: var(--caught); border: 2px solid var(--stamp);
   animation: alibi-shake 0.5s ease-in-out 1;
 }
-.alibi-bubble.caught .alibi-stamp { position: absolute; top: -0.8rem; right: 0.8rem; background: var(--caught); }
-.alibi-tag {
-  display: inline-block; margin-top: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 0.3rem;
-  background: var(--surface-2); border: 1px dashed var(--line); font-size: 0.78rem; font-weight: 600;
+.alibi-bubble.caught .alibi-stamp {
+  position: absolute; top: -0.9rem; right: 0.8rem; background: var(--caught);
+  font-size: 0.95rem; border-width: 3px; padding: 0.1rem 0.7rem;
+  animation: alibi-slam 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
-.alibi-tag.shown { background: var(--surface); }
+/* The stamp comes down hard on the statement */
+@keyframes alibi-slam {
+  from { transform: scale(2.6) rotate(-14deg); opacity: 0; }
+  to { transform: scale(1) rotate(-4deg); opacity: 0.95; }
+}
+/* A new clue glows amber for a moment, like a match struck in the dark */
+.alibi-tag {
+  display: inline-block; margin-top: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 0.3rem;
+  background: rgba(226, 168, 72, 0.12); border: 1px dashed var(--amber); color: var(--amber);
+  font-family: var(--type); font-size: 0.8rem; letter-spacing: 0.04em;
+  animation: alibi-glow 1.2s ease-in-out 2;
+}
+@keyframes alibi-glow {
+  0%, 100% { box-shadow: 0 0 0 rgba(226, 168, 72, 0); }
+  50% { box-shadow: 0 0 14px rgba(226, 168, 72, 0.6); }
+}
+.alibi-tag.shown {
+  background: var(--surface); border-color: var(--line); color: var(--text-soft); animation: none;
+}
 /* A tell: the gesture that betrays a lie */
 .alibi-tell { margin-top: 0.35rem; font-style: italic; font-size: 0.9rem; color: var(--amber); opacity: 0.85; }
 
@@ -326,7 +357,7 @@ div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(
 .st-key-notebook-cover button:hover { color: #fff3cf; border-color: var(--leather-dark); filter: brightness(1.1); }
 
 /* Open notebook: lined paper */
-div[role="dialog"] {
+[data-testid="stDialog"] div[role="dialog"] {
   background: repeating-linear-gradient(var(--surface), var(--surface) 1.75rem, #2a313d 1.8rem);
 }
 .alibi-note { padding: 0.25rem 0; line-height: 1.8rem; white-space: normal; overflow-wrap: anywhere; }
@@ -388,3 +419,18 @@ section[data-testid="stSidebar"] { background: #0a0c10; border-right: 1px solid 
 .alibi-mugshot .alibi-portrait { width: 6rem; height: 6rem; border-radius: 4px; border: none; }
 .alibi-mugshot .name { font-family: var(--title); font-weight: 600; font-size: 1.1rem; color: var(--paper-ink); margin-top: 0.4rem; }
 .alibi-mugshot .role { font-family: var(--voice); font-size: 0.85rem; color: #6b5d4c; }
+
+/* Question box: amber when you are typing, typewriter text */
+[data-testid="stChatInput"] > div { border-color: var(--line) !important; }
+[data-testid="stChatInput"] > div:focus-within {
+  border-color: var(--amber) !important; box-shadow: 0 0 0 1px var(--amber), 0 0 18px rgba(226, 168, 72, 0.25);
+}
+[data-testid="stChatInput"] textarea { font-family: var(--voice) !important; font-size: 1rem; }
+
+/* The sergeant's hint: a scrap of paper slipped across the desk */
+section[data-testid="stSidebar"] .alibi-note {
+  margin: 0.6rem 0; padding: 0.6rem 0.8rem; line-height: 1.45; background: #e9e1d0;
+  color: var(--paper-ink); font-family: var(--voice); border-radius: 2px; transform: rotate(-1deg);
+  box-shadow: 0 6px 14px var(--shadow);
+}
+section[data-testid="stSidebar"] .alibi-note .label { color: var(--stamp); }

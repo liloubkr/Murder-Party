@@ -393,7 +393,9 @@ def _badge(name: str, role: str, face: str, suspect_id: str) -> None:
     temper = _game().temper(suspect_id)
     label = f"{temper.label} ({temper.seconds_left} s)" if temper.silent else temper.label
     with st.container(key="suspect-badge"):
-        _html(ui.suspect_badge(name, role, face, ui.gauge(label, temper.level, temper.silent)))
+        mood = "silent" if temper.silent else temper.label.lower()
+        gauge = ui.gauge(label, temper.level, temper.silent)
+        _html(ui.suspect_badge(name, role, face, gauge, mood))
         if temper.silent:
             st.caption(f"{name} refuses to talk. Wait, or show them a piece of evidence.")
 
