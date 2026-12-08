@@ -320,10 +320,8 @@ def test_portraits_and_bubbles(tmp_path: Path) -> None:
 
     from alibi.ui import html as ui
 
-    assert ui.silhouette_svg("clara") == ui.silhouette_svg("clara")
-    assert ui.silhouette_svg("clara") != ui.silhouette_svg("agnes")
-    drawn = ui.portrait("clara", tmp_path / "missing.png")
-    assert drawn.startswith('<img class="alibi-portrait" src="data:image/svg+xml;base64,')
+    drawn = ui.portrait("clara", tmp_path / "missing.png", expression="lying")
+    assert drawn.startswith('<img class="alibi-portrait lying" src="data:image/svg+xml;base64,')
     image = tmp_path / "clara.png"
     image.write_bytes(b"\x89PNG fake")
     photo = ui.portrait("clara", image)
@@ -451,3 +449,38 @@ def test_welcome_steps_and_teasers_escape_text() -> None:
     teaser = ui.case_teaser("manor-case", "The <Will>", ["manor"], "Easy")
     assert "The &lt;Will&gt;" in teaser and "alibi-level easy" in teaser
     assert "sky-manor-case" in teaser  # gradient id unique per case
+
+
+def test_faces_keep_the_character_and_change_with_the_mood() -> None:
+    from alibi.scenarios.schema import Look
+    from alibi.ui.faces import EXPRESSIONS, default_look, face_svg
+
+    assert face_svg("clara") == face_svg("clara")
+    assert face_svg("clara") != face_svg("agnes")  # a different look derived from the id
+    assert default_look("clara") == default_look("clara")
+    look = Look(hair="bun", hair_colour="grey", glasses=True, hat="cap", older=True)
+    faces = {expression: face_svg("agnes", look, expression) for expression in EXPRESSIONS}
+    assert len(set(faces.values())) == len(EXPRESSIONS)
+    assert all(face.startswith("<svg") and face.endswith("</svg>") for face in faces.values())
+    assert "animateTransform" in faces["lying"]  # eyes dart, sweat runs
+    assert "#9fd0ea" in faces["caught"] and "#9fd0ea" not in faces["calm"]
+
+
+def test_face_expression_puts_what_the_reply_gave_away_first() -> None:
+    from alibi.ui.view import face_expression
+
+    assert face_expression("Calm", False) == "calm"
+    assert face_expression("Irritated", False) == "irritated"
+    assert face_expression("Angry", False) == "angry"
+    assert face_expression("Refuses to talk", True) == "silent"
+    assert face_expression("Angry", True, lying=True) == "lying"
+    assert face_expression("Calm", False, caught=True, lying=True) == "caught"
+
+
+def test_scenario_looks_reject_unknown_values() -> None:
+    from pydantic import ValidationError
+
+    from alibi.scenarios.schema import Look
+
+    with pytest.raises(ValidationError):
+        Look(hair="mohawk")

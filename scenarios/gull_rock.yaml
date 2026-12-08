@@ -30,6 +30,7 @@ suspects:
   - id: celia
     name: "Dr Celia Marsh"
     role: "Research partner"
+    look: {skin: brown, hair: bob, hair_colour: black, glasses: true, outfit: black}
     persona: "Brilliant, cool and cutting; hides behind scientific vocabulary and corrects the inspector's words."
     voice: "Academic and clipped; corrects the inspector's words and uses scientific terms (data, sample, method)."
     tells:
@@ -57,6 +58,7 @@ suspects:
   - id: bram
     name: "Bram Doyle"
     role: "Lighthouse keeper"
+    look: {hair_colour: white, facial_hair: beard, hat: cap, outfit: navy, older: true}
     persona: "Weathered, slow and stubborn; answers in short sentences and trusts the sea more than people."
     voice: "Short sentences and sea words (tide, swell, the lamp); dry and slow."
     knows:
@@ -87,6 +89,7 @@ suspects:
   - id: noor
     name: "Noor Haddad"
     role: "Doctoral student"
+    look: {skin: brown, hair: long, hair_colour: black, outfit: teal}
     persona: "Earnest, quick and shaken; speaks fast, apologises often and notices small details."
     voice: "Fast and apologetic ('I'm so sorry'); exact about birds and counts."
     knows:
@@ -112,6 +115,7 @@ suspects:
   - id: felix
     name: "Felix Penn"
     role: "The professor's son"
+    look: {hair_colour: blonde, outfit: burgundy}
     persona: "Charming, restless and defensive; makes jokes when nervous and hates being treated as a suspect."
     voice: "Breezy public-school slang ('rather', 'old chap'); jokes when nervous."
     tells:

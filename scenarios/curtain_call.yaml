@@ -29,6 +29,7 @@ suspects:
   - id: rosalind
     name: "Rosalind Vane"
     role: "Leading actress"
+    look: {skin: light, hair: long, hair_colour: black, outfit: plum}
     persona: "Magnetic and controlled; plays the grieving partner perfectly and answers questions as if delivering lines."
     voice: "Speaks as if on stage: polished, poetic phrases and lines from plays; never flustered."
     tells:
@@ -57,6 +58,7 @@ suspects:
   - id: edith
     name: "Edith Crane"
     role: "Prop mistress"
+    look: {hair: bun, hair_colour: brown, glasses: true, outfit: brown}
     persona: "Brisk, practical and guilt-ridden; blames herself and over-explains her procedures."
     voice: "Brisk and practical; backstage words (stage left, prop table, the log) and plain facts."
     knows:
@@ -83,6 +85,7 @@ suspects:
   - id: daniel
     name: "Daniel Frost"
     role: "Understudy"
+    look: {skin: tan, hair: curly, hair_colour: black, outfit: grey}
     persona: "Ambitious, restless and defensive; knows everyone suspects the understudy."
     voice: "Defensive and sarcastic; quick to compare himself with Lionel."
     tells:
@@ -114,6 +117,7 @@ suspects:
   - id: marcus
     name: "Marcus Bell"
     role: "Producer"
+    look: {hair: slick, hair_colour: grey, facial_hair: moustache, outfit: navy, older: true}
     persona: "Smooth, tired and worried about money; treats the inspector like a difficult investor."
     voice: "Producer's money talk (takings, the house, payroll); impatient, keeps mentioning the time."
     knows:
@@ -145,6 +149,7 @@ suspects:
   - id: ivy
     name: "Ivy Lark"
     role: "Dresser"
+    look: {skin: light, hair: curly, hair_colour: auburn, outfit: teal}
     persona: "Young, chatty and easily flustered; notices everything about clothes and people."
     voice: "Chatty and breathless; runs sentences together with 'and', full of fabric and sewing details."
     knows:

@@ -508,3 +508,10 @@ section[data-testid="stSidebar"] .alibi-note {
   box-shadow: 0 6px 14px var(--shadow);
 }
 section[data-testid="stSidebar"] .alibi-note .label { color: var(--stamp); }
+
+/* Leave the exhibits before the buttons that move on */
+.st-key-briefing-actions, .st-key-accuse-actions {
+  margin-top: 1.8rem; padding-top: 1.2rem; border-top: 1px dashed var(--line);
+}
+/* Drawn faces: a caught suspect flinches */
+.alibi-portrait.caught { animation: alibi-shake 0.5s ease-in-out 1; }
