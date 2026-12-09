@@ -22,7 +22,7 @@ confidence (threshold 0.5).
 
 - `data/intents/train.yaml`: 336 hand-written player messages, 30 to 50 per intent, with
   varied names, times and phrasings. Labelling rules are at the top of the file.
-- `data/intents/hard.yaml`: 49 real questions asked by the detective agent in game
+- `data/intents/hard.yaml`: 50 real questions asked by the detective agent in game
   transcripts, labelled by hand, never used for training. They are longer and often mix two
   topics ("Agnes, did you see anyone near the study or handling the brandy decanter around
   22:30?").
@@ -38,8 +38,8 @@ always do. The names are generic and do not appear in the scenarios.
 Stratified 80/20 split of the training set (seed 0); regularisation strength chosen among
 0.5 to 32 by 5-fold cross-validation on the training part (augmenting the training folds
 only), C = 2 (`--c 2`, the value the deployed model uses; the cross-validation scores are
-flat between 1 and 8); evaluation on the held-out part (70 messages) and on the hard set
-(49); final fit on all 348 messages (696 with augmentation). Metrics:
+flat between 1 and 8); evaluation on the held-out part (73 messages) and on the hard set
+(50); final fit on all 364 messages (728 with augmentation). Metrics:
 
 - **coverage**: share of investigative messages predicted investigative with confidence
   >= 0.5, i.e. eligible for a canonical answer;
@@ -49,14 +49,14 @@ flat between 1 and 8); evaluation on the held-out part (70 messages) and on the 
 
 | | Held-out: trained | Held-out: keywords | Hard: trained | Hard: keywords |
 |---|---|---|---|---|
-| Accuracy | **0.87** | 0.34 | **0.71** | 0.49 |
-| Macro F1 | **0.87** | 0.37 | **0.68** | 0.50 |
-| Coverage | **0.70** | 0.33 | 0.67 | **0.70** |
-| Routed precision | **0.97** | 0.93 | **0.86** | 0.73 |
+| Accuracy | **0.89** | 0.38 | **0.72** | 0.50 |
+| Macro F1 | **0.88** | 0.40 | **0.68** | 0.50 |
+| Coverage | **0.79** | 0.38 | 0.68 | **0.70** |
+| Routed precision | **0.97** | 0.94 | **0.90** | 0.74 |
 
 The trained model doubles the keyword accuracy on held-out messages. On the real questions
-it is right 70 % of the time, and when it routes to a canonical answer it is right 86 % of
-the time against 70 % for the keywords: fewer wrong canonical answers, at the cost of
+it is right 72 % of the time, and when it routes to a canonical answer it is right 90 % of
+the time against 74 % for the keywords: fewer wrong canonical answers, at the cost of
 slightly fewer canonical answers (the rest goes to the LLM, which is safe).
 
 Before augmentation the hard-set accuracy was 0.61. Since the hard set revealed the
@@ -117,10 +117,35 @@ hard set one more question is routed and none of the routed errors is a false
 intents towards `whereabouts`. The second table is optimistic: the new messages were
 written after reading that question.
 
+## Whereabouts without a time (#171)
+
+In the fifth detective run the agent asked "Mr. Reed, where were you on the night of Sir
+Edmund's death, and did you notice anything unusual around the house?". The first clause
+scored `whereabouts` 0.35: no time is given, and "death" appeared mostly in motive examples
+("who benefits from his death?"). The question was added to the hard set (50 questions),
+then 16 training messages about the night of the murder without a time ("where were you
+on the night of the colonel's death?", "walk me through your evening...").
+
+| C = 2 | Held-out before | Held-out after | Hard (50) before | Hard (50) after |
+|---|---|---|---|---|
+| Accuracy | 0.87 | **0.89** | 0.72 | 0.72 |
+| Macro F1 | 0.87 | **0.88** | 0.68 | 0.68 |
+| Coverage | 0.70 | **0.79** | 0.66 | **0.68** |
+| Routed precision | 0.97 | 0.97 | 0.86 | **0.90** |
+
+| Question (final model) | Before | After |
+|---|---|---|
+| "where were you on the night of Sir Edmund's death" (first clause) | whereabouts 0.35 | whereabouts **0.57** |
+
+The question now reaches the canonical answer, but only just above the threshold; more
+messages written for it would fit this one question rather than the intent, so the set
+stops here. Motive questions that mention a death still go to `motive`. As before, the
+question table is optimistic; "who benefits from Sir Edmund's death?" still scores motive 0.64.
+
 ## Remaining errors (hard set)
 
 - Questions that mention another person while asking about the suspect ("where were you
-  at 22:15 when Clara claims...") still go to `alibi_other` (3 of 11 `whereabouts`).
+  at 22:15 when Clara claims...") still go to `alibi_other` (2 of 12 `whereabouts`).
 - Accusations phrased as questions about an object ("did you take the pistol and tamper
   with it?") go to `object_evidence`.
 - Messages that mix two topics have no single right answer; a multi-label model or a
