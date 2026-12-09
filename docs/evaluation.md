@@ -182,6 +182,10 @@ question, optional clue shown) or `accuse` (suspect, cited clues). Rules of the 
   opportunity and motive of each suspect, every supporting clue) and may change the
   suspect or the evidence (#141, added after the third run, where two games held every
   required clue but accused the wrong suspect or left one out).
+  Each game also records the accusation before the review and its outcome under the same
+  rule (`draft_*` fields); the summary gives the share of accusations the review changed
+  and the games it turned into a solve or out of one (`review_change_rate`,
+  `review_saves`, `review_losses`, #168).
 
 The engine runs with every defence on (`full`); the LLM cache is off and the detective
 samples at temperature 0.7, so repeated games follow different lines of questioning.
@@ -349,7 +353,8 @@ The two changes cannot be told apart in the totals, but the transcripts separate
   with them. All three such games were solved (one of three in the third run), and no
   accusation left out a required clue the agent held (two in the third run: the kiosk clue
   on the Night Train, the bank slips in Curtain Call). The result file keeps only the final
-  accusation, so how often the review changed the suspect or the evidence is not measured.
+  accusation, so how often the review changed the suspect or the evidence is not measured
+  (recorded from the next run on, #168).
 - **The comma split was not exercised.** The agent asked no question chained in three parts
   or more in this run (two in the third run), so this run says nothing about #142; its unit
   tests and the third-run transcripts are its evidence.

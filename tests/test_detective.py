@@ -200,3 +200,29 @@ def test_review_can_complete_the_evidence_before_accusing(scenario: Scenario) ->
     assert "clue_glass" in review_prompt  # the notebook is in front of the agent
     assert game.evidence == ["clue_receipt", "clue_glass"]  # unknown clue dropped
     assert game.outcome == "solved"
+
+
+def test_the_accusation_before_the_review_is_kept_and_judged(scenario: Scenario) -> None:
+    client = split_client(
+        [
+            ask("ben", "Did you buy anything, a receipt maybe?"),
+            ask("ben", "Where were you after the toast?"),
+            accuse("ben", "clue_receipt"),
+            ask("ben", "Did you keep a receipt?"),
+            accuse("anna", "clue_receipt"),
+        ],
+        reviews=[accuse("anna", "clue_glass", "clue_receipt"), "no change"],
+    )
+    agent = DetectiveAgent(client, max_questions=10, min_questions_per_suspect=0)
+
+    games = run_detective(scenario, engine_factory(client, SETTINGS, "full"), agent, games=2)
+
+    saved, kept = games
+    assert saved.draft_accused_id == "ben" and saved.draft_outcome == "wrong_suspect"
+    assert saved.draft_evidence == ["clue_receipt"]
+    assert saved.outcome == "solved"
+    assert kept.draft_accused_id == kept.accused_id == "anna"
+    assert kept.draft_evidence == kept.evidence == ["clue_receipt"]
+    summary = summarize(games, {scenario.id: "anna"})
+    assert summary.review_change_rate == 0.5
+    assert summary.review_saves == 1 and summary.review_losses == 0

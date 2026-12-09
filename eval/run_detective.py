@@ -70,6 +70,8 @@ def main() -> None:
                 game.clues_found,
                 game.clues_total,
             )
+            if game.draft_outcome != game.outcome:
+                logger.info("  before the review: %s", game.draft_outcome)
         games += played
         by_scenario[scenario.id] = summarize(played, culprits).model_dump()
         # Saved after every scenario so that a quota failure keeps what was played.
