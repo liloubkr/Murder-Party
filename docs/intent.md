@@ -38,8 +38,8 @@ always do. The names are generic and do not appear in the scenarios.
 Stratified 80/20 split of the training set (seed 0); regularisation strength chosen among
 0.5 to 32 by 5-fold cross-validation on the training part (augmenting the training folds
 only), C = 2 (`--c 2`, the value the deployed model uses; the cross-validation scores are
-flat between 1 and 8); evaluation on the held-out part (68 messages) and on the hard set
-(49); final fit on all 336 messages (672 with augmentation). Metrics:
+flat between 1 and 8); evaluation on the held-out part (70 messages) and on the hard set
+(49); final fit on all 348 messages (696 with augmentation). Metrics:
 
 - **coverage**: share of investigative messages predicted investigative with confidence
   >= 0.5, i.e. eligible for a canonical answer;
@@ -49,13 +49,13 @@ flat between 1 and 8); evaluation on the held-out part (68 messages) and on the 
 
 | | Held-out: trained | Held-out: keywords | Hard: trained | Hard: keywords |
 |---|---|---|---|---|
-| Accuracy | **0.84** | 0.34 | **0.71** | 0.49 |
-| Macro F1 | **0.83** | 0.37 | **0.68** | 0.50 |
-| Coverage | **0.73** | 0.32 | 0.65 | **0.70** |
-| Routed precision | **0.97** | 0.92 | **0.89** | 0.73 |
+| Accuracy | **0.87** | 0.34 | **0.71** | 0.49 |
+| Macro F1 | **0.87** | 0.37 | **0.68** | 0.50 |
+| Coverage | **0.70** | 0.33 | 0.67 | **0.70** |
+| Routed precision | **0.97** | 0.93 | **0.86** | 0.73 |
 
 The trained model doubles the keyword accuracy on held-out messages. On the real questions
-it is right 70 % of the time, and when it routes to a canonical answer it is right 88 % of
+it is right 70 % of the time, and when it routes to a canonical answer it is right 86 % of
 the time against 70 % for the keywords: fewer wrong canonical answers, at the cost of
 slightly fewer canonical answers (the rest goes to the LLM, which is safe).
 
@@ -90,6 +90,32 @@ More real questions reach a canonical answer, without more wrong ones. The secon
 optimistic: the new training messages were written after reading those questions. A
 higher C (8) raises coverage to 0.84 but drops routed precision to 0.83, i.e. more wrong
 canonical answers, so C stays at 2.
+
+## The night of the murder (#166)
+
+In the fourth detective run ([evaluation](evaluation.md)) the agent lost the Blackwood case
+twice because "Tom, what were you doing around 22:30 on the night Sir Edmund died?" scored
+`whereabouts` 0.496, just under the threshold: the LLM answered instead of the canonical
+answer that gives the foxglove clue. The training set asked "where were you at 22:30?" but
+never tied the time to "the night X died". 12 such messages were added (other names, times
+and verbs; the hard-set question itself is not in the training set).
+
+| C = 2 | Held-out before | Held-out after | Hard before | Hard after |
+|---|---|---|---|---|
+| Accuracy | 0.84 | **0.87** | 0.71 | 0.71 |
+| Macro F1 | 0.83 | **0.87** | 0.68 | 0.68 |
+| Coverage | **0.73** | 0.70 | 0.65 | **0.67** |
+| Routed precision | 0.97 | 0.97 | **0.89** | 0.86 |
+
+| Question (final model) | Before | After |
+|---|---|---|
+| "Tom, what were you doing around 22:30 on the night Sir Edmund died?" (first clause) | whereabouts 0.50 | whereabouts **0.66** |
+
+The held-out split is redrawn when the data changes, so its small moves are noise. On the
+hard set one more question is routed and none of the routed errors is a false
+`whereabouts` (they are the confusions listed below), so the new messages do not pull other
+intents towards `whereabouts`. The second table is optimistic: the new messages were
+written after reading that question.
 
 ## Remaining errors (hard set)
 
