@@ -182,6 +182,10 @@ question, optional clue shown) or `accuse` (suspect, cited clues). Rules of the 
   opportunity and motive of each suspect, every supporting clue) and may change the
   suspect or the evidence (#141, added after the third run, where two games held every
   required clue but accused the wrong suspect or left one out).
+  Each game also records the accusation before the review and its outcome under the same
+  rule (`draft_*` fields); the summary gives the share of accusations the review changed
+  and the games it turned into a solve or out of one (`review_change_rate`,
+  `review_saves`, `review_losses`, #168).
 
 The engine runs with every defence on (`full`); the LLM cache is off and the detective
 samples at temperature 0.7, so repeated games follow different lines of questioning.
@@ -320,6 +324,57 @@ Reading the seven unsolved games:
   for a question about an object once the props log is found, or about other people once
   the blank is found; one game held the props log but asked Ivy only about the interval
   and about Lionel.
+
+### Fourth run: notebook review and comma-chained questions
+
+Two changes since the third run: questions chained with commas are split and each routed
+(#142), and the agent reviews its accusation against the notebook before it is final
+(#144). The tells on reworded lies (#143) do not affect the agent, which does not use them.
+Same setup (run of 2026-12-09, 132 detective calls and 88 suspect calls, no rate-limit
+failure).
+
+| | Second run | Third run | Fourth run |
+|---|---|---|---|
+| **Solved** | 0/8 | 1/8 | **3/8** (Curtain Call, Gull Rock, Night Train) |
+| Culprit found | **7/8** | 6/8 | 6/8 |
+| Clues discovered | 58 % | 75 % | 75 % |
+| Games holding every clue the confession needs | 0/8 | 3/8 | 3/8 |
+| **Of those, solved** | | 1/3 | **3/3** |
+| Accusations leaving out a required clue the agent held | | 2/8 | **0/8** |
+| Replies from canonical answers | 21 % | 32 % | 30 % |
+| Lies broken by evidence | 1.5 per game | 1.25 per game | 1.25 per game |
+| Questions per game | 15.8 | 12.8 | 13.75 |
+| Unusable actions, fallback replies | 0.7 %, 2.4 % | 0 %, 2.0 % | 0 %, 1.8 % |
+
+The two changes cannot be told apart in the totals, but the transcripts separate them:
+
+- **The review step accounts for the gain.** Clue discovery did not move (75 %), and the
+  same number of games held every required clue (3/8); what changed is what the agent did
+  with them. All three such games were solved (one of three in the third run), and no
+  accusation left out a required clue the agent held (two in the third run: the kiosk clue
+  on the Night Train, the bank slips in Curtain Call). The result file keeps only the final
+  accusation, so how often the review changed the suspect or the evidence is not measured
+  (recorded from the next run on, #168).
+- **The comma split was not exercised.** The agent asked no question chained in three parts
+  or more in this run (two in the third run), so this run says nothing about #142; its unit
+  tests and the third-run transcripts are its evidence.
+
+Reading the five unsolved games:
+
+- **Each of the three "not enough evidence" games accused the culprit and cited every
+  clue it held, but missed one required clue:** the cartridge tin (Ivy was asked about the
+  interval and "anything unusual", never about an object, its only route once the props log
+  is found), the brass button (Felix was asked about money and motives, never where he was
+  or about an object), and the forged certificate (Henrik was asked about a scene at dinner
+  and his whereabouts, never about the victim or a motive). These are agent choices: each
+  clue has two or three routes the agent did not take.
+- **Blackwood missed the cut foxgloves by a hair.** "Tom, what were you doing around 22:30
+  on the night Sir Edmund died, and did you see anyone near the study?" is split in two;
+  the first part scores `whereabouts` at 0.496, just under the 0.5 threshold, so the LLM
+  answered instead of Tom's canonical answer about his cut foxgloves ("What were you doing
+  around 22:30?" alone scores 0.88). Without that clue nothing points at the poison's source,
+  and both Blackwood games accused Hugo, whose times of leaving the study looked
+  inconsistent.
 
 The fixture smoke run (2026-12-02, 3 games of 12 questions) solved 1 of 3; it checked that
 the loop works end to end.
