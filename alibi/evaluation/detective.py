@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from alibi.agents.reply import extract_json_object
 from alibi.engine.api import Accusation, CaseBriefing, GameSession, Outcome, TurnResult
+from alibi.engine.confession import judge_accusation
 from alibi.engine.game import GameEngine
 from alibi.engine.state import Notebook
 from alibi.llm.base import ChatClient, ChatMessage
@@ -109,13 +110,33 @@ class DetectiveTurn(BaseModel):
     valid_action: bool
 
 
+class PlayedGame(BaseModel):
+    """What the agent did in one game, before the engine judges it.
+
+    `draft` is the accusation the agent first chose, before reviewing it against the
+    notebook; `accusation` is the one it submitted.
+    """
+
+    turns: list[DetectiveTurn]
+    draft: Accusation | None
+    accusation: Accusation | None
+    invalid: int
+
+
 class DetectiveGame(BaseModel):
-    """Record of one simulated game."""
+    """Record of one simulated game.
+
+    The `draft_*` fields describe the accusation before the notebook review, judged by the
+    same rule, to measure what the review changes.
+    """
 
     scenario_id: str
     outcome: GameOutcome
     accused_id: str | None
     evidence: list[str]
+    draft_outcome: GameOutcome
+    draft_accused_id: str | None
+    draft_evidence: list[str]
     questions: int
     clues_found: int
     clues_total: int
@@ -129,7 +150,12 @@ class DetectiveGame(BaseModel):
 
 
 class DetectiveSummary(BaseModel):
-    """Aggregated results of several simulated games."""
+    """Aggregated results of several simulated games.
+
+    `review_change_rate` is the share of accusations whose suspect or cited clues the
+    notebook review changed; `review_saves` and `review_losses` count games the review
+    turned into a solve or out of one.
+    """
 
     games: int
     solve_rate: float
@@ -142,6 +168,9 @@ class DetectiveSummary(BaseModel):
     invalid_action_rate: float
     early_accusation_rate: float
     fallback_rate: float
+    review_change_rate: float
+    review_saves: int
+    review_losses: int
     detective_calls: int
     suspect_llm_calls: int
 
@@ -201,12 +230,12 @@ class DetectiveAgent:
         self.calls = 0
         self.early_accusations = 0
 
-    def play(self, session: GameSession) -> tuple[list[DetectiveTurn], Accusation | None, int]:
+    def play(self, session: GameSession) -> PlayedGame:
         """Play one game until accusation or budget exhaustion.
 
         Returns:
-            The turns played, the accusation (None if no valid one was obtained) and the
-            number of unusable actions.
+            The turns, the accusation before and after the review (None if no valid one
+            was obtained) and the number of unusable actions.
         """
         briefing = session.briefing()
         suspects = [s.id for s in briefing.suspects]
@@ -224,8 +253,13 @@ class DetectiveAgent:
             valid = action is not None
             if action is not None and action.action == "accuse":
                 if not pending:
-                    action = self._review(briefing, session.notebook(), turns, action)
-                    return turns, _accusation(action), invalid
+                    reviewed = self._review(briefing, session.notebook(), turns, action)
+                    return PlayedGame(
+                        turns=turns,
+                        draft=_accusation(action),
+                        accusation=_accusation(reviewed),
+                        invalid=invalid,
+                    )
                 self.early_accusations += 1
                 refused_in_a_row += 1
                 if refused_in_a_row <= MAX_EARLY_ACCUSATIONS:
@@ -241,9 +275,14 @@ class DetectiveAgent:
             turns.append(_turn(action, result, valid))
         action = self._decide(briefing, session.notebook(), turns, FINAL_INSTRUCTION)
         if action is None or action.action != "accuse":
-            return turns, None, invalid + 1
-        action = self._review(briefing, session.notebook(), turns, action)
-        return turns, _accusation(action), invalid
+            return PlayedGame(turns=turns, draft=None, accusation=None, invalid=invalid + 1)
+        reviewed = self._review(briefing, session.notebook(), turns, action)
+        return PlayedGame(
+            turns=turns,
+            draft=_accusation(action),
+            accusation=_accusation(reviewed),
+            invalid=invalid,
+        )
 
     def _pending(self, suspects: list[str], turns: list[DetectiveTurn]) -> list[str]:
         """Suspects that still need questions before an accusation is accepted."""
@@ -299,8 +338,11 @@ def run_detective(
     for _ in range(games):
         engine = make_engine(scenario)
         calls_before, early_before = agent.calls, agent.early_accusations
-        turns, accusation, invalid = agent.play(engine)
+        played = agent.play(engine)
+        turns, accusation, draft = played.turns, played.accusation, played.draft
         verdict = engine.accuse(accusation) if accusation else None
+        # Judged without the engine: the game is over and the draft was never submitted.
+        draft_verdict = judge_accusation(scenario, draft) if draft else None
         notebook = engine.notebook()
         records.append(
             DetectiveGame(
@@ -308,11 +350,14 @@ def run_detective(
                 outcome=verdict.outcome if verdict else "no_accusation",
                 accused_id=verdict.accused_id if verdict else None,
                 evidence=accusation.evidence if accusation else [],
+                draft_outcome=draft_verdict.outcome if draft_verdict else "no_accusation",
+                draft_accused_id=draft.suspect_id if draft else None,
+                draft_evidence=draft.evidence if draft else [],
                 questions=len(turns),
                 clues_found=len(notebook.clue_ids),
                 clues_total=len(scenario.clues),
                 lies_broken=sum(e.kind == "contradiction" for e in notebook.entries),
-                invalid_actions=invalid,
+                invalid_actions=played.invalid,
                 early_accusations=agent.early_accusations - early_before,
                 detective_calls=agent.calls - calls_before,
                 suspect_llm_calls=engine.stats["llm_calls"],
@@ -336,6 +381,7 @@ def summarize(games: list[DetectiveGame], culprits: dict[str, str]) -> Detective
     solved = [g for g in games if g.outcome == "solved"]
     questions = sum(g.questions for g in games)
     decisions = sum(g.detective_calls for g in games)
+    accused = [g for g in games if g.accused_id is not None]
     return DetectiveSummary(
         games=total,
         solve_rate=_rate(len(solved), total),
@@ -354,6 +400,9 @@ def summarize(games: list[DetectiveGame], culprits: dict[str, str]) -> Detective
         invalid_action_rate=_rate(sum(g.invalid_actions for g in games), decisions),
         early_accusation_rate=_rate(sum(g.early_accusations for g in games), decisions),
         fallback_rate=_rate(sum(g.fallback_replies for g in games), questions),
+        review_change_rate=_rate(sum(_review_changed(g) for g in accused), len(accused)),
+        review_saves=sum(g.outcome == "solved" and g.draft_outcome != "solved" for g in games),
+        review_losses=sum(g.draft_outcome == "solved" and g.outcome != "solved" for g in games),
         detective_calls=decisions,
         suspect_llm_calls=sum(g.suspect_llm_calls for g in games),
     )
@@ -411,6 +460,13 @@ def _turn(action: DetectiveAction, result: TurnResult, valid: bool) -> Detective
 
 def _accusation(action: DetectiveAction) -> Accusation:
     return Accusation(suspect_id=action.suspect, evidence=action.evidence)
+
+
+def _review_changed(game: DetectiveGame) -> bool:
+    """Whether the review changed the suspect or the set of cited clues."""
+    return game.draft_accused_id != game.accused_id or set(game.draft_evidence) != set(
+        game.evidence
+    )
 
 
 def _rate(count: float, total: int) -> float:
