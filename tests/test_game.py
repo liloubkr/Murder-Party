@@ -59,6 +59,21 @@ def test_key_clue_question_gets_canonical_answer_without_llm(scenario: Scenario)
     assert client.calls == []
 
 
+def test_two_questions_with_a_clue_each_get_both_answers(scenario: Scenario) -> None:
+    client = FakeChatClient()
+    engine = GameEngine(scenario, client)
+    result = engine.ask(
+        "ben", "Where were you after the toast, and did you buy anything at the chemist?"
+    )
+    assert result.source == "canonical"
+    assert result.reply == (
+        "I cleared the glasses after the toast. "
+        "Miss Anna sent me to the chemist. I kept the receipt."
+    )
+    assert [c.id for c in result.new_clues] == ["clue_glass", "clue_receipt"]
+    assert client.calls == []
+
+
 def test_repeated_key_question_reveals_clue_once(scenario: Scenario) -> None:
     engine = GameEngine(scenario, FakeChatClient())
     engine.ask("ben", "Tell me about the receipt.")
