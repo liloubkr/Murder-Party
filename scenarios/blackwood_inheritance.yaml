@@ -20,6 +20,7 @@ timeline:
   - {time: "21:30", event: "Mrs Hale fills the study decanter with brandy", known_by: [agnes]}
   - {time: "21:45", event: "Clara cuts foxglove stems in the greenhouse", known_by: [clara]}
   - {time: "22:00", event: "Hugo leaves the study after taking dictation", known_by: [hugo]}
+  - {time: "22:10", event: "Mrs Hale brings Hugo a pot of tea in his room; he is at his ledgers", known_by: [agnes, hugo]}
   - {time: "22:15", event: "Clara slips into the empty study", known_by: [clara]}
   - {time: "22:15", event: "Mrs Hale sees Miss Clara walking towards the study corridor", known_by: [agnes]}
   - {time: "22:30", event: "Tom locks the greenhouse and finds foxglove stems cut", known_by: [tom]}
@@ -39,6 +40,7 @@ suspects:
       - "I live at the manor; Uncle Edmund paid for everything since my parents died."
       - "Uncle Edmund disapproved of my friends in town."
       - "I spent most of the evening alone."
+      - "I saw nobody in the corridors that evening."
       - "Uncle Edmund had supper with me and Mr Pratt at eight; he barely spoke and left early for his study."
       - "Mrs Hale has never liked me; she reports everything I do to my uncle."
       - "Hugo Pratt follows Uncle Edmund around like a shadow and knows all his papers."
@@ -68,19 +70,20 @@ suspects:
       - "Supper was served at eight to Sir Edmund, Miss Clara and Mr Pratt; Sir Edmund hardly touched his food."
       - "Tom Reed came to the kitchen door at seven for his wages and left in a black mood."
       - "Mr Pratt has been nervous all week; he jumps whenever Sir Edmund calls for him."
+      - "At ten past ten I took Mr Pratt a pot of tea in his room; he was at his ledgers."
       - "When I found Sir Edmund, the window was shut, the fire was low and nothing had been disturbed."
     secrets:
       - fact: "Every evening I pour myself a small glass from the decanter before taking it to the study."
         reveal_if: [clue_decanter]
     canonical_answers:
       - intent: alibi_other
-        text: "Miss Clara, at the piano? Not tonight, sir. The music room was locked all evening, and the only key is here on my ring. I did see her walking towards the study corridor at a quarter past ten."
+        text: "Miss Clara, at the piano? Not tonight, sir. The music room was locked all evening, and the only key is here on my ring. I did see her walking towards the study corridor at a quarter past ten. Mr Pratt was in his room: I took him his tea at ten past ten, and he was at his ledgers."
         reveals: [clue_piano]
       - intent: object_evidence
         text: "Every key of this house is on my ring, sir. The music room was locked from supper until you arrived; nobody could have played that piano."
         reveals: [clue_piano]
       - intent: whereabouts
-        text: "Doing my evening rounds, sir. I lock the rooms myself; the music room was locked all evening and the key never left my ring. At a quarter past ten I saw Miss Clara walking towards the study corridor."
+        text: "Doing my evening rounds, sir. I lock the rooms myself; the music room was locked all evening and the key never left my ring. At ten past ten I took Mr Pratt his tea in his room, where he was at his ledgers, and at a quarter past ten I saw Miss Clara walking towards the study corridor."
         reveals: [clue_piano]
       - intent: motive
         text: "It is not my place to say, sir, but Sir Edmund paid Miss Clara's gambling debts twice. He kept her notes of hand in his desk, and he swore there would not be a third time."
@@ -102,6 +105,7 @@ suspects:
       - "Sir Edmund was to see his solicitor at nine tomorrow morning."
       - "At supper Sir Edmund said Miss Clara's friends in town were a disgrace to the family."
       - "After leaving the study at ten I went to my room and worked on the household accounts until eleven."
+      - "Mrs Hale brought me a pot of tea in my room at ten past ten."
     secrets:
       - fact: "I have been padding my expense claims for a year, and Sir Edmund found out on Monday."
         reveal_if: [clue_ious]
@@ -113,7 +117,7 @@ suspects:
         text: "I served Sir Edmund for nine years. He trusted me with his papers, including the new will I typed on Tuesday; here is the draft. It leaves Miss Clara nothing."
         reveals: [clue_will]
       - intent: whereabouts
-        text: "In the study with Sir Edmund until ten, taking dictation. He went over the new will I had typed on Tuesday, the one that leaves Miss Clara nothing. Here is the draft."
+        text: "In the study with Sir Edmund until ten, taking dictation. He went over the new will I had typed on Tuesday, the one that leaves Miss Clara nothing; here is the draft. Then I went to my room and worked on the accounts until eleven. Mrs Hale brought me tea there at ten past ten."
         reveals: [clue_will]
       - intent: object_evidence
         unlock: [clue_will]
@@ -133,7 +137,7 @@ suspects:
       - "I locked the greenhouse at half past ten and found six foxglove stems cut clean with secateurs."
       - "I did not cut them and I did not see who did."
       - "I live in the cottage by the kitchen garden; after locking up I went home and ate my supper there."
-      - "Miss Clara sometimes comes into the greenhouse to cut flowers for her room."
+      - "Miss Clara is the only one who comes into the greenhouse to cut flowers for her room; she knows where the secateurs hang."
       - "Mrs Hale is the only one in that house who treats me decently."
       - "The secateurs hang on a hook inside the greenhouse door; anyone could take them."
     secrets:
@@ -146,10 +150,10 @@ suspects:
         admission: "We argued this morning. He sacked me and cut me out of his will. I was angry, but I never went near the house tonight."
     canonical_answers:
       - intent: whereabouts
-        text: "I was locking the greenhouse at half past ten. Someone had been at my foxgloves: six stems cut clean with secateurs. Foxglove is poison, Inspector, every bit of it."
+        text: "I was locking the greenhouse at half past ten. Someone had been at my foxgloves: six stems cut clean with secateurs. Foxglove is poison, Inspector, every bit of it. Only Miss Clara comes in to cut flowers; she knows where the secateurs hang."
         reveals: [clue_foxglove]
       - intent: object_evidence
-        text: "Poison? I grow foxgloves in the greenhouse. Tonight six stems were cut clean, and not by me. I can show you the stalks."
+        text: "Poison? I grow foxgloves in the greenhouse. Tonight six stems were cut clean, and not by me. Only Miss Clara comes in to cut flowers for her room; she knows where the secateurs hang. I can show you the stalks."
         reveals: [clue_foxglove]
 clues:
   - {id: clue_body, kind: body, name: "Sir Edmund's body", description: "Slumped at his desk at 23:00, a half-empty brandy glass beside him.", initial: true}
