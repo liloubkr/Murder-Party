@@ -469,6 +469,29 @@ With 8 games the solve rates of the last three runs (3, 1, 2) are within each ot
 noise; clue discovery and the number of games holding every required clue are the steadier
 signs, and both are the best so far.
 
+### Blackwood after the scenario fix
+
+Blackwood was solved once in the eight games of the third to sixth runs, and Hugo was
+accused in six of the seven losses. Three causes, fixed in the scenario (#182): nothing
+linked the cut foxgloves to Clara, Hugo had no alibi after ten (his answer stopped there),
+and Clara, left free, could invent seeing him in the corridor. Tom now says that only Clara
+cuts flowers in the greenhouse, Mrs Hale brings Hugo tea in his room at ten past ten (in his
+answer and hers), and Clara knows she saw nobody that evening.
+
+Four Blackwood games (run of 2026-12-10, 65 detective calls and 37 suspect calls):
+
+| | Runs 3 to 6 | After #182 |
+|---|---|---|
+| **Solved** | 1/8 | **3/4** |
+| Hugo accused | 6/8 | 1/4 |
+| Clues discovered | | 88 % |
+| Accusations changed by the review (saved, lost) | | 2/4 (2, 0) |
+| Fallback replies | | 2 % |
+
+The review saved two games: both first accused Clara without enough evidence and added the
+missing clue from the notebook. The remaining loss still accused Hugo. Four games are few;
+the next full run will tell whether the change holds.
+
 The fixture smoke run (2026-12-02, 3 games of 12 questions) solved 1 of 3; it checked that
 the loop works end to end.
 
