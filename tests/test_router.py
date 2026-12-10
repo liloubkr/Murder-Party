@@ -72,21 +72,36 @@ def test_answer_whose_clues_are_held_goes_to_llm(scenario: Scenario) -> None:
     assert select_canonical_answer(ben, prediction, {"clue_receipt"}) is None
 
 
-def test_second_question_with_a_new_clue_wins(scenario: Scenario) -> None:
+def test_second_question_with_a_new_clue_is_served(scenario: Scenario) -> None:
     ben = scenario.suspect("ben")
     readings = [_predict(Intent.WHEREABOUTS), _predict(Intent.WHEREABOUTS)]
     readings.append(_predict(Intent.OBJECT_EVIDENCE))
-    answer = select_for_questions(ben, readings, {"clue_glass"})
-    assert answer is not None and answer.reveals == ["clue_receipt"]
+    answers = select_for_questions(ben, readings, {"clue_glass"})
+    assert [a.reveals for a in answers] == [["clue_receipt"]]
 
 
-def test_whole_message_answer_comes_first(scenario: Scenario) -> None:
+def test_every_question_with_a_new_clue_is_served_in_order(scenario: Scenario) -> None:
     ben = scenario.suspect("ben")
-    readings = [_predict(Intent.WHEREABOUTS), _predict(Intent.OBJECT_EVIDENCE)]
-    answer = select_for_questions(ben, readings, set())
-    assert answer is not None and answer.reveals == ["clue_glass"]
+    readings = [_predict(Intent.WHEREABOUTS)]
+    readings += [_predict(Intent.OBJECT_EVIDENCE), _predict(Intent.WHEREABOUTS)]
+    answers = select_for_questions(ben, readings, set())
+    # The questions in the order asked; the whole-message answer is already among them.
+    assert [a.reveals for a in answers] == [["clue_receipt"], ["clue_glass"]]
+
+
+def test_the_same_answer_is_served_once(scenario: Scenario) -> None:
+    ben = scenario.suspect("ben")
+    readings = [_predict(Intent.OBJECT_EVIDENCE)] * 3
+    assert [a.reveals for a in select_for_questions(ben, readings, set())] == [["clue_receipt"]]
+
+
+def test_whole_message_answer_without_a_new_clue_is_still_served(scenario: Scenario) -> None:
+    anna = scenario.suspect("anna")
+    readings = [_predict(Intent.WHEREABOUTS), _predict(Intent.SMALL_TALK)]
+    answers = select_for_questions(anna, readings, set())
+    assert [a.text for a in answers] == ["The garden, Inspector."]
 
 
 def test_no_reading_with_an_answer_goes_to_llm(scenario: Scenario) -> None:
     readings = [_predict(Intent.SMALL_TALK), _predict(Intent.MOTIVE, confidence=0.3)]
-    assert select_for_questions(scenario.suspect("ben"), readings, set()) is None
+    assert select_for_questions(scenario.suspect("ben"), readings, set()) == []

@@ -108,7 +108,7 @@ class _Draft:
     reply: str
     claims: list[str]
     source: ReplySource
-    canonical: CanonicalAnswer | None = None
+    canonicals: list[CanonicalAnswer] = field(default_factory=list)
     broken_lies: list[Lie] = field(default_factory=list)
     remember: bool = True
     story: bool = False  # the agent says this reply tells its lie
@@ -224,7 +224,7 @@ class GameEngine:
         else:
             draft = self._answer(suspect, message, shown, prediction, confronted)
 
-        new_clues, clue_entries = self._reveal(draft.canonical, suspect)
+        new_clues, clue_entries = self._reveal(draft.canonicals, suspect)
         lie_entries = self._flag_broken_lies(suspect, draft.broken_lies, shown)
         statement_entries = (
             self._record(
@@ -361,8 +361,8 @@ class GameEngine:
         A confrontation always goes to the agent: it calls for a reaction, not a statement.
         """
         state = self._suspect_state(suspect)
-        canonical = (
-            None
+        canonicals = (
+            []
             if confronted
             else select_for_questions(
                 suspect,
@@ -373,16 +373,17 @@ class GameEngine:
             )
         )
         logger.info(
-            "turn %d %s intent=%s conf=%.2f canonical=%s",
+            "turn %d %s intent=%s conf=%.2f canonical=%d",
             self.state.turn,
             suspect.id,
             prediction.intent,
             prediction.confidence,
-            canonical is not None,
+            len(canonicals),
         )
-        if canonical is not None:
+        if canonicals:
             self.stats["canonical"] += 1
-            return _Draft(canonical.text, [canonical.text], "canonical", canonical)
+            texts = [answer.text for answer in canonicals]
+            return _Draft(" ".join(texts), texts, "canonical", canonicals)
         agent_message = _with_testimony_note(_with_shown_note(message, shown), confronted)
         history = self.state.histories.get(suspect.id, [])
         if is_repeated_question(message, [e.player_message for e in history]):
@@ -494,9 +495,10 @@ class GameEngine:
         broken = self._suspect_state(suspect).broken_lies
         active = [lie for lie in suspect.lies if lie.about not in broken]
         said = content_words(draft.reply)
-        lying = (
-            draft.canonical is not None and draft.canonical.lie in {lie.about for lie in active}
-        ) or any(overlap_leak(lie.claim, said, TELL_OVERLAP, min_words=1) for lie in active)
+        active_ids = {lie.about for lie in active}
+        lying = any(answer.lie in active_ids for answer in draft.canonicals) or any(
+            overlap_leak(lie.claim, said, TELL_OVERLAP, min_words=1) for lie in active
+        )
         lying = lying or (draft.story and bool(active))
         if not lying:
             return None
@@ -517,12 +519,12 @@ class GameEngine:
         return self.state.suspect_states.get(suspect.id, SuspectState())
 
     def _reveal(
-        self, answer: CanonicalAnswer | None, suspect: Suspect
+        self, answers: list[CanonicalAnswer], suspect: Suspect
     ) -> tuple[list[ClueCard], list[NotebookEntry]]:
-        """Add the answer's clues to the notebook; return the new cards and entries."""
+        """Add the answers' clues to the notebook; return the new cards and entries."""
         cards: list[ClueCard] = []
         entries: list[NotebookEntry] = []
-        for clue_id in answer.reveals if answer else []:
+        for clue_id in (clue_id for answer in answers for clue_id in answer.reveals):
             clue = self.scenario.clue(clue_id)
             if self.state.notebook.add_clue(clue.id, clue.name, suspect_id=suspect.id):
                 cards.append(ClueCard.from_clue(clue))
@@ -550,7 +552,7 @@ class GameEngine:
         """Claims of this turn that deserve a notebook line."""
         if draft.broken_lies:
             return set()  # already in the notebook as a contradiction
-        if draft.canonical is not None:
+        if draft.canonicals:
             return set(draft.claims)
         held = set(self.state.notebook.clue_ids)
         return set(
