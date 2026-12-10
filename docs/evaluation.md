@@ -425,6 +425,50 @@ The solve rate went down from 3/8 to 1/8 with the same clue discovery: with 8 ga
 games more or less is within the noise, and fewer games held every required clue (2
 against 3). The review itself did what it was added for, and no more.
 
+### Sixth run: after the routing fixes of the fifth run
+
+Two changes since the fifth run: whereabouts questions without a time are routed (#171),
+and a message that asks several questions gets every canonical answer that reveals a new
+clue (#177). Same setup (run of 2026-12-10, 130 detective calls and 73 suspect calls, no
+rate-limit failure, no fallback reply).
+
+| | Fourth run | Fifth run | Sixth run |
+|---|---|---|---|
+| **Solved** | **3/8** | 1/8 | 2/8 (Blackwood, Gull Rock) |
+| Culprit found | 6/8 | 6/8 | **7/8** |
+| Clues discovered | 75 % | 75 % | **83 %** |
+| Games holding every clue the confession needs | 3/8 | 2/8 | **4/8** |
+| Of those, solved | 3/3 | 1/2 | 2/4 |
+| Accusations leaving out a required clue the agent held | 0/8 | 0/8 | 1/8 |
+| Accusations changed by the review (saved, lost) | | 3/8 (1, 0) | 1/8 (0, 0) |
+| Replies from canonical answers | 30 % | 32 % | 35 % |
+| Lies broken by evidence | 1.25 per game | 1.75 per game | 1.5 per game |
+| Questions per game | 13.75 | 14.5 | 13.5 |
+| Unusable actions, fallback replies | 0 %, 1.8 % | 0.7 %, 0 % | 0 %, 0 % |
+
+**The fixes did what they were for.** The two clues they targeted were found in every game
+of their scenario: the bank slips in both Curtain Call games (once together with the
+stage-door book, from "where were you during the interval, how did you get on with Lionel,
+and who had a reason to want him dead?"), and the cut foxgloves in both Blackwood games
+(once from "what were you doing all evening yesterday around the time Sir Edmund died?").
+Replayed with the final router and classifier, no question of this run that should have
+revealed a clue missed it.
+
+**What is left is the agent's reasoning and choice of questions:**
+
+- **Two games held every required clue and still failed.** Blackwood accused Hugo with the
+  foxgloves and the piano in hand, as in the fifth run; on the Night Train the agent
+  accused the culprit but left out the kiosk clue, and the review did not add it.
+- **Four games missed a clue whose routes the agent never took:** the cartridge tin twice
+  (Ivy gives it about an object once the props log is found, or about the unfired blank;
+  she was asked where she was, about Lionel and about other people), the letter (Noor was
+  never asked about the professor, a motive or an object) and, on the Night Train, the
+  kiosk and the letter opener.
+
+With 8 games the solve rates of the last three runs (3, 1, 2) are within each other's
+noise; clue discovery and the number of games holding every required clue are the steadier
+signs, and both are the best so far.
+
 The fixture smoke run (2026-12-02, 3 games of 12 questions) solved 1 of 3; it checked that
 the loop works end to end.
 
