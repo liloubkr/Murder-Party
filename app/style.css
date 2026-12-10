@@ -254,6 +254,7 @@ header[data-testid="stHeader"] { background: var(--bg); }
   0%, 100% { box-shadow: 0 0 0 rgba(226, 168, 72, 0); }
   50% { box-shadow: 0 0 14px rgba(226, 168, 72, 0.6); }
 }
+.alibi-tag.slip { color: var(--stamp); border-color: var(--stamp); }
 .alibi-tag.shown {
   background: var(--surface); border-color: var(--line); color: var(--text-soft); animation: none;
 }
