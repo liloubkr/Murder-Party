@@ -32,6 +32,7 @@ from alibi.nlu.intent_model import (
     EmbeddingIntentClassifier,
     SentenceEncoder,
     load_examples,
+    training_fingerprint,
     with_vocatives,
 )
 from alibi.nlu.keyword_intent import KeywordIntentClassifier
@@ -146,7 +147,7 @@ def main() -> None:
         encoder, [t for t, _ in augmented], [y for _, y in augmented], c=best_c
     )
     path = get_settings().intent_model_path
-    final.save(path, args.encoder)
+    final.save(path, args.encoder, training_fingerprint())
     save_json(report, RESULTS_PATH)
     logger.info("model saved to %s, metrics to %s", path, RESULTS_PATH)
 
