@@ -8,6 +8,7 @@ from alibi.scenarios.loader import (
     ScenarioError,
     check_scenario,
     discoverable_clues,
+    library_fingerprint,
     load_library,
     load_scenario,
 )
@@ -98,3 +99,17 @@ def test_library_is_sorted_and_rejects_duplicate_ids(
 
 def test_empty_library(tmp_path: Path) -> None:
     assert load_library(tmp_path) == []
+
+
+def test_library_fingerprint_follows_edits_and_new_files(tmp_path: Path) -> None:
+    data = yaml.safe_load(FIXTURE.read_text(encoding="utf-8"))
+    first = write(tmp_path, "a.yaml", data)
+    before = library_fingerprint(tmp_path)
+    assert library_fingerprint(tmp_path) == before
+
+    first.write_text(first.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    edited = library_fingerprint(tmp_path)
+    assert edited != before
+
+    write(tmp_path, "b.yaml", {**data, "id": "other"})
+    assert library_fingerprint(tmp_path) != edited
