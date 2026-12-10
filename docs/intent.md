@@ -2,7 +2,7 @@
 
 The router serves a hand-written canonical answer only when the player's message has an
 investigative intent with enough confidence (`alibi/engine/router.py`). The intent also
-feeds the input guard (`cheating`) and the notebook (`alibi/engine/notability.py`). A wrong
+feeds the input guard (`cheating`). A wrong
 confident prediction is the worst error: the suspect gives the wrong canonical answer.
 
 ## Model

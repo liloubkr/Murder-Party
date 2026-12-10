@@ -46,6 +46,7 @@ from alibi.ui.view import (  # noqa: E402
     library_cards,
     statements_by_suspect,
     suggested_questions,
+    testimonies_about,
 )
 
 DEFAULT_REMARK = "Can you explain this?"
@@ -274,11 +275,16 @@ def briefing() -> None:
 
 
 def _suspect_picker(scenario: Scenario) -> str:
-    """Suspects as portrait chips above the conversation; return the selected id."""
+    """Suspects as a column of portrait buttons on the left; return the selected id.
+
+    On the left rather than above the conversation (playtest, #187): switching suspect is
+    one click wherever the conversation is scrolled.
+    """
     game = _game()
     selected = st.session_state.get("suspect") or scenario.suspects[0].id
     styles = []
-    with st.container(key="suspect-picker", horizontal=True):
+    with st.sidebar, st.container(key="suspect-picker"):
+        st.caption("Suspects")
         for suspect in scenario.suspects:
             temper = game.temper(suspect.id)
             image = _portrait_uri(
@@ -396,8 +402,8 @@ def play() -> None:
     for message, icon in st.session_state.toasts:
         st.toast(message, icon=icon)
     st.session_state.toasts = []
-    _sidebar(scenario)
     suspect_id = _suspect_picker(scenario)
+    _sidebar(scenario)
     suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
     turns = game.transcript(suspect_id)
     _badge(suspect.name, suspect.role, suspect_id)
@@ -427,7 +433,7 @@ def play() -> None:
     suggestion = _suggestions(scenario, [t.player_message for t in turns])
     with st.container(key="pickers", horizontal=True):
         shown = _evidence_picker(scenario, suspect.name)
-        confronted = _testimony_picker(suspect_id, suspect.name)
+        confronted = _testimony_picker(scenario, suspect_id, suspect.name)
     question = st.chat_input(f"Ask {suspect.name} a question")
     if shown:
         _send(scenario, suspect_id, *shown)
@@ -498,17 +504,13 @@ def _evidence_picker(scenario: Scenario, name: str) -> tuple[str, str] | None:
     return chosen
 
 
-def _testimony_picker(suspect_id: str, name: str) -> tuple[str, str] | None:
-    """Other suspects' notebook statements; return `(remark, statement)` once one is used."""
-    statements = [
-        entry
-        for entry in _game().notebook().entries
-        if entry.kind == "statement" and entry.suspect_id not in (None, suspect_id)
-    ]
+def _testimony_picker(scenario: Scenario, suspect_id: str, name: str) -> tuple[str, str] | None:
+    """What others said about this suspect; return `(remark, statement)` once one is used."""
+    statements = testimonies_about(_game().notebook(), scenario, suspect_id)
     chosen = None
     with st.popover("Confront with testimony", icon=":material/record_voice_over:"):
         if not statements:
-            st.caption("Nothing to quote yet: question the other suspects first.")
+            st.caption(f"Nobody has mentioned {name} yet: ask the others about them.")
             return None
         remark = st.text_input("What do you say?", value=CONFRONT_REMARK, key="confront-remark")
         for index, entry in enumerate(statements):

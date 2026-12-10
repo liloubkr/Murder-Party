@@ -276,12 +276,14 @@ div[data-testid="stPopoverBody"] { min-width: min(40rem, 92vw); background: var(
 }
 
 /* Suspect picker: portrait chips; the border shows the suspect's temper */
-.st-key-suspect-picker { flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem; }
-.st-key-suspect-picker > div { width: auto !important; flex: 0 1 auto; }
+/* Suspects: a column of portrait buttons at the top of the left column */
+.st-key-suspect-picker { gap: 0.45rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px dashed var(--line); }
+.st-key-suspect-picker .stElementContainer, .st-key-suspect-picker .stButton { width: 100% !important; }
 .st-key-suspect-picker button {
-  min-height: 2.6rem; padding: 0.2rem 0.9rem 0.2rem 2.9rem; border-radius: 2rem;
+  width: 100%; justify-content: flex-start; text-align: left;
+  min-height: 3rem; padding: 0.2rem 0.9rem 0.2rem 3.3rem; border-radius: 2rem;
   border: 2px solid var(--line); background-color: var(--surface); color: var(--text);
-  background-repeat: no-repeat; background-size: 2.1rem; background-position: 0.3rem center;
+  background-repeat: no-repeat; background-size: 2.5rem; background-position: 0.3rem center;
 }
 .st-key-suspect-picker button[kind="primary"] {
   background-color: var(--mine); color: var(--text); font-weight: 600;

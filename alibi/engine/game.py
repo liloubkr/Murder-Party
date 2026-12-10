@@ -231,7 +231,7 @@ class GameEngine:
                 suspect,
                 _with_testimony_note(_with_shown_note(message, shown), confronted),
                 draft,
-                self._notable(suspect, draft, prediction),
+                self._notable(suspect, draft),
             )
             if draft.remember
             else []
@@ -548,16 +548,14 @@ class GameEngine:
             self.state.notebook.add_entry(entry)
         return entries
 
-    def _notable(self, suspect: Suspect, draft: _Draft, prediction: IntentPrediction) -> set[str]:
+    def _notable(self, suspect: Suspect, draft: _Draft) -> set[str]:
         """Claims of this turn that deserve a notebook line."""
         if draft.broken_lies:
             return set()  # already in the notebook as a contradiction
         if draft.canonicals:
             return set(draft.claims)
         held = set(self.state.notebook.clue_ids)
-        return set(
-            notable_claims(draft.claims, self.scenario, suspect, prediction, held, self._threshold)
-        )
+        return set(notable_claims(draft.claims, self.scenario, suspect, held))
 
     def _record(
         self, suspect: Suspect, message: str, draft: _Draft, notable: set[str]
