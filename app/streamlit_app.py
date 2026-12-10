@@ -426,7 +426,15 @@ def play() -> None:
         face = _portrait(scenario, suspect_id, face_expression("", False, caught, bool(turn.tell)))
         _html(
             ui.bubble(
-                turn.reply, suspect.name, face, False, caught, found, tell=turn.tell, typed=latest
+                turn.reply,
+                suspect.name,
+                face,
+                False,
+                caught,
+                found,
+                tell=turn.tell,
+                typed=latest,
+                slip=turn.slip is not None,
             )
         )
     _reveal_new_clues(scenario, turns[-1].new_clues if turns else [])
@@ -550,6 +558,13 @@ def _send(
         for e in result.new_entries
         if e.kind == "contradiction"
     ]
+    if result.slip:
+        st.session_state.toasts.append(
+            (
+                f"{suspect.name} let something slip in anger. Noted in your notebook.",
+                ":material/campaign:",
+            )
+        )
     st.rerun()
 
 

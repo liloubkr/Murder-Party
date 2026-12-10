@@ -33,6 +33,9 @@ player message (+ optional clue shown)
                         accusation +1.5, repeated question +1; -1 every 30 s;
                         irritated from 1.5, angry from 5, silent at 10 until
                         below 8 (`engine/temper.py`, games only)
+ -> slip                angry, once per bout: one unsaid fact of the sheet naming
+                        another suspect is added to the reply, never one that repeats
+                        a clue-revealing canonical answer (`engine/slip.py`)
 ```
 
 If no LLM provider answers (`FailoverClient` tries each configured provider), the suspect

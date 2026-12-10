@@ -181,6 +181,7 @@ def bubble(
     confronted: str | None = None,
     tell: str | None = None,
     typed: bool = False,
+    slip: bool = False,
 ) -> str:
     """One chat message: the inspector's on the right, the suspect's on the left.
 
@@ -195,6 +196,7 @@ def bubble(
         confronted: Another suspect's statement the inspector quotes.
         tell: Stage direction betraying a lie, shown in italics under the reply.
         typed: Reveal the text word by word, as if being typed (the latest reply).
+        slip: The angry suspect let a fact slip about someone else: tagged as such.
     """
     side = "right" if mine else "left"
     kind = " caught" if caught else ""
@@ -206,6 +208,8 @@ def bubble(
         tags += f'<div class="alibi-tag shown">Shows: {escape(exhibit)}</div>'
     if confronted:
         tags += f'<div class="alibi-tag shown">Quotes: {escape(confronted)}</div>'
+    if slip:
+        tags += '<div class="alibi-tag slip">Let slip in anger</div>'
     if tell:
         tags += f'<div class="alibi-tell">{escape(tell)}</div>'
     body = reveal(text, TYPING_PACE) if typed else escape(text)

@@ -26,6 +26,7 @@ from alibi.engine.consistency import ConsistencyChecker, is_repeated_question
 from alibi.engine.evidence import apply_evidence
 from alibi.engine.notability import notable_claims
 from alibi.engine.router import DEFAULT_CONFIDENCE_THRESHOLD, select_for_questions
+from alibi.engine.slip import pick_slip, with_intro
 from alibi.engine.state import GamePhase, GameState, Notebook, NotebookEntry
 from alibi.engine.temper import (
     CALM,
@@ -155,6 +156,8 @@ class GameEngine:
         self._evasions: Counter[str] = Counter()
         self._accusations: Counter[str] = Counter()
         self._tells: Counter[str] = Counter()
+        # Suspects who may let a fact slip at their next angry reply (once per bout of anger).
+        self._slip_ready: set[str] = {s.id for s in scenario.suspects}
         for clue in scenario.clues:
             if clue.initial:
                 self.state.notebook.add_clue(clue.id, clue.name)
@@ -223,6 +226,7 @@ class GameEngine:
             )
         else:
             draft = self._answer(suspect, message, shown, prediction, confronted)
+        slip = self._slip(suspect, draft)
 
         new_clues, clue_entries = self._reveal(draft.canonicals, suspect)
         lie_entries = self._flag_broken_lies(suspect, draft.broken_lies, shown)
@@ -231,7 +235,7 @@ class GameEngine:
                 suspect,
                 _with_testimony_note(_with_shown_note(message, shown), confronted),
                 draft,
-                self._notable(suspect, draft),
+                self._notable(suspect, draft) | ({slip} if slip else set()),
             )
             if draft.remember
             else []
@@ -244,6 +248,7 @@ class GameEngine:
             shown=ClueCard.from_clue(shown) if shown else None,
             confronted=confronted,
             tell=self._tell(suspect, draft),
+            slip=slip,
             new_clues=new_clues,
             new_entries=clue_entries + lie_entries + statement_entries,
         )
@@ -547,6 +552,33 @@ class GameEngine:
         for entry in entries:
             self.state.notebook.add_entry(entry)
         return entries
+
+    def _slip(self, suspect: Suspect, draft: _Draft) -> str | None:
+        """Add to an angry suspect's reply one fact about someone else; return it.
+
+        Once per bout of anger: the suspect must calm below Angry before the next slip.
+        """
+        if self._temper is None:
+            return None
+        if self.temper(suspect.id).label != "Angry":
+            self._slip_ready.add(suspect.id)
+            return None
+        if suspect.id not in self._slip_ready or not draft.remember:
+            return None
+        past = self.state.histories.get(suspect.id, [])
+        said = content_words(
+            " ".join(
+                [draft.reply, *self.state.ledger.claims_of(suspect.id), *(e.reply for e in past)]
+            )
+        )
+        fact = pick_slip(self.scenario, suspect, said)
+        if fact is None:
+            return None
+        self._slip_ready.discard(suspect.id)
+        self.stats["slips"] += 1
+        draft.reply = f"{draft.reply} {with_intro(fact, self.state.turn)}"
+        draft.claims = [*draft.claims, fact]
+        return fact
 
     def _notable(self, suspect: Suspect, draft: _Draft) -> set[str]:
         """Claims of this turn that deserve a notebook line."""
