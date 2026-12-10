@@ -8,6 +8,7 @@ engine, persistence in `alibi.storage`, ranking in `alibi.recsys`; display rules
 `alibi.ui.view` so that they can be tested without Streamlit.
 """
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -15,6 +16,46 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import streamlit as st  # noqa: E402
+
+PACKAGE_DIR = Path(__file__).resolve().parents[1] / "alibi"
+
+
+def _package_stamp() -> str:
+    """Hash of the package's source files (path, modification time, size); cheap per rerun."""
+    digest = hashlib.sha256()
+    for path in sorted(PACKAGE_DIR.rglob("*.py")):
+        info = path.stat()
+        digest.update(
+            f"{path.relative_to(PACKAGE_DIR)}:{info.st_mtime_ns}:{info.st_size};".encode()
+        )
+    return digest.hexdigest()
+
+
+@st.cache_resource
+def _loaded() -> dict[str, str]:
+    """Stamp of the package code this process imported (shared by every session)."""
+    return {}
+
+
+def _reload_package_if_changed() -> str:
+    """Drop the imported `alibi` modules when their sources changed; return the stamp.
+
+    Streamlit re-reads this script on every rerun but keeps imported modules, so after a
+    deploy the new page would run against the old engine (#193). Cached resources hold
+    objects of the old classes and are cleared too.
+    """
+    stamp = _package_stamp()
+    loaded = _loaded()
+    if loaded.get("stamp") not in (None, stamp):
+        for name in [m for m in sys.modules if m == "alibi" or m.startswith("alibi.")]:
+            del sys.modules[name]
+        st.cache_resource.clear()
+        loaded = _loaded()
+    loaded["stamp"] = stamp
+    return stamp
+
+
+CODE_STAMP = _reload_package_if_changed()
 
 from alibi.config import Settings, get_settings  # noqa: E402
 from alibi.engine.api import Accusation, ClueCard  # noqa: E402
@@ -714,6 +755,14 @@ def main() -> None:
     st.set_page_config(page_title="Alibi", layout="wide")
     _html(_style())
     st.session_state.setdefault("screen", "home")
+    if st.session_state.setdefault("code_stamp", CODE_STAMP) != CODE_STAMP:
+        # A game started before a deploy holds objects of the old code: start afresh.
+        st.session_state.code_stamp = CODE_STAMP
+        if st.session_state.screen != "home":
+            st.session_state.screen = "home"
+            st.toast(
+                "Alibi was just updated: please open your case again.", icon=":material/update:"
+            )
     SCREENS[st.session_state.screen]()
 
 
