@@ -9,7 +9,9 @@ from collections.abc import Sequence
 from pydantic import BaseModel
 
 from alibi.engine.api import Outcome
+from alibi.engine.notability import own_name_words
 from alibi.engine.state import Notebook, NotebookEntry
+from alibi.nlu.text import content_words
 from alibi.recsys.recommender import Recommendation
 from alibi.scenarios.schema import CaseSummary, Scenario
 from alibi.storage.db import ScenarioStats
@@ -219,6 +221,25 @@ def statements_by_suspect(notebook: Notebook, scenario: Scenario) -> list[Suspec
                 )
             )
     return groups
+
+
+def testimonies_about(
+    notebook: Notebook, scenario: Scenario, suspect_id: str
+) -> list[NotebookEntry]:
+    """Statements of the other suspects that name `suspect_id`, to confront them with.
+
+    Only these are worth quoting to a suspect; the rest of the notebook (what others said
+    about themselves) would bury them.
+    """
+    suspect = scenario.suspect(suspect_id)
+    names = own_name_words(scenario, suspect)
+    return [
+        entry
+        for entry in notebook.entries
+        if entry.kind == "statement"
+        and entry.suspect_id not in (None, suspect_id)
+        and content_words(entry.text.split(": ", 1)[-1]) & names
+    ]
 
 
 def notebook_sections(notebook: Notebook) -> dict[str, list[NotebookEntry]]:

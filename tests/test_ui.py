@@ -510,3 +510,20 @@ def test_clue_kind_defaults_to_object() -> None:
     assert Clue(id="clue_x", name="X", description="d").kind == "object"
     with pytest.raises(ValidationError):
         Clue(id="clue_x", name="X", description="d", kind="spaceship")
+
+
+def test_only_statements_naming_the_suspect_can_be_quoted_to_them(scenario: Scenario) -> None:
+    from alibi.ui.view import testimonies_about
+
+    notebook = Notebook()
+    lines = [
+        ("ben", "Ben Test: I saw Anna near the cellar at nine."),
+        ("ben", "Ben Test: Lord Test looked tired."),  # the shared surname names nobody
+        ("ben", "Ben Test: I cleared the glasses."),
+        ("anna", "Anna Test: Anna is my name, I was in the garden."),  # her own statement
+    ]
+    for suspect_id, text in lines:
+        notebook.add_entry(NotebookEntry(kind="statement", text=text, suspect_id=suspect_id))
+    quoted = testimonies_about(notebook, scenario, "anna")
+    assert [e.text for e in quoted] == ["Ben Test: I saw Anna near the cellar at nine."]
+    assert testimonies_about(notebook, scenario, "ben") == []
