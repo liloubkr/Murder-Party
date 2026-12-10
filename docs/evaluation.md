@@ -376,6 +376,55 @@ Reading the five unsolved games:
   and both Blackwood games accused Hugo, whose times of leaving the study looked
   inconsistent.
 
+### Fifth run: what the notebook review changes
+
+First run that records the accusation before the review (#168). Since the fourth run the
+classifier also routes "what were you doing ... on the night X died" (#166). Same setup,
+played in two parts because the daily quota ran out after three scenarios: Blackwood,
+Curtain Call and Gull Rock on 2026-12-09, the Night Train on 2026-12-10 (138 detective
+calls and 86 suspect calls in all, no fallback reply). The Blackwood games were played
+before #171 (whereabouts questions without a time).
+
+| | Third run | Fourth run | Fifth run |
+|---|---|---|---|
+| **Solved** | 1/8 | **3/8** | 1/8 (Gull Rock) |
+| Culprit found | 6/8 | 6/8 | 6/8 |
+| Clues discovered | 75 % | 75 % | 75 % |
+| Games holding every clue the confession needs | 3/8 | 3/8 | 2/8 |
+| Of those, solved | 1/3 | 3/3 | 1/2 |
+| Accusations leaving out a required clue the agent held | 2/8 | 0/8 | 0/8 |
+| Replies from canonical answers | 32 % | 30 % | 32 % |
+| Lies broken by evidence | 1.25 per game | 1.25 per game | 1.75 per game |
+| Questions per game | 12.8 | 13.75 | 14.5 |
+| Unusable actions, fallback replies | 0 %, 2.0 % | 0 %, 1.8 % | 0.7 %, 0 % |
+
+**The review.** It changed 3 of the 8 accusations, always by adding clues, never the
+suspect. It turned one game into a solve (Gull Rock: the first draft cited the button and
+the letter but not the radio log) and lost none. The other two changes added clues that
+were not the missing one. It did not catch the one wrong accusation made with every
+required clue in hand (Blackwood: Hugo accused, foxglove and piano both held).
+
+**Why the other seven games were lost.** Six missed a required clue:
+
+- **Two questions, one answer (Curtain Call, twice).** The agent asked the manager
+  "where were you during the interval, and who do you think had a reason to want Lionel
+  dead?". Both parts route to a canonical answer that reveals a new clue (the stage-door
+  book and the bank slips), but the router serves one canonical answer per message, the
+  first one; the motive question was dropped, and the bank slips were never found. This is
+  an engine limit, not an agent choice, and a human player asking the same thing would hit
+  it too.
+- **A question without a time (Blackwood).** "Where were you on the night of Sir Edmund's
+  death?" scored `whereabouts` 0.35, so Tom's canonical answer about the cut foxgloves was
+  not served; fixed after the run (#171, now 0.57).
+- **Agent choices.** The letter (Noor was asked only where she was and whether she noticed
+  anything, never about the professor, a motive or an object), the letter opener and the
+  forged certificate on the Night Train. Each has two or three routes the agent did not
+  take.
+
+The solve rate went down from 3/8 to 1/8 with the same clue discovery: with 8 games, two
+games more or less is within the noise, and fewer games held every required clue (2
+against 3). The review itself did what it was added for, and no more.
+
 The fixture smoke run (2026-12-02, 3 games of 12 questions) solved 1 of 3; it checked that
 the loop works end to end.
 
