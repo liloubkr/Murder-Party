@@ -3,8 +3,12 @@
 Each suspect has a temper in points. Pressure adds points (a broken lie, shown evidence, a
 direct accusation, a repeated question); every `COOL_SECONDS` seconds one point fades. At
 `SILENT_AT` the suspect refuses to talk and only speaks again once the temper has fallen
-below `TALKS_AGAIN_BELOW`, so silence lasts about half a minute. Shown evidence still works
+below `TALKS_AGAIN_BELOW`, so silence lasts about a minute. Shown evidence still works
 during a silence: hard proof is never refused.
+
+The scale is wide on purpose (playtest, #187): one lie broken by shown evidence makes a
+suspect irritated, not angry, a second push soon after makes them angry, and only a
+sustained barrage silences them; each mood lasts long enough to be read.
 
 The clock is injectable so that tests do not wait.
 """
@@ -14,15 +18,15 @@ from collections.abc import Callable
 
 from pydantic import BaseModel
 
-TEMPER_MAX = 6.0
-SILENT_AT = 6.0
-TALKS_AGAIN_BELOW = 3.0
-COOL_SECONDS = 10.0
+TEMPER_MAX = 10.0
+SILENT_AT = 10.0
+TALKS_AGAIN_BELOW = 8.0
+COOL_SECONDS = 30.0
 RISE_BROKEN_LIE = 2.0
 RISE_EVIDENCE = 1.0
 RISE_ACCUSATION = 1.5
 RISE_REPEAT = 1.0
-LABELS = ((1.0, "Calm"), (3.0, "Irritated"), (TEMPER_MAX + 1, "Angry"))
+LABELS = ((1.5, "Calm"), (5.0, "Irritated"), (TEMPER_MAX + 1, "Angry"))
 
 
 class Temper(BaseModel):

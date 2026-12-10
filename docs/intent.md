@@ -2,7 +2,7 @@
 
 The router serves a hand-written canonical answer only when the player's message has an
 investigative intent with enough confidence (`alibi/engine/router.py`). The intent also
-feeds the input guard (`cheating`) and the notebook (`alibi/engine/notability.py`). A wrong
+feeds the input guard (`cheating`). A wrong
 confident prediction is the worst error: the suspect gives the wrong canonical answer.
 
 ## Model
@@ -16,7 +16,10 @@ confidence (threshold 0.5).
 `create_game` and the evaluation scripts use the trained model when
 `INTENT_MODEL_PATH` (default `models/intent.joblib`) exists, the keyword baseline
 (`alibi/nlu/keyword_intent.py`) otherwise. The artefact is not versioned; rebuild it with
-`python eval/train_intent.py` (about a minute on CPU, no LLM call).
+`python eval/train_intent.py` (about a minute on CPU, no LLM call). The artefact records a
+fingerprint of `data/intents/train.yaml`; the Streamlit app retrains when it is missing or
+was trained on other data, and reloads the scenarios when a scenario file changes, so a
+deploy needs no reboot (#185).
 
 ## Data
 

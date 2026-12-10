@@ -30,8 +30,9 @@ player message (+ optional clue shown)
  -> statement ledger    every accepted claim, re-injected in later prompts
  -> notebook            clues, notable statements, contradictions
  -> temper              pressure raises it: broken lie +2, clue shown +1,
-                        accusation +1.5, repeated question +1; -1 every 10 s;
-                        silent at 6 until below 3 (`engine/temper.py`, games only)
+                        accusation +1.5, repeated question +1; -1 every 30 s;
+                        irritated from 1.5, angry from 5, silent at 10 until
+                        below 8 (`engine/temper.py`, games only)
 ```
 
 If no LLM provider answers (`FailoverClient` tries each configured provider), the suspect
@@ -104,8 +105,8 @@ are skipped. Sheet facts written in the third person are not compared, NLI model
 them.
 
 **Notebook**: every claim goes to the ledger, but only notable ones get a notebook line
-(`alibi/engine/notability.py`): canonical answers, answers to investigative questions, and
-claims with a time, another person's name or a clue already found.
+(`alibi/engine/notability.py`): canonical answers and claims with a time, another person's
+name or a clue already found.
 
 ## Further reading
 

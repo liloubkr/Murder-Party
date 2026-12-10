@@ -24,7 +24,7 @@ from alibi.engine.state import Notebook  # noqa: E402
 from alibi.nlu.base import ContradictionDetector, IntentClassifier  # noqa: E402
 from alibi.recsys.elo import PLAYER_START  # noqa: E402
 from alibi.recsys.service import recommend_for, record_result  # noqa: E402
-from alibi.scenarios.loader import load_library  # noqa: E402
+from alibi.scenarios.loader import library_fingerprint, load_library  # noqa: E402
 from alibi.scenarios.schema import Look, Scenario  # noqa: E402
 from alibi.storage.db import Database, Player, Rating  # noqa: E402
 from alibi.ui import html as ui  # noqa: E402
@@ -46,6 +46,7 @@ from alibi.ui.view import (  # noqa: E402
     library_cards,
     statements_by_suspect,
     suggested_questions,
+    testimonies_about,
 )
 
 DEFAULT_REMARK = "Can you explain this?"
@@ -94,9 +95,15 @@ def _style() -> str:
     return f"<style>{STYLE_PATH.read_text(encoding='utf-8')}</style>"
 
 
-@st.cache_resource
-def _library() -> list[Scenario]:
+# Caches are keyed on a fingerprint of their data files: a deploy that edits a scenario or
+# the intent training data is picked up on the next rerun, without rebooting the app.
+@st.cache_resource(max_entries=1)
+def _cached_library(fingerprint: str) -> list[Scenario]:
     return load_library()
+
+
+def _library() -> list[Scenario]:
+    return _cached_library(library_fingerprint())
 
 
 @st.cache_resource
@@ -104,15 +111,22 @@ def _database(path: str) -> Database:
     return Database(Path(path))
 
 
-@st.cache_resource
-def _classifier() -> IntentClassifier | None:
+@st.cache_resource(max_entries=1)
+def _cached_classifier(fingerprint: str) -> IntentClassifier | None:
     settings = get_settings()
-    if settings.offline or settings.intent_model_path.exists():
-        return load_intent_classifier(settings)
-    # Fresh deployment: the artefact is not versioned, build it once (about a minute).
-    from alibi.nlu.intent_model import train_default
+    from alibi.nlu.intent_model import is_current, train_default
 
+    if settings.offline or is_current(settings.intent_model_path):
+        return load_intent_classifier(settings)
+    # Fresh deployment or new training data: the artefact is not versioned, so it is
+    # (re)built here, once per change of the data (about a minute).
     return train_default(settings.intent_model_path)
+
+
+def _classifier() -> IntentClassifier | None:
+    from alibi.nlu.intent_model import training_fingerprint
+
+    return _cached_classifier(training_fingerprint())
 
 
 @st.cache_resource
@@ -261,11 +275,16 @@ def briefing() -> None:
 
 
 def _suspect_picker(scenario: Scenario) -> str:
-    """Suspects as portrait chips above the conversation; return the selected id."""
+    """Suspects as a column of portrait buttons on the left; return the selected id.
+
+    On the left rather than above the conversation (playtest, #187): switching suspect is
+    one click wherever the conversation is scrolled.
+    """
     game = _game()
     selected = st.session_state.get("suspect") or scenario.suspects[0].id
     styles = []
-    with st.container(key="suspect-picker", horizontal=True):
+    with st.sidebar, st.container(key="suspect-picker"):
+        st.caption("Suspects")
         for suspect in scenario.suspects:
             temper = game.temper(suspect.id)
             image = _portrait_uri(
@@ -383,8 +402,8 @@ def play() -> None:
     for message, icon in st.session_state.toasts:
         st.toast(message, icon=icon)
     st.session_state.toasts = []
-    _sidebar(scenario)
     suspect_id = _suspect_picker(scenario)
+    _sidebar(scenario)
     suspect = next(s for s in game.briefing().suspects if s.id == suspect_id)
     turns = game.transcript(suspect_id)
     _badge(suspect.name, suspect.role, suspect_id)
@@ -414,7 +433,7 @@ def play() -> None:
     suggestion = _suggestions(scenario, [t.player_message for t in turns])
     with st.container(key="pickers", horizontal=True):
         shown = _evidence_picker(scenario, suspect.name)
-        confronted = _testimony_picker(suspect_id, suspect.name)
+        confronted = _testimony_picker(scenario, suspect_id, suspect.name)
     question = st.chat_input(f"Ask {suspect.name} a question")
     if shown:
         _send(scenario, suspect_id, *shown)
@@ -485,17 +504,13 @@ def _evidence_picker(scenario: Scenario, name: str) -> tuple[str, str] | None:
     return chosen
 
 
-def _testimony_picker(suspect_id: str, name: str) -> tuple[str, str] | None:
-    """Other suspects' notebook statements; return `(remark, statement)` once one is used."""
-    statements = [
-        entry
-        for entry in _game().notebook().entries
-        if entry.kind == "statement" and entry.suspect_id not in (None, suspect_id)
-    ]
+def _testimony_picker(scenario: Scenario, suspect_id: str, name: str) -> tuple[str, str] | None:
+    """What others said about this suspect; return `(remark, statement)` once one is used."""
+    statements = testimonies_about(_game().notebook(), scenario, suspect_id)
     chosen = None
     with st.popover("Confront with testimony", icon=":material/record_voice_over:"):
         if not statements:
-            st.caption("Nothing to quote yet: question the other suspects first.")
+            st.caption(f"Nobody has mentioned {name} yet: ask the others about them.")
             return None
         remark = st.text_input("What do you say?", value=CONFRONT_REMARK, key="confront-remark")
         for index, entry in enumerate(statements):
