@@ -17,7 +17,7 @@ player message (+ optional clue shown)
  -> router              investigative intent, confident, canonical answer for it,
                         `unlock` clues held, its clues not all held yet; a message
                         asking several questions is also classified per question
-                        and the first answer with a new clue wins
+                        and every answer with a new clue is served, in order
                           -> hand-written canonical answer (may reveal clues)
                         otherwise
                           -> suspect agent: own sheet + statement ledger + rolling memory

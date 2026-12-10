@@ -7,8 +7,9 @@ again, and neither is an answer whose clues the player already holds: its text i
 suspect's ledger, so the LLM can answer follow-up questions without contradicting it, instead
 of repeating it word for word. Everything else goes to the LLM.
 
-A message that asks several questions is classified once as a whole and once per question;
-the first answer that reveals a new clue wins, so the second question is not lost.
+A message that asks several questions is classified once per question and once as a whole.
+Every answer that reveals a new clue is served, in question order, so a question asked
+second is not lost behind the first; without one, the answer for the whole message is served.
 """
 
 from collections.abc import Sequence
@@ -56,8 +57,8 @@ def select_for_questions(
     held_clues: set[str],
     threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
     broken_lies: frozenset[str] = frozenset(),
-) -> CanonicalAnswer | None:
-    """Return the canonical answer to serve for a message read several ways.
+) -> list[CanonicalAnswer]:
+    """Return the canonical answers to serve for a message read several ways.
 
     Args:
         suspect: The suspect being questioned.
@@ -67,13 +68,21 @@ def select_for_questions(
         broken_lies: Lies the engine has broken for this suspect.
 
     Returns:
-        The first answer that reveals a new clue, else the answer for the whole message.
+        Every answer that reveals a clue no earlier answer reveals, the questions in order
+        and the whole message last; else the answer for the whole message, if any; else
+        an empty list (the LLM replies).
     """
-    answers = [
-        select_canonical_answer(suspect, prediction, held_clues, threshold, broken_lies)
-        for prediction in predictions
-    ]
-    for answer in answers:
-        if answer is not None and set(answer.reveals) - held_clues:
-            return answer
-    return answers[0] if answers else None
+    if not predictions:
+        return []
+    whole, *questions = predictions
+    served: list[CanonicalAnswer] = []
+    covered = set(held_clues)
+    for prediction in [*questions, whole]:
+        answer = select_canonical_answer(suspect, prediction, held_clues, threshold, broken_lies)
+        if answer is not None and answer not in served and set(answer.reveals) - covered:
+            served.append(answer)
+            covered |= set(answer.reveals)
+    if served:
+        return served
+    fallback = select_canonical_answer(suspect, whole, held_clues, threshold, broken_lies)
+    return [fallback] if fallback else []
