@@ -14,6 +14,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
+from alibi.fingerprint import fingerprint
 from alibi.scenarios.schema import Scenario
 
 SCENARIOS_DIR = Path("scenarios")
@@ -52,6 +53,11 @@ def load_library(directory: Path = SCENARIOS_DIR) -> list[Scenario]:
     if duplicates:
         raise ScenarioError(f"duplicate scenario ids in {directory}: {duplicates}")
     return scenarios
+
+
+def library_fingerprint(directory: Path = SCENARIOS_DIR) -> str:
+    """Return the fingerprint of the scenario files `load_library` would read."""
+    return fingerprint(directory.glob("*.yaml"))
 
 
 def check_scenario(scenario: Scenario) -> list[str]:

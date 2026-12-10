@@ -24,7 +24,7 @@ from alibi.engine.state import Notebook  # noqa: E402
 from alibi.nlu.base import ContradictionDetector, IntentClassifier  # noqa: E402
 from alibi.recsys.elo import PLAYER_START  # noqa: E402
 from alibi.recsys.service import recommend_for, record_result  # noqa: E402
-from alibi.scenarios.loader import load_library  # noqa: E402
+from alibi.scenarios.loader import library_fingerprint, load_library  # noqa: E402
 from alibi.scenarios.schema import Look, Scenario  # noqa: E402
 from alibi.storage.db import Database, Player, Rating  # noqa: E402
 from alibi.ui import html as ui  # noqa: E402
@@ -95,9 +95,15 @@ def _style() -> str:
     return f"<style>{STYLE_PATH.read_text(encoding='utf-8')}</style>"
 
 
-@st.cache_resource
-def _library() -> list[Scenario]:
+# Caches are keyed on a fingerprint of their data files: a deploy that edits a scenario or
+# the intent training data is picked up on the next rerun, without rebooting the app.
+@st.cache_resource(max_entries=1)
+def _cached_library(fingerprint: str) -> list[Scenario]:
     return load_library()
+
+
+def _library() -> list[Scenario]:
+    return _cached_library(library_fingerprint())
 
 
 @st.cache_resource
@@ -105,15 +111,22 @@ def _database(path: str) -> Database:
     return Database(Path(path))
 
 
-@st.cache_resource
-def _classifier() -> IntentClassifier | None:
+@st.cache_resource(max_entries=1)
+def _cached_classifier(fingerprint: str) -> IntentClassifier | None:
     settings = get_settings()
-    if settings.offline or settings.intent_model_path.exists():
-        return load_intent_classifier(settings)
-    # Fresh deployment: the artefact is not versioned, build it once (about a minute).
-    from alibi.nlu.intent_model import train_default
+    from alibi.nlu.intent_model import is_current, train_default
 
+    if settings.offline or is_current(settings.intent_model_path):
+        return load_intent_classifier(settings)
+    # Fresh deployment or new training data: the artefact is not versioned, so it is
+    # (re)built here, once per change of the data (about a minute).
     return train_default(settings.intent_model_path)
+
+
+def _classifier() -> IntentClassifier | None:
+    from alibi.nlu.intent_model import training_fingerprint
+
+    return _cached_classifier(training_fingerprint())
 
 
 @st.cache_resource

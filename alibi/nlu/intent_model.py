@@ -3,8 +3,9 @@
 The encoder turns each message into a fixed-size vector (a small sentence-transformers
 model, run on CPU); a multinomial logistic regression maps the vector to an `Intent` with a
 calibrated-enough probability, used as the router's confidence. The artefact saved by
-`eval/train_intent.py` holds the regression and the encoder's name; the encoder itself is
-downloaded once by sentence-transformers and loaded lazily on the first prediction.
+`eval/train_intent.py` holds the regression, the encoder's name and the fingerprint of the
+training file (to spot a stale model); the encoder itself is downloaded once by
+sentence-transformers and loaded lazily on the first prediction.
 """
 
 from collections.abc import Sequence
@@ -16,6 +17,7 @@ import numpy as np
 import yaml
 from sklearn.linear_model import LogisticRegression
 
+from alibi.fingerprint import fingerprint
 from alibi.nlu.base import IntentPrediction
 from alibi.nlu.labels import Intent
 
@@ -103,16 +105,37 @@ class EmbeddingIntentClassifier:
             for row in probabilities
         ]
 
-    def save(self, path: Path, encoder_name: str) -> None:
-        """Write the regression and the encoder's name to `path`."""
+    def save(self, path: Path, encoder_name: str, trained_on: str = "") -> None:
+        """Write the regression, the encoder's name and the data fingerprint to `path`.
+
+        Args:
+            path: Artefact file.
+            encoder_name: sentence-transformers model the regression was fitted on.
+            trained_on: `training_fingerprint()` of the data used, empty if unknown.
+        """
         path.parent.mkdir(parents=True, exist_ok=True)
-        joblib.dump({"encoder": encoder_name, "model": self._model}, path)
+        joblib.dump({"encoder": encoder_name, "model": self._model, "data": trained_on}, path)
 
     @classmethod
     def load(cls, path: Path, encoder: Encoder | None = None) -> "EmbeddingIntentClassifier":
         """Load a saved classifier; `encoder` overrides the saved encoder (tests)."""
         artefact = joblib.load(path)
         return cls(encoder or SentenceEncoder(artefact["encoder"]), artefact["model"])
+
+
+def training_fingerprint(path: Path = TRAIN_PATH) -> str:
+    """Return the fingerprint of the training file."""
+    return fingerprint([path])
+
+
+def is_current(path: Path, train_path: Path = TRAIN_PATH) -> bool:
+    """Tell whether the artefact at `path` exists and was trained on the current data.
+
+    Artefacts saved before the fingerprint was recorded count as stale.
+    """
+    if not path.exists():
+        return False
+    return joblib.load(path).get("data") == training_fingerprint(train_path)
 
 
 def with_vocatives(examples: Sequence[tuple[str, Intent]]) -> list[tuple[str, Intent]]:
@@ -127,7 +150,7 @@ def with_vocatives(examples: Sequence[tuple[str, Intent]]) -> list[tuple[str, In
 def train_default(path: Path, encoder_name: str = DEFAULT_ENCODER) -> "EmbeddingIntentClassifier":
     """Fit on every training example (with vocatives) using `DEFAULT_C`, save and return it.
 
-    Used where the artefact is missing, e.g. on a fresh deployment; `eval/train_intent.py`
+    Used where the artefact is missing or stale, e.g. on a fresh deployment; `eval/train_intent.py`
     is the full protocol with evaluation.
     """
     examples = with_vocatives(load_examples(TRAIN_PATH))
@@ -137,7 +160,7 @@ def train_default(path: Path, encoder_name: str = DEFAULT_ENCODER) -> "Embedding
         [y for _, y in examples],
         c=DEFAULT_C,
     )
-    classifier.save(path, encoder_name)
+    classifier.save(path, encoder_name, training_fingerprint())
     return classifier
 
 
