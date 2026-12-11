@@ -1,4 +1,6 @@
+import os
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -527,3 +529,21 @@ def test_only_statements_naming_the_suspect_can_be_quoted_to_them(scenario: Scen
     quoted = testimonies_about(notebook, scenario, "anna")
     assert [e.text for e in quoted] == ["Ben Test: I saw Anna near the cellar at nine."]
     assert testimonies_about(notebook, scenario, "ben") == []
+
+
+def test_a_deploy_reimports_the_package(offline: Path) -> None:
+    source = Path(__file__).resolve().parents[1] / "alibi" / "engine" / "temper.py"
+    original = {m: mod for m, mod in sys.modules.items() if m.startswith("alibi")}
+    times = source.stat()
+    app = AppTest.from_file(APP, default_timeout=60).run()
+    before = sys.modules["alibi.engine.temper"]
+    try:
+        os.utime(source, ns=(times.st_atime_ns, times.st_mtime_ns + 1_000_000_000))
+        app.run()
+        assert not app.exception
+        assert sys.modules["alibi.engine.temper"] is not before  # the new sources are loaded
+    finally:
+        # Put the process back as the other tests know it: same sources, same module objects.
+        os.utime(source, ns=(times.st_atime_ns, times.st_mtime_ns))
+        app.run()
+        sys.modules.update(original)
