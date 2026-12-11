@@ -41,10 +41,10 @@ suspects:
       - "Uncle Edmund disapproved of my friends in town."
       - "I spent most of the evening alone."
       - "I saw nobody in the corridors that evening."
+      - "This morning I heard Tom Reed and Uncle Edmund shouting at each other in the garden, under my window."
       - "Uncle Edmund had supper with me and Mr Pratt at eight; he barely spoke and left early for his study."
       - "Mrs Hale has never liked me; she reports everything I do to my uncle."
       - "Hugo Pratt follows Uncle Edmund around like a shadow and knows all his papers."
-      - "This morning I heard Tom Reed and Uncle Edmund shouting at each other in the garden, under my window."
     secrets:
       - fact: "I have known about the new will since Wednesday, when I read the draft on his desk."
         reveal_if: [clue_will]
