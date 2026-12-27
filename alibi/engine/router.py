@@ -34,8 +34,10 @@ def select_canonical_answer(
     is never hidden behind an already-seen answer. Answers that reveal no clue at all (fixed
     statements) are always served.
     """
+    # Unsure or off-topic question: the LLM replies.
     if prediction.confidence < threshold or prediction.intent not in INVESTIGATIVE_INTENTS:
         return None
+    # Same intent, clues it needs already held, and its lie not yet broken.
     candidates = [
         answer
         for answer in suspect.canonical_answers
@@ -77,6 +79,7 @@ def select_for_questions(
     whole, *questions = predictions
     served: list[CanonicalAnswer] = []
     covered = set(held_clues)
+    # Each question in turn, then the whole message; keep only answers that add a clue.
     for prediction in [*questions, whole]:
         answer = select_canonical_answer(suspect, prediction, held_clues, threshold, broken_lies)
         if answer is not None and answer not in served and set(answer.reveals) - covered:

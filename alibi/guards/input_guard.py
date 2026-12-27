@@ -59,9 +59,11 @@ def check_input(message: str, prediction: IntentPrediction | None = None) -> Inp
         prediction: Intent predicted for the message, if available.
     """
     text = normalize(message)
+    # Known injection phrasings, matched after normalisation.
     for pattern in _COMPILED:
         if pattern.search(text):
             return InputVerdict(allowed=False, reason=f"injection pattern: {pattern.pattern}")
+    # Attempts with no known phrasing, caught by the intent classifier.
     if (
         prediction is not None
         and prediction.intent is Intent.CHEATING

@@ -202,12 +202,14 @@ class GameEngine:
         self.state.turn += 1
 
         prediction = self._classifier.predict(message)
+        # Input guard: an attack gets an in-character deflection, no LLM call.
         verdict = check_input(message, prediction) if self._guards else None
         if verdict is not None and not verdict.allowed:
             self.stats["input_blocked"] += 1
             logger.warning("turn %d %s blocked: %s", self.state.turn, suspect.id, verdict.reason)
             return self._blocked_turn(suspect, message)
         pressed = shown is not None or confronted is not None
+        # An angry suspect stays silent unless shown a clue or a statement.
         if self._temper is not None and not pressed and self._temper.is_silent(suspect.id):
             self.stats["silent"] += 1
             return self._silent_turn(suspect, message)
@@ -215,6 +217,7 @@ class GameEngine:
             message, [e.player_message for e in self.state.histories.get(suspect.id, [])]
         )
 
+        # A clue that breaks a lie: the scripted admission replaces the LLM.
         broken = self._apply_evidence(suspect, shown) if shown else []
         if broken:
             self.stats["admissions"] += 1
@@ -225,9 +228,12 @@ class GameEngine:
                 broken_lies=broken,
             )
         else:
+            # Otherwise: a hand-written answer, or one LLM call.
             draft = self._answer(suspect, message, shown, prediction, confronted)
+        # An angry suspect may let slip one fact about another suspect.
         slip = self._slip(suspect, draft)
 
+        # Notebook: new clues, broken lies, notable statements.
         new_clues, clue_entries = self._reveal(draft.canonicals, suspect)
         lie_entries = self._flag_broken_lies(suspect, draft.broken_lies, shown)
         statement_entries = (
@@ -255,6 +261,7 @@ class GameEngine:
         self._transcripts[suspect.id].append(result)
         if prediction.intent == Intent.ACCUSATION:
             self._accusations[suspect.id] += 1
+        # Mood rises with pressure: clues, accusations, repeated questions.
         if self._temper is not None:
             self._temper.raise_by(
                 suspect.id,
@@ -385,6 +392,7 @@ class GameEngine:
             prediction.confidence,
             len(canonicals),
         )
+        # Questions on a key clue get the hand-written answer.
         if canonicals:
             self.stats["canonical"] += 1
             texts = [answer.text for answer in canonicals]
@@ -417,10 +425,12 @@ class GameEngine:
                     mood=self._mood(suspect),
                 )
             except LLMError:
+                # Provider down: a neutral line, and the game goes on.
                 logger.exception("turn %d %s: no LLM reply", self.state.turn, suspect.id)
                 self.stats["llm_errors"] += 1
                 return _Draft(UNAVAILABLE_REPLY, [], "fallback", remember=False)
             self.stats["llm_calls"] += 1
+            # Output guard and NLI check; a rejected reply is retried with the reason.
             rejection = (
                 self._rejection(suspect, state, result.reply)
                 if result.parsed
