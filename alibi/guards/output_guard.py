@@ -61,17 +61,21 @@ def check_output(
     text = " ".join([reply, *claims])
     said = content_words(text)
     violations: list[Violation] = []
+    # Out of character: the suspect talks like an AI or about its prompt.
     if match := _META.search(text):
         violations.append(Violation(rule="meta", detail=match.group(0)))
     if match := _CONFESSION.search(text):
         violations.append(Violation(rule="confession", detail=match.group(0)))
+    # A secret the engine has not revealed yet.
     for secret in suspect.secrets:
         if secret.fact not in state.revealed_secrets and leaks(secret.fact, said):
             violations.append(Violation(rule="secret", detail=secret.fact))
+    # The culprit must never give away the method or the motive.
     if suspect.id == scenario.truth.culprit:
         for fact in (scenario.truth.method, scenario.truth.motive):
             if leaks(fact, said):
                 violations.append(Violation(rule="truth", detail=fact))
+    # A key clue the player has not found yet.
     for clue_id in _key_clues(scenario) - held_clues:
         clue = scenario.clue(clue_id)
         if leaks(clue.name, said):

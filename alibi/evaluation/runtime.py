@@ -75,6 +75,7 @@ def engine_factory(
     """
 
     def make(scenario: Scenario) -> GameEngine:
+        """Start a game on `scenario` with the chosen defences."""
         nli = detector if defences == "full" else None
         return GameEngine(
             scenario,

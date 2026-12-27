@@ -53,6 +53,7 @@ def recommend(
     preferences = theme_preferences(scenarios, history)
     results = []
     for scenario in scenarios:
+        # Best when the chance to solve is close to the target, neither too easy nor too hard.
         chance = solve_probability(player_rating, scenario_ratings[scenario.id])
         criteria = {
             "skill": 1.0 - abs(chance - TARGET_SOLVE) / max(TARGET_SOLVE, 1.0 - TARGET_SOLVE),
@@ -82,12 +83,14 @@ def theme_preferences(
         if game.stars is None or game.scenario_id not in themes:
             continue
         for theme in themes[game.scenario_id]:
+            # 1 star -> -1, 3 stars -> 0, 5 stars -> 1.
             votes[theme].append((game.stars - 3) / 2)
     return {theme: sum(v) / len(v) for theme, v in votes.items()}
 
 
 def _theme_affinity(scenario: Scenario, preferences: dict[str, float]) -> float:
     known = [preferences[t] for t in scenario.themes if t in preferences]
+    # Neutral 0.5 when the player has rated none of these themes.
     return 0.5 if not known else (sum(known) / len(known) + 1.0) / 2.0
 
 
