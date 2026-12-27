@@ -32,8 +32,10 @@ def pick_slip(scenario: Scenario, suspect: Suspect, said: set[str]) -> str | Non
     )
     guarded = set().union(*(content_words(a.text) for a in suspect.canonical_answers if a.reveals))
     for fact in suspect.knows:
+        # Only facts about another suspect.
         if not content_words(fact) & others:
             continue
+        # Skip what was already said and what a clue answer still guards.
         if overlap_leak(fact, said, SAID_OVERLAP) or overlap_leak(fact, guarded, SAID_OVERLAP):
             continue
         return fact
